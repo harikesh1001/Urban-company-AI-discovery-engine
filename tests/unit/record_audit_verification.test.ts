@@ -52,21 +52,83 @@ describe("Independent Verification & Quality Audit Engine Tests", () => {
       expect(firstParty.tier).toBe("FIRST_PARTY_ECOSYSTEM");
       expect(firstParty.isFirstParty).toBe(true);
       expect(firstParty.isAuditedPublicPlatform).toBe(true);
+      expect(firstParty.platform).toBe("FIRST_PARTY_URBAN_COMPANY");
 
       const store = classifyDomainAttribution("apps.apple.com");
       expect(store.tier).toBe("THIRD_PARTY_DISTRIBUTION");
       expect(store.isFirstParty).toBe(false);
       expect(store.isAuditedPublicPlatform).toBe(true);
+      expect(store.platform).toBe("APP_STORE");
 
       const community = classifyDomainAttribution("reddit.com");
       expect(community.tier).toBe("THIRD_PARTY_COMMUNITY");
       expect(community.isFirstParty).toBe(false);
       expect(community.isAuditedPublicPlatform).toBe(true);
+      expect(community.platform).toBe("REDDIT");
 
-      const unrecognized = classifyDomainAttribution("untrusted-scraping-site.xyz");
+      const unrecognized = classifyDomainAttribution("medium.com");
       expect(unrecognized.tier).toBe("UNRECOGNIZED_EXTERNAL");
       expect(unrecognized.isFirstParty).toBe(false);
       expect(unrecognized.isAuditedPublicPlatform).toBe(false);
+      expect(unrecognized.platform).toBe("THIRD_PARTY_PUBLIC");
+    });
+
+    it("preserves unrecognized external domains without auto-rejection and flags for review", () => {
+      const externalUrl = "https://independent-blog.in/posts/urban-company-home-service-review";
+      const validation = validateUrl(externalUrl);
+      expect(validation.isValid).toBe(true);
+      expect(validation.isHttps).toBe(true);
+      expect(validation.domain).toBe("independent-blog.in");
+
+      const attribution = classifyDomainAttribution(validation.domain);
+      expect(attribution.tier).toBe("UNRECOGNIZED_EXTERNAL");
+      expect(attribution.isFirstParty).toBe(false);
+      expect(attribution.isAuditedPublicPlatform).toBe(false);
+
+      // Verify that researcher manual audit on unrecognized external source flags review
+      const verification = createResearcherVerification({
+        url: externalUrl,
+        originalText: "Technician arrived 10 mins early.",
+        researcherName: "Audit PM",
+        notes: "Grounded in independent blog article",
+      });
+
+      expect(verification.domainAttribution?.tier).toBe("UNRECOGNIZED_EXTERNAL");
+      expect(verification.requiresReview).toBe(true);
+      expect(verification.reviewStatus).toBe("FLAGGED_FOR_HUMAN_REVIEW");
+    });
+
+    it("maintains distinct epistemic statuses for invalid URLs, inaccessible sources, challenges, and mismatches", () => {
+      // 1. Invalid / malformed URL
+      const malformed = validateUrl("invalid://not-http-or-https");
+      expect(malformed.isValid).toBe(false);
+      expect(malformed.error).toBe("URL protocol must be HTTP or HTTPS");
+
+      // 2. Inaccessible / Not Found (404)
+      const notFound = evaluateContentConcordance({
+        storedText: "Some customer text",
+        liveBody: "",
+        isNotFound: true,
+      });
+      expect(notFound.outcome).toBe("NOT_FOUND");
+
+      // 3. Inaccessible / Bot Blocked
+      const inaccessible = evaluateContentConcordance({
+        storedText: "Some customer text",
+        liveBody: "",
+        isInaccessible: true,
+      });
+      expect(inaccessible.outcome).toBe("INACCESSIBLE");
+
+      // 4. Anti-bot Challenge Detection
+      expect(detectBotChallenge("<html>Just a moment...</html>", 403)).toBe(true);
+
+      // 5. Content Mismatch
+      const mismatch = evaluateContentConcordance({
+        storedText: "Urban Company AC service was fast and reliable.",
+        liveBody: "Completely unrelated article discussing space exploration.",
+      });
+      expect(mismatch.outcome).toBe("MISMATCH");
     });
 
     it("detects Cloudflare and anti-bot challenge signatures reliably", () => {

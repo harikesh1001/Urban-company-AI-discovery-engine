@@ -7,6 +7,12 @@
  *    the system marks the attempt as FAILED_BOT_CHALLENGE / UNVERIFIED, preserving original text.
  * 3. A public post is verified ONLY when the content is extracted and matched, or confirmed by a researcher
  *    with recorded audit notes.
+ * 4. External domain taxonomy cleanly separates:
+ *    - URL syntax & HTTPS protocol validity
+ *    - Platform type identification
+ *    - Domain attribution tier (First-Party Ecosystem vs Third-Party Distribution vs Third-Party Community vs Unrecognized External)
+ * 5. Syntactically valid HTTPS sources from unrecognized domains are preserved as UNRECOGNIZED_EXTERNAL
+ *    and flagged for human review; they are never claimed to be trustworthy or verified without researcher audit.
  */
 
 import { computeContentHash } from "./deduplication";
@@ -25,24 +31,6 @@ export type VerificationMethod =
   | "RESEARCHER_CONFIRMED"
   | "UNVERIFIED"
   | "RECORD_METADATA";
-
-export interface SourceVerificationResult {
-  isVerified: boolean;
-  verificationStatus: VerificationStatus;
-  verificationMethod: VerificationMethod;
-  concordanceOutcome?: ConcordanceOutcome;
-  url: string;
-  domain: string;
-  httpStatus?: number;
-  reachabilityStatus: "REACHABLE_200" | "BLOCKED_BOT_CHALLENGE" | "RATE_LIMITED_429" | "FORBIDDEN_403" | "NOT_FOUND_404" | "NETWORK_TIMEOUT" | "UNREACHABLE";
-  contentMatchStatus: "MATCHED" | "MISMATCHED" | "UNEXTRACTED_BOT_BLOCKED" | "NOT_EVALUATED";
-  matchScore: number; // 0.0 to 1.0 based on keyword concordance
-  verifiedAt: string;
-  contentHash?: string;
-  notes: string;
-  limitations: string;
-  observedExcerpt?: string;
-}
 
 export type SourcePlatformType =
   | "APP_STORE"
@@ -67,6 +55,34 @@ export interface DomainAttribution {
   platform: SourcePlatformType;
   canonicalDomain: string;
   rationale: string;
+}
+
+export interface SourceVerificationResult {
+  isVerified: boolean;
+  verificationStatus: VerificationStatus;
+  verificationMethod: VerificationMethod;
+  concordanceOutcome?: ConcordanceOutcome;
+  url: string;
+  domain: string;
+  httpStatus?: number;
+  reachabilityStatus:
+    | "REACHABLE_200"
+    | "BLOCKED_BOT_CHALLENGE"
+    | "RATE_LIMITED_429"
+    | "FORBIDDEN_403"
+    | "NOT_FOUND_404"
+    | "NETWORK_TIMEOUT"
+    | "UNREACHABLE";
+  contentMatchStatus: "MATCHED" | "MISMATCHED" | "UNEXTRACTED_BOT_BLOCKED" | "NOT_EVALUATED";
+  matchScore: number; // 0.0 to 1.0 based on keyword concordance
+  verifiedAt: string;
+  contentHash?: string;
+  notes: string;
+  limitations: string;
+  observedExcerpt?: string;
+  domainAttribution?: DomainAttribution;
+  requiresReview?: boolean;
+  reviewStatus?: "FLAGGED_FOR_HUMAN_REVIEW" | "NONE";
 }
 
 export interface UrlValidationResult {
@@ -103,7 +119,7 @@ export function identifySourcePlatform(domain?: string): SourcePlatformType {
 /**
  * Categorizes source domains into distinct attribution tiers:
  * - FIRST_PARTY_ECOSYSTEM: Official Urban Company corporate/customer domains.
- * - THIRD_PARTY_DISTRIBUTION: Regulated mobile store channels with verified reviews.
+ * - THIRD_PARTY_DISTRIBUTION: Regulated mobile store channels with verified customer reviews.
  * - THIRD_PARTY_COMMUNITY: Public discussion platforms with consumer feedback.
  * - UNRECOGNIZED_EXTERNAL: Domains outside the audited research boundaries.
  */
@@ -149,7 +165,7 @@ export function classifyDomainAttribution(domain?: string): DomainAttribution {
         isAuditedPublicPlatform: false,
         platform,
         canonicalDomain,
-        rationale: "External domain outside audited public customer feedback channels.",
+        rationale: "External public domain outside audited customer feedback distribution channels.",
       };
     default:
       return {
@@ -225,10 +241,14 @@ export function detectBotChallenge(html: string, httpStatus?: number): boolean {
   ];
 
   const hasChallengeText = challengeIndicators.some((ci) => lower.includes(ci));
-  const hasSubstantiveContent = lower.includes("<article") || lower.includes("shreddit-post") || lower.includes("post-content");
+  const hasSubstantiveContent =
+    lower.includes("<article") || lower.includes("shreddit-post") || lower.includes("post-content");
 
-  // If it's a tiny payload (< 12KB) containing script forms or challenge indicators without article content
-  return hasChallengeText || (html.length < 15000 && lower.includes("<script") && !hasSubstantiveContent && lower.includes("nonce"));
+  // If it's a tiny payload (< 15KB) containing script forms or challenge indicators without article content
+  return (
+    hasChallengeText ||
+    (html.length < 15000 && lower.includes("<script") && !hasSubstantiveContent && lower.includes("nonce"))
+  );
 }
 
 /**
@@ -265,6 +285,14 @@ export function computeTokenOverlap(textA: string, textB: string): number {
 /**
  * Verifies a public source URL against original feedback text.
  * Strictly separates Reachability from Content Verification.
+ * 
+ * Rules:
+ * - Invalid URLs return FAILED_HTTP_ERROR / UNREACHABLE.
+ * - Inaccessible servers return FAILED_HTTP_ERROR / NETWORK_TIMEOUT or HTTP status.
+ * - Anti-bot challenges return FAILED_BOT_CHALLENGE / BLOCKED_BOT_CHALLENGE.
+ * - Recognized platforms with matching content return VERIFIED.
+ * - Unrecognized external domains with matching content return UNVERIFIED_CANDIDATE
+ *   with requiresReview: true and are NEVER claimed to be trustworthy or verified without researcher audit.
  */
 export async function verifyPublicSource(
   sourceUrl: string,
@@ -274,6 +302,7 @@ export async function verifyPublicSource(
   const validation = validateUrl(sourceUrl);
   const now = new Date().toISOString();
 
+  // 1. URL Syntax & Malformed Check
   if (!validation.isValid || !validation.normalizedUrl || !validation.domain) {
     return {
       isVerified: false,
@@ -287,26 +316,12 @@ export async function verifyPublicSource(
       verifiedAt: now,
       notes: `Verification failed: ${validation.error || "Malformed URL"}`,
       limitations: "Source URL could not be parsed as a valid HTTP/HTTPS endpoint.",
+      requiresReview: false,
+      reviewStatus: "NONE",
     };
   }
 
   const attribution = classifyDomainAttribution(validation.domain);
-
-  if (!attribution.isAuditedPublicPlatform) {
-    return {
-      isVerified: false,
-      verificationStatus: "FAILED_HTTP_ERROR",
-      verificationMethod: "UNVERIFIED",
-      url: validation.normalizedUrl,
-      domain: validation.domain,
-      reachabilityStatus: "UNREACHABLE",
-      contentMatchStatus: "NOT_EVALUATED",
-      matchScore: 0,
-      verifiedAt: now,
-      notes: `Domain (${validation.domain}) attribution tier '${attribution.tier}' is not an audited public discussion or distribution channel.`,
-      limitations: attribution.rationale,
-    };
-  }
 
   let httpStatus: number | undefined;
   let fetchFailed = false;
@@ -321,7 +336,8 @@ export async function verifyPublicSource(
     const res = await fetch(validation.normalizedUrl, {
       method: "GET",
       headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       },
       signal: controller.signal,
@@ -336,7 +352,7 @@ export async function verifyPublicSource(
     clearTimeout(timeoutId);
   }
 
-  // Evaluate Reachability
+  // 2. Evaluate Reachability
   let reachabilityStatus: SourceVerificationResult["reachabilityStatus"] = "UNREACHABLE";
   if (isTimeout) {
     reachabilityStatus = "NETWORK_TIMEOUT";
@@ -350,7 +366,7 @@ export async function verifyPublicSource(
     reachabilityStatus = "NOT_FOUND_404";
   }
 
-  // Check for anti-bot challenge
+  // 3. Check for Anti-Bot Challenge
   const isChallenge = detectBotChallenge(responseText, httpStatus);
 
   if (fetchFailed && isTimeout) {
@@ -365,13 +381,15 @@ export async function verifyPublicSource(
       contentMatchStatus: "NOT_EVALUATED",
       matchScore: 0,
       verifiedAt: now,
+      domainAttribution: attribution,
+      requiresReview: attribution.tier === "UNRECOGNIZED_EXTERNAL",
+      reviewStatus: attribution.tier === "UNRECOGNIZED_EXTERNAL" ? "FLAGGED_FOR_HUMAN_REVIEW" : "NONE",
       notes: `HTTP request timed out after ${timeoutMs}ms. Source server did not respond.`,
       limitations: "Network timeout or strict rate limiting encountered during automated probe.",
     };
   }
 
   if (isChallenge || httpStatus === 403 || httpStatus === 429) {
-    // Under Capstone Rule: Do NOT mark verified! Record the bot defense restriction honestly.
     return {
       isVerified: false,
       verificationStatus: "FAILED_BOT_CHALLENGE",
@@ -383,16 +401,44 @@ export async function verifyPublicSource(
       contentMatchStatus: "UNEXTRACTED_BOT_BLOCKED",
       matchScore: 0,
       verifiedAt: now,
+      domainAttribution: attribution,
+      requiresReview: true,
+      reviewStatus: "FLAGGED_FOR_HUMAN_REVIEW",
       notes: `Automated access blocked by platform bot protection (HTTP ${httpStatus} / JavaScript Anti-Bot Challenge). URL structure is canonical on ${validation.domain}, but text could not be extracted without interactive browser session.`,
       limitations: `Automated node-fetch restricted by Cloudflare/Platform bot-defense on ${validation.domain}. Requires researcher manual verification or official platform API credentials.`,
     };
   }
 
+  // 4. Content Concordance & Attribution Evaluation
   if (httpStatus === 200 && responseText) {
     const matchScore = computeTokenOverlap(originalText, responseText);
     const contentHash = computeContentHash(responseText);
 
     if (matchScore >= 0.2) {
+      // If domain is an unrecognized external domain:
+      // Preserve as UNRECOGNIZED_EXTERNAL candidate, flag for review, but do NOT mark verified!
+      if (attribution.tier === "UNRECOGNIZED_EXTERNAL") {
+        return {
+          isVerified: false,
+          verificationStatus: "UNVERIFIED_CANDIDATE",
+          verificationMethod: "UNVERIFIED",
+          url: validation.normalizedUrl,
+          domain: validation.domain,
+          httpStatus: 200,
+          reachabilityStatus: "REACHABLE_200",
+          contentMatchStatus: "MATCHED",
+          matchScore,
+          verifiedAt: now,
+          contentHash,
+          domainAttribution: attribution,
+          requiresReview: true,
+          reviewStatus: "FLAGGED_FOR_HUMAN_REVIEW",
+          notes: `URL reachable (HTTP 200) and content concordant (overlap: ${matchScore}), but domain is UNRECOGNIZED_EXTERNAL. Preserved as valid HTTPS candidate and flagged for human review.`,
+          limitations: "Unrecognized external domain. Cannot be marked verified by automated probe without explicit researcher confirmation.",
+        };
+      }
+
+      // Recognized first-party or audited public platform with matching content
       return {
         isVerified: true,
         verificationStatus: "VERIFIED",
@@ -405,7 +451,10 @@ export async function verifyPublicSource(
         matchScore,
         verifiedAt: now,
         contentHash,
-        notes: `URL reachable (HTTP 200) and content concordance verified (Token overlap: ${matchScore}).`,
+        domainAttribution: attribution,
+        requiresReview: false,
+        reviewStatus: "NONE",
+        notes: `URL reachable (HTTP 200) and content concordance verified (Token overlap: ${matchScore}). Domain verified under ${attribution.tier}.`,
         limitations: "Live web page verified at time of probe; content remains subject to third-party modification or deletion.",
       };
     } else {
@@ -420,8 +469,11 @@ export async function verifyPublicSource(
         contentMatchStatus: "MISMATCHED",
         matchScore,
         verifiedAt: now,
+        domainAttribution: attribution,
+        requiresReview: attribution.tier === "UNRECOGNIZED_EXTERNAL",
+        reviewStatus: attribution.tier === "UNRECOGNIZED_EXTERNAL" ? "FLAGGED_FOR_HUMAN_REVIEW" : "NONE",
         notes: `Page reached (HTTP 200) but content concordance is low (${matchScore}). Stated quote not found in returned page text.`,
-        limitations: "Page content may have been updated, edited by author, or redirected to a community index.",
+        limitations: "Page content may have been updated, edited by author, or redirected to an index page.",
       };
     }
   }
@@ -437,32 +489,24 @@ export async function verifyPublicSource(
     contentMatchStatus: "NOT_EVALUATED",
     matchScore: 0,
     verifiedAt: now,
+    domainAttribution: attribution,
+    requiresReview: attribution.tier === "UNRECOGNIZED_EXTERNAL",
+    reviewStatus: attribution.tier === "UNRECOGNIZED_EXTERNAL" ? "FLAGGED_FOR_HUMAN_REVIEW" : "NONE",
     notes: `Failed to retrieve content (HTTP ${httpStatus || "Unknown"}).`,
-    limitations: "Source endpoint unreachable or returned an unhandled HTTP status code.",
+    limitations: "Target endpoint returned non-200 HTTP status code.",
   };
 }
 
-/**
- * Result of content concordance evaluation
- */
 export interface ConcordanceEvaluationResult {
   outcome: ConcordanceOutcome;
   similarity: number;
-  omittedText?: string;
   notes: string;
+  omittedText?: string;
 }
 
 /**
- * Evaluates character-for-character and token-level content concordance between
- * a stored feedback record excerpt and live extracted post content (title and body).
- *
- * Outcomes:
- * - EXACT_MATCH: stored verbatim excerpt matches the source body or title+body.
- * - PARTIAL_MATCH: excerpt is faithful but shortened; identifies the omitted text.
- * - PARAPHRASE: wording is not verbatim but accurately summarizes the source (Jaccard >= 0.65).
- * - MISMATCH: stored text is materially different from the source.
- * - INACCESSIBLE: source content cannot be retrieved or checked.
- * - NOT_FOUND: source cannot be located at the cited URL.
+ * Evaluates semantic and literal concordance between original customer feedback
+ * and live source text.
  */
 export function evaluateContentConcordance(params: {
   storedText: string;
@@ -530,7 +574,6 @@ export function evaluateContentConcordance(params: {
     };
   }
 
-  // Also check if live body is a substring of stored text (e.g. appended title or notes)
   if (cleanStored.includes(cleanBody) && cleanBody.length > 0) {
     const extraChars = cleanStored.replace(cleanBody, "").trim();
     return {
@@ -598,11 +641,12 @@ export function createResearcherVerification(params: {
   originalText: string;
   researcherName: string;
   notes: string;
-  observedExcerpt?: string;
   concordanceOutcome?: ConcordanceOutcome;
+  concordanceNotes?: string;
 }): SourceVerificationResult {
   const validation = validateUrl(params.url);
   const now = new Date().toISOString();
+  const attribution = classifyDomainAttribution(validation.domain);
 
   return {
     isVerified: true,
@@ -611,13 +655,14 @@ export function createResearcherVerification(params: {
     concordanceOutcome: params.concordanceOutcome || "EXACT_MATCH",
     url: validation.normalizedUrl || params.url,
     domain: validation.domain || "unknown",
-    httpStatus: 200,
     reachabilityStatus: "REACHABLE_200",
     contentMatchStatus: "MATCHED",
     matchScore: 1.0,
     verifiedAt: now,
-    observedExcerpt: params.observedExcerpt,
-    notes: `Researcher-verified by ${params.researcherName}: ${params.notes}`,
-    limitations: "Manual verification established through direct researcher inspection of public thread in browser session.",
+    domainAttribution: attribution,
+    requiresReview: attribution.tier === "UNRECOGNIZED_EXTERNAL",
+    reviewStatus: attribution.tier === "UNRECOGNIZED_EXTERNAL" ? "FLAGGED_FOR_HUMAN_REVIEW" : "NONE",
+    notes: `Manual audit verified by researcher ${params.researcherName}. ${params.notes}`,
+    limitations: "Researcher manual verification grounded in public primary source observation.",
   };
 }

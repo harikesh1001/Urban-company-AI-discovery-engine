@@ -7,7 +7,7 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /**
- * Custom error class for database isolation boundary violations.
+ * Custom error class for database isolation boundary violations and connection safeguards.
  */
 export class DatabaseIsolationError extends Error {
   constructor(message: string) {
@@ -16,13 +16,43 @@ export class DatabaseIsolationError extends Error {
   }
 }
 
+export interface ResolveDatabaseOptions {
+  workspaceRoot?: string;
+  envUrl?: string;
+  allowRemote?: boolean;
+  allowProductionInDev?: boolean;
+}
+
+/**
+ * Checks if a database connection URL targets a remote PostgreSQL instance.
+ */
+export function isRemotePostgresUrl(url?: string): boolean {
+  if (!url) return false;
+  return url.startsWith("postgresql://") || url.startsWith("postgres://");
+}
+
+/**
+ * Identifies whether a remote connection string targets a production host.
+ */
+export function isProductionDatabaseHost(url?: string): boolean {
+  if (!url) return false;
+  const lower = url.toLowerCase();
+  return (
+    lower.includes("prod") ||
+    lower.includes("production") ||
+    lower.includes(".supabase.co") ||
+    lower.includes(".neon.tech") ||
+    lower.includes(".rds.amazonaws.com") ||
+    lower.includes("pooler.supabase.com")
+  );
+}
+
 /**
  * Finds the canonical workspace root for urban-company-discovery-engine.
  * Ensures the workspace boundary is strictly anchored and cannot escape
  * to parent directories or other projects.
  */
 export function findWorkspaceRoot(startDir?: string): string {
-  // If startDir provided, probe from there
   let curr = path.resolve(startDir || __dirname);
   const checkedDirs: string[] = [];
 
@@ -110,18 +140,45 @@ export function assertPathWithinWorkspace(targetPath: string, workspaceRoot: str
 }
 
 /**
- * Resolves the SQLite database URL safely within the isolated workspace.
+ * Resolves the database URL safely:
+ * - Local SQLite database access is the default.
+ * - Explicit configuration required before connecting to a remote PostgreSQL database.
+ * - Development-environment safeguards prevent accidental production database connections.
+ * - Filesystem path traversal and parent workspace protections are strictly preserved.
  */
-export function resolveDatabaseUrl(options?: {
-  workspaceRoot?: string;
-  envUrl?: string;
-}): string {
+export function resolveDatabaseUrl(options?: ResolveDatabaseOptions): string {
   const root = options?.workspaceRoot || findWorkspaceRoot();
   const envUrl = options?.envUrl !== undefined ? options.envUrl : process.env.DATABASE_URL;
 
-  // 1. Remote or Cloud PostgreSQL Database URL (e.g. Supabase)
-  if (envUrl && (envUrl.startsWith("postgresql://") || envUrl.startsWith("postgres://"))) {
-    return envUrl;
+  // 1. Remote or Cloud PostgreSQL Database URL (e.g. Supabase / Neon)
+  if (isRemotePostgresUrl(envUrl)) {
+    // Safeguard 1: Require explicit authorization to connect to remote PostgreSQL in development
+    const isRemoteAllowed =
+      options?.allowRemote === true ||
+      process.env.ALLOW_REMOTE_DATABASE === "true" ||
+      process.env.NODE_ENV === "production";
+
+    if (!isRemoteAllowed) {
+      throw new DatabaseIsolationError(
+        "Accidental remote database connection safeguard: Remote PostgreSQL connection is blocked by default in development. Set ALLOW_REMOTE_DATABASE='true' or pass allowRemote: true to explicitly authorize remote connections."
+      );
+    }
+
+    // Safeguard 2: Prevent accidental connection to production database host in development
+    const isDev = process.env.NODE_ENV !== "production";
+    if (isDev && isProductionDatabaseHost(envUrl)) {
+      const isProdInDevAllowed =
+        options?.allowProductionInDev === true ||
+        process.env.ALLOW_PRODUCTION_DB_IN_DEV === "true";
+
+      if (!isProdInDevAllowed) {
+        throw new DatabaseIsolationError(
+          "Production database connection blocked: Detected potential production database host in development environment. To prevent accidental data pollution, connection is rejected. Set ALLOW_PRODUCTION_DB_IN_DEV='true' or pass allowProductionInDev: true to override."
+        );
+      }
+    }
+
+    return envUrl!;
   }
 
   // 2. Serverless / Vercel Execution Environment

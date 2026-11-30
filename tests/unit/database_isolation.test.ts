@@ -5,6 +5,8 @@ import {
   assertPathWithinWorkspace,
   resolveDatabaseUrl,
   DatabaseIsolationError,
+  isRemotePostgresUrl,
+  isProductionDatabaseHost,
 } from "@/lib/db";
 
 describe("P0 — Database Isolation & Boundary Enforcement Tests", () => {
@@ -82,13 +84,87 @@ describe("P0 — Database Isolation & Boundary Enforcement Tests", () => {
     expect(relativeDbPath).toBe(path.join(root, "dev.db"));
   });
 
-  it("allows remote PostgreSQL URLs without filesystem path traversal check", () => {
-    const root = findWorkspaceRoot();
-    const postgresUrl = "postgresql://postgres:secret@db.supabase.co:5432/postgres";
-    const resolved = resolveDatabaseUrl({
-      workspaceRoot: root,
-      envUrl: postgresUrl,
+  describe("Remote Database Connection Safeguards", () => {
+    it("correctly identifies remote PostgreSQL URLs", () => {
+      expect(isRemotePostgresUrl("postgresql://user:pass@localhost:5432/db")).toBe(true);
+      expect(isRemotePostgresUrl("postgres://user:pass@localhost:5432/db")).toBe(true);
+      expect(isRemotePostgresUrl("file:./dev.db")).toBe(false);
+      expect(isRemotePostgresUrl(undefined)).toBe(false);
     });
-    expect(resolved).toBe(postgresUrl);
+
+    it("identifies potential production database hosts", () => {
+      expect(isProductionDatabaseHost("postgresql://user:pass@db.supabase.co:5432/postgres")).toBe(true);
+      expect(isProductionDatabaseHost("postgresql://user:pass@ep-prod-app.neon.tech/main")).toBe(true);
+      expect(isProductionDatabaseHost("postgresql://user:pass@my-production-db.rds.amazonaws.com/db")).toBe(true);
+      expect(isProductionDatabaseHost("postgresql://user:pass@localhost:5432/test_db")).toBe(false);
+    });
+
+    it("blocks unconfigured remote PostgreSQL connections in development by default", () => {
+      const root = findWorkspaceRoot();
+      const devRemoteUrl = "postgresql://user:pass@staging-db.local:5432/db";
+
+      // By default in dev without explicit allowRemote, must throw
+      expect(() => {
+        resolveDatabaseUrl({
+          workspaceRoot: root,
+          envUrl: devRemoteUrl,
+        });
+      }).toThrow(DatabaseIsolationError);
+
+      expect(() => {
+        resolveDatabaseUrl({
+          workspaceRoot: root,
+          envUrl: devRemoteUrl,
+        });
+      }).toThrow(/Remote PostgreSQL connection is blocked by default/);
+    });
+
+    it("permits authorized non-production remote PostgreSQL connections when allowRemote is true", () => {
+      const root = findWorkspaceRoot();
+      const devRemoteUrl = "postgresql://user:pass@dev-staging.internal:5432/db";
+
+      const resolved = resolveDatabaseUrl({
+        workspaceRoot: root,
+        envUrl: devRemoteUrl,
+        allowRemote: true,
+      });
+
+      expect(resolved).toBe(devRemoteUrl);
+    });
+
+    it("blocks potential production database hosts in development even when allowRemote is true", () => {
+      const root = findWorkspaceRoot();
+      const prodUrl = "postgresql://user:pass@db.supabase.co:5432/postgres";
+
+      expect(() => {
+        resolveDatabaseUrl({
+          workspaceRoot: root,
+          envUrl: prodUrl,
+          allowRemote: true,
+        });
+      }).toThrow(DatabaseIsolationError);
+
+      expect(() => {
+        resolveDatabaseUrl({
+          workspaceRoot: root,
+          envUrl: prodUrl,
+          allowRemote: true,
+        });
+      }).toThrow(/Detected potential production database host/);
+    });
+
+    it("allows production database connection in dev only when both allowRemote and allowProductionInDev are explicitly set", () => {
+      const root = findWorkspaceRoot();
+      const prodUrl = "postgresql://user:pass@db.supabase.co:5432/postgres";
+
+      const resolved = resolveDatabaseUrl({
+        workspaceRoot: root,
+        envUrl: prodUrl,
+        allowRemote: true,
+        allowProductionInDev: true,
+      });
+
+      expect(resolved).toBe(prodUrl);
+    });
   });
 });
