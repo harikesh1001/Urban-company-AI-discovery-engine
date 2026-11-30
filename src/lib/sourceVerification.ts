@@ -44,39 +44,163 @@ export interface SourceVerificationResult {
   observedExcerpt?: string;
 }
 
+export type SourcePlatformType =
+  | "APP_STORE"
+  | "GOOGLE_PLAY"
+  | "REDDIT"
+  | "TWITTER_X"
+  | "YOUTUBE"
+  | "FIRST_PARTY_URBAN_COMPANY"
+  | "THIRD_PARTY_PUBLIC"
+  | "UNKNOWN";
+
+export type DomainAttributionTier =
+  | "FIRST_PARTY_ECOSYSTEM"
+  | "THIRD_PARTY_DISTRIBUTION"
+  | "THIRD_PARTY_COMMUNITY"
+  | "UNRECOGNIZED_EXTERNAL";
+
+export interface DomainAttribution {
+  tier: DomainAttributionTier;
+  isFirstParty: boolean;
+  isAuditedPublicPlatform: boolean;
+  platform: SourcePlatformType;
+  canonicalDomain: string;
+  rationale: string;
+}
+
+export interface UrlValidationResult {
+  isValid: boolean;
+  isHttps: boolean;
+  normalizedUrl?: string;
+  domain?: string;
+  error?: string;
+}
+
+/**
+ * Identifies the public source platform from domain name.
+ */
+export function identifySourcePlatform(domain?: string): SourcePlatformType {
+  if (!domain) return "UNKNOWN";
+  const d = domain.toLowerCase().trim();
+
+  if (d === "apps.apple.com" || d.endsWith(".apple.com")) return "APP_STORE";
+  if (d === "play.google.com") return "GOOGLE_PLAY";
+  if (d === "reddit.com" || d.endsWith(".reddit.com")) return "REDDIT";
+  if (d === "twitter.com" || d === "x.com" || d.endsWith(".twitter.com") || d.endsWith(".x.com")) return "TWITTER_X";
+  if (d === "youtube.com" || d.endsWith(".youtube.com") || d === "youtu.be") return "YOUTUBE";
+  if (
+    d === "urbancompany.com" ||
+    d.endsWith(".urbancompany.com") ||
+    d === "urbanclap.com" ||
+    d.endsWith(".urbanclap.com")
+  ) {
+    return "FIRST_PARTY_URBAN_COMPANY";
+  }
+  return "THIRD_PARTY_PUBLIC";
+}
+
+/**
+ * Categorizes source domains into distinct attribution tiers:
+ * - FIRST_PARTY_ECOSYSTEM: Official Urban Company corporate/customer domains.
+ * - THIRD_PARTY_DISTRIBUTION: Regulated mobile store channels with verified reviews.
+ * - THIRD_PARTY_COMMUNITY: Public discussion platforms with consumer feedback.
+ * - UNRECOGNIZED_EXTERNAL: Domains outside the audited research boundaries.
+ */
+export function classifyDomainAttribution(domain?: string): DomainAttribution {
+  const platform = identifySourcePlatform(domain);
+  const canonicalDomain = domain ? domain.toLowerCase().trim() : "unknown";
+
+  switch (platform) {
+    case "FIRST_PARTY_URBAN_COMPANY":
+      return {
+        tier: "FIRST_PARTY_ECOSYSTEM",
+        isFirstParty: true,
+        isAuditedPublicPlatform: true,
+        platform,
+        canonicalDomain,
+        rationale: "First-party official Urban Company corporate or consumer portal domain.",
+      };
+    case "APP_STORE":
+    case "GOOGLE_PLAY":
+      return {
+        tier: "THIRD_PARTY_DISTRIBUTION",
+        isFirstParty: false,
+        isAuditedPublicPlatform: true,
+        platform,
+        canonicalDomain,
+        rationale: "Regulated third-party mobile application store with public verified customer reviews.",
+      };
+    case "REDDIT":
+    case "TWITTER_X":
+    case "YOUTUBE":
+      return {
+        tier: "THIRD_PARTY_COMMUNITY",
+        isFirstParty: false,
+        isAuditedPublicPlatform: true,
+        platform,
+        canonicalDomain,
+        rationale: "Unaffiliated third-party public consumer discussion community.",
+      };
+    case "THIRD_PARTY_PUBLIC":
+      return {
+        tier: "UNRECOGNIZED_EXTERNAL",
+        isFirstParty: false,
+        isAuditedPublicPlatform: false,
+        platform,
+        canonicalDomain,
+        rationale: "External domain outside audited public customer feedback channels.",
+      };
+    default:
+      return {
+        tier: "UNRECOGNIZED_EXTERNAL",
+        isFirstParty: false,
+        isAuditedPublicPlatform: false,
+        platform: "UNKNOWN",
+        canonicalDomain,
+        rationale: "Unrecognized or missing domain.",
+      };
+  }
+}
+
 export const TRUSTED_PUBLIC_DOMAINS = [
+  "apps.apple.com",
+  "play.google.com",
   "reddit.com",
   "www.reddit.com",
-  "play.google.com",
-  "apps.apple.com",
   "twitter.com",
   "x.com",
   "youtube.com",
   "www.youtube.com",
-  "groww.in",
+  "urbancompany.com",
+  "www.urbancompany.com",
+  "urbanclap.com",
+  "www.urbanclap.com",
 ];
 
 /**
- * Validates and normalizes source URL syntax.
+ * Validates and normalizes source URL syntax and protocol.
  */
-export function validateUrl(rawUrl: string): { isValid: boolean; normalizedUrl?: string; domain?: string; error?: string } {
+export function validateUrl(rawUrl: string): UrlValidationResult {
   if (!rawUrl || typeof rawUrl !== "string") {
-    return { isValid: false, error: "Missing or invalid URL input" };
+    return { isValid: false, isHttps: false, error: "Missing or invalid URL input" };
   }
 
   const trimmed = rawUrl.trim();
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return { isValid: false, error: "URL protocol must be HTTP or HTTPS" };
+    const isHttps = parsed.protocol === "https:";
+    if (parsed.protocol !== "http:" && !isHttps) {
+      return { isValid: false, isHttps: false, error: "URL protocol must be HTTP or HTTPS" };
     }
     return {
       isValid: true,
+      isHttps,
       normalizedUrl: parsed.href,
       domain: parsed.hostname.toLowerCase(),
     };
   } catch {
-    return { isValid: false, error: "Malformed URL syntax" };
+    return { isValid: false, isHttps: false, error: "Malformed URL syntax" };
   }
 }
 
@@ -166,11 +290,9 @@ export async function verifyPublicSource(
     };
   }
 
-  const isTrustedDomain = TRUSTED_PUBLIC_DOMAINS.some(
-    (d) => validation.domain === d || validation.domain?.endsWith(`.${d}`)
-  );
+  const attribution = classifyDomainAttribution(validation.domain);
 
-  if (!isTrustedDomain) {
+  if (!attribution.isAuditedPublicPlatform) {
     return {
       isVerified: false,
       verificationStatus: "FAILED_HTTP_ERROR",
@@ -181,8 +303,8 @@ export async function verifyPublicSource(
       contentMatchStatus: "NOT_EVALUATED",
       matchScore: 0,
       verifiedAt: now,
-      notes: `Domain (${validation.domain}) is not in recognized public source platforms list.`,
-      limitations: "Source domain not recognized as an audited public discussion forum.",
+      notes: `Domain (${validation.domain}) attribution tier '${attribution.tier}' is not an audited public discussion or distribution channel.`,
+      limitations: attribution.rationale,
     };
   }
 
