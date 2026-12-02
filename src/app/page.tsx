@@ -8,7 +8,8 @@ type TabKey =
   | "themes"
   | "questions"
   | "opportunities"
-  | "evaluation";
+  | "evaluation"
+  | "copilot";
 
 interface QCSummary {
   totalRecords: number;
@@ -39,6 +40,24 @@ export default function UrbanCompanyDiscoveryPage() {
   const [rawContent, setRawContent] = useState("");
   const [sourceKey, setSourceKey] = useState("GOOGLE_PLAY");
   const [sourceUrl, setSourceUrl] = useState("");
+  const [publishedAt, setPublishedAt] = useState("");
+  const [accessedAt, setAccessedAt] = useState(new Date().toISOString().slice(0, 10));
+  const [contextNote, setContextNote] = useState("");
+  const [manuallyInspected, setManuallyInspected] = useState(false);
+  const [intakeProvenanceTier, setIntakeProvenanceTier] = useState("UNVERIFIED_PUBLIC_CANDIDATE");
+
+  // Golden Set annotation state
+  const [goldRecordId, setGoldRecordId] = useState("");
+  const [annotatorName, setAnnotatorName] = useState("Lead PM Researcher");
+  const [goldFriction, setGoldFriction] = useState("PRICING_SURCHARGES");
+  const [goldRel, setGoldRel] = useState("UC_SERVICE_EXPERIENCE_REPORTED");
+  const [goldRepeat, setGoldRepeat] = useState("NO_REPEAT_INFORMATION");
+  const [goldTier, setGoldTier] = useState("STRAIGHTFORWARD");
+
+  // Read-Only Research Copilot state
+  const [copilotQuestion, setCopilotQuestion] = useState("");
+  const [copilotAnswer, setCopilotAnswer] = useState<any>(null);
+  const [copilotLoading, setCopilotLoading] = useState(false);
 
   // Review state
   const [reviewerName, setReviewerName] = useState("Lead PM Researcher");
@@ -137,7 +156,8 @@ export default function UrbanCompanyDiscoveryPage() {
     { key: "themes", label: "Themes & Versions" },
     { key: "questions", label: "Questions & Insights" },
     { key: "opportunities", label: "Opportunities" },
-    { key: "evaluation", label: "Evaluation & AI Log" },
+    { key: "evaluation", label: "Golden Set & Evaluation" },
+    { key: "copilot", label: "Research Copilot (Read-Only)" },
   ];
 
   return (
@@ -225,50 +245,98 @@ export default function UrbanCompanyDiscoveryPage() {
                         fetch("/api/records", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ rawContent, sourceKey, sourceUrl }),
+                          body: JSON.stringify({
+                            rawContent,
+                            sourceKey,
+                            sourceUrl,
+                            publishedAt: publishedAt || undefined,
+                            accessedAt: accessedAt || undefined,
+                            contextNote: contextNote || undefined,
+                            manuallyInspected,
+                            provenanceTier: intakeProvenanceTier,
+                          }),
                         }),
                       "Record ingested with PII sanitization and provenance."
                     );
                     if (ok) {
                       setRawContent("");
                       setSourceUrl("");
+                      setContextNote("");
+                      setManuallyInspected(false);
                     }
                   }}
                   className="bg-white p-4 rounded-lg border border-slate-200 space-y-3"
                 >
-                  <h3 className="font-semibold text-sm">Ingest Feedback Record</h3>
+                  <h3 className="font-semibold text-sm">Manual-First Evidence Intake</h3>
                   <textarea
                     value={rawContent}
                     onChange={(e) => setRawContent(e.target.value)}
-                    placeholder="Paste customer review or interview excerpt (min 15 chars)..."
+                    placeholder="Paste exact publicly visible excerpt or interview note (min 15 chars)..."
                     className="w-full border border-slate-300 rounded p-2 text-sm"
                     rows={3}
                     required
                   />
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid sm:grid-cols-3 gap-2 text-sm">
                     <select
                       value={sourceKey}
                       onChange={(e) => setSourceKey(e.target.value)}
-                      className="border border-slate-300 rounded px-2 py-1 text-sm"
+                      className="border border-slate-300 rounded px-2 py-1"
                     >
                       <option value="GOOGLE_PLAY">GOOGLE_PLAY</option>
                       <option value="APP_STORE">APP_STORE</option>
                       <option value="REDDIT">REDDIT</option>
+                      <option value="CONSUMER_FORUM">CONSUMER_FORUM</option>
+                      <option value="YOUTUBE_COMMENTS">YOUTUBE_COMMENTS</option>
+                      <option value="TWITTER_X">TWITTER_X</option>
                       <option value="DISCOVERY_INTERVIEW">DISCOVERY_INTERVIEW</option>
                       <option value="SYNTHETIC_HARNESS">SYNTHETIC_HARNESS</option>
+                      <option value="OTHER">OTHER</option>
+                    </select>
+                    <select
+                      value={intakeProvenanceTier}
+                      onChange={(e) => setIntakeProvenanceTier(e.target.value)}
+                      className="border border-slate-300 rounded px-2 py-1"
+                    >
+                      <option value="UNVERIFIED_PUBLIC_CANDIDATE">UNVERIFIED_PUBLIC_CANDIDATE</option>
+                      <option value="VERIFIED_PUBLIC">VERIFIED_PUBLIC (Researcher Verified)</option>
+                      <option value="GENUINE_INTERVIEW_NOTE">GENUINE_INTERVIEW_NOTE</option>
+                      <option value="RECONSTRUCTED_EXAMPLE">RECONSTRUCTED_EXAMPLE</option>
+                      <option value="SYNTHETIC_TEST_FIXTURE">SYNTHETIC_TEST_FIXTURE</option>
                     </select>
                     <input
                       type="url"
                       value={sourceUrl}
                       onChange={(e) => setSourceUrl(e.target.value)}
-                      placeholder="Source URL (optional)"
+                      placeholder="Public Source URL (optional)"
+                      className="border border-slate-300 rounded px-2 py-1"
+                    />
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-2 text-xs">
+                    <label className="flex flex-col gap-1">
+                      <span>Publication Date</span>
+                      <input type="date" value={publishedAt} onChange={(e) => setPublishedAt(e.target.value)} className="border border-slate-300 rounded px-2 py-1" />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span>Date Accessed</span>
+                      <input type="date" value={accessedAt} onChange={(e) => setAccessedAt(e.target.value)} className="border border-slate-300 rounded px-2 py-1" />
+                    </label>
+                    <label className="flex items-center gap-2 pt-4">
+                      <input type="checkbox" checked={manuallyInspected} onChange={(e) => setManuallyInspected(e.target.checked)} />
+                      <span>Manually inspected source</span>
+                    </label>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      value={contextNote}
+                      onChange={(e) => setContextNote(e.target.value)}
+                      placeholder="Short researcher context note (optional)"
                       className="flex-1 border border-slate-300 rounded px-2 py-1 text-sm"
                     />
                     <button
                       type="submit"
                       className="bg-slate-900 text-white px-4 py-1.5 rounded text-sm font-medium"
                     >
-                      Ingest Record
+                      Submit Intake
                     </button>
                   </div>
                 </form>
@@ -803,13 +871,123 @@ export default function UrbanCompanyDiscoveryPage() {
           )}
 
           {activeTab === "evaluation" && (
-            <div className="space-y-3">
-              <h2 className="text-lg font-semibold">Evaluation & AI Evidence Log</h2>
+            <div className="space-y-4">
+              {!readOnlyMode && (
+                <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3">
+                  <h3 className="font-semibold text-sm">Annotate Golden Set Record (Single-Annotator Baseline)</h3>
+                  <div className="grid sm:grid-cols-3 gap-2 text-sm">
+                    <select
+                      value={goldRecordId}
+                      onChange={(e) => setGoldRecordId(e.target.value)}
+                      className="border border-slate-300 rounded px-2 py-1"
+                    >
+                      <option value="">Select SourceRecord...</option>
+                      {records.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          [{r.provenanceTier}] {r.sanitizedContent.slice(0, 50)}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      value={annotatorName}
+                      onChange={(e) => setAnnotatorName(e.target.value)}
+                      placeholder="Annotator Name"
+                      className="border border-slate-300 rounded px-2 py-1"
+                    />
+                    <select
+                      value={goldTier}
+                      onChange={(e) => setGoldTier(e.target.value)}
+                      className="border border-slate-300 rounded px-2 py-1"
+                    >
+                      <option value="STRAIGHTFORWARD">STRAIGHTFORWARD</option>
+                      <option value="AMBIGUOUS">AMBIGUOUS</option>
+                      <option value="HARD_COUNTER_EXAMPLE">HARD_COUNTER_EXAMPLE</option>
+                    </select>
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-2 text-sm">
+                    <select value={goldFriction} onChange={(e) => setGoldFriction(e.target.value)} className="border border-slate-300 rounded px-2 py-1">
+                      <option value="PRICING_SURCHARGES">PRICING_SURCHARGES</option>
+                      <option value="SERVICE_QUALITY">SERVICE_QUALITY</option>
+                      <option value="TIMING_DELAYS">TIMING_DELAYS</option>
+                      <option value="PROFESSIONAL_CONDUCT">PROFESSIONAL_CONDUCT</option>
+                      <option value="APP_UX">APP_UX</option>
+                      <option value="WARRANTY_SUPPORT">WARRANTY_SUPPORT</option>
+                      <option value="NONE_OR_PRAISE">NONE_OR_PRAISE</option>
+                    </select>
+                    <select value={goldRel} onChange={(e) => setGoldRel(e.target.value)} className="border border-slate-300 rounded px-2 py-1">
+                      <option value="UC_SERVICE_EXPERIENCE_REPORTED">UC_SERVICE_EXPERIENCE_REPORTED</option>
+                      <option value="CONFIRMED_UC_CUSTOMER">CONFIRMED_UC_CUSTOMER</option>
+                      <option value="GENERAL_HOME_SERVICES_EXPERIENCE">GENERAL_HOME_SERVICES_EXPERIENCE</option>
+                    </select>
+                    <select value={goldRepeat} onChange={(e) => setGoldRepeat(e.target.value)} className="border border-slate-300 rounded px-2 py-1">
+                      <option value="NO_REPEAT_INFORMATION">NO_REPEAT_INFORMATION</option>
+                      <option value="EXPLICIT_NON_RETURN_REPORTED">EXPLICIT_NON_RETURN_REPORTED</option>
+                      <option value="REPEAT_BOOKING_EXPLICITLY_REPORTED">REPEAT_BOOKING_EXPLICITLY_REPORTED</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() =>
+                        handleAction(
+                          () =>
+                            fetch("/api/evaluation", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                action: "ANNOTATE",
+                                sourceRecordId: goldRecordId,
+                                annotatorName,
+                                expectedFrictionCategory: goldFriction,
+                                expectedRelationshipType: goldRel,
+                                expectedRepeatBehavior: goldRepeat,
+                                difficultyTier: goldTier,
+                              }),
+                            }),
+                          "Golden Set annotation saved."
+                        )
+                      }
+                      className="bg-slate-900 text-white px-3 py-1 rounded text-sm"
+                    >
+                      Save Golden Annotation
+                    </button>
+                    <button
+                      onClick={() =>
+                        handleAction(
+                          () =>
+                            fetch("/api/evaluation", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                action: "RUN_EVALUATION",
+                                datasetScope: "GENUINE_PUBLIC_GOLD_SET",
+                              }),
+                            }),
+                          "Evaluation run completed on genuine Golden Set."
+                        )
+                      }
+                      className="bg-indigo-700 text-white px-3 py-1 rounded text-sm"
+                    >
+                      Run Genuine Gold Evaluation
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <h2 className="text-lg font-semibold">Golden Set, Evaluation & AI Evidence Log</h2>
               <div className="bg-white p-4 rounded-lg border border-slate-200 text-sm space-y-2">
-                <div>Golden Set Records: {evaluation?.goldenSetCount ?? 0}</div>
+                <div>Golden Set Records: {evaluation?.goldenSetCount ?? 0} (Target ~20)</div>
                 <div>Evaluation Runs: {evaluation?.evaluationRuns?.length ?? 0}</div>
                 <div>AI Interaction Logs: {evaluation?.aiInteractionLogs?.length ?? 0}</div>
               </div>
+              {evaluation?.evaluationRuns?.map((run: any) => (
+                <div key={run.id} className="bg-white p-4 rounded border border-slate-200 text-xs space-y-1">
+                  <div className="font-semibold">
+                    {run.datasetScope} · n={run.totalEvaluatedRecords} · Span Integrity: {(run.spanIntegrityRate * 100).toFixed(1)}% · MacroF1: {run.macroF1 ?? "Suppressed (small n)"}
+                  </div>
+                  <div className="text-amber-800">{run.sampleLimitationNotes}</div>
+                  <div>Disagreements / Errors: {run.results?.filter((r: any) => r.isMeaningfulError).length ?? 0}</div>
+                </div>
+              ))}
               {evaluation?.aiInteractionLogs?.map((log: any) => (
                 <div key={log.id} className="bg-white p-3 rounded border border-slate-200 text-xs space-y-1">
                   <div className="font-semibold">
@@ -820,6 +998,110 @@ export default function UrbanCompanyDiscoveryPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {activeTab === "copilot" && (
+            <div className="space-y-4">
+              <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3">
+                <h2 className="text-lg font-semibold">Read-Only Research Copilot</h2>
+                <p className="text-xs text-slate-600">
+                  Answers strictly from VERIFIED_PUBLIC and GENUINE_INTERVIEW_NOTE records. Excludes synthetic fixtures and unverified candidates.
+                </p>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  {[
+                    "What do UC customers report after completing a service?",
+                    "What reasons are explicitly reported for choosing another provider?",
+                    "What evidence contradicts our leading hypothesis?",
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      onClick={() => setCopilotQuestion(preset)}
+                      className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setCopilotLoading(true);
+                    setErrorMessage(null);
+                    try {
+                      const res = await fetch("/api/copilot", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ question: copilotQuestion }),
+                      });
+                      const data = await res.json();
+                      if (!res.ok) {
+                        setErrorMessage(data.error ?? "Copilot query failed");
+                      } else {
+                        setCopilotAnswer(data.answer);
+                      }
+                    } finally {
+                      setCopilotLoading(false);
+                    }
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    value={copilotQuestion}
+                    onChange={(e) => setCopilotQuestion(e.target.value)}
+                    placeholder="Ask a research question..."
+                    className="flex-1 border border-slate-300 rounded px-3 py-1.5 text-sm"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    disabled={copilotLoading}
+                    className="bg-slate-900 text-white px-4 py-1.5 rounded text-sm font-medium"
+                  >
+                    {copilotLoading ? "Querying..." : "Ask Copilot"}
+                  </button>
+                </form>
+              </div>
+
+              {copilotAnswer && (
+                <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3 text-sm">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>Sample Size: n={copilotAnswer.sampleSize}</span>
+                    <span>Model: {copilotAnswer.modelUsed}</span>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-xs uppercase text-slate-500">Interpretation (Separated from Observation)</h3>
+                    <p className="mt-1 whitespace-pre-wrap">{copilotAnswer.interpretation}</p>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-xs uppercase text-slate-500">
+                      Direct Observations ({copilotAnswer.directObservations?.length ?? 0})
+                    </h3>
+                    <ul className="list-disc pl-5 text-xs space-y-1 mt-1">
+                      {copilotAnswer.directObservations?.map((c: any) => (
+                        <li key={c.sourceOccurrenceId}>
+                          <span className="font-mono">[{c.provenanceTier}]</span> &ldquo;{c.excerpt}&rdquo; ({c.sourceKey})
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-xs uppercase text-slate-500">
+                      Counterevidence ({copilotAnswer.counterevidence?.length ?? 0})
+                    </h3>
+                    <ul className="list-disc pl-5 text-xs space-y-1 mt-1">
+                      {copilotAnswer.counterevidence?.map((c: any) => (
+                        <li key={c.sourceOccurrenceId}>
+                          <span className="font-mono">[{c.provenanceTier}]</span> &ldquo;{c.excerpt}&rdquo; ({c.sourceKey})
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="text-xs text-amber-800 bg-amber-50 p-2 rounded">
+                    <strong>Limitations:</strong> {copilotAnswer.limitations?.join(" ")}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>

@@ -2,8 +2,12 @@ import { GoogleGenAI } from "@google/genai";
 import { prisma } from "@/lib/db";
 import { ClassificationOutputSchema, type ClassificationOutput } from "@/lib/schemas";
 
-const GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const MAX_RPM = 10;
+
+export function getConfiguredGeminiModel(): string {
+  return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+}
 const recentRequestTimestamps: number[] = [];
 
 async function enforceRateLimit(): Promise<void> {
@@ -145,29 +149,60 @@ export function deterministicClassify(text: string): ClassificationOutput {
 
 export async function classifySourceRecord(sourceRecordId: string): Promise<{
   classificationId: string;
-  classificationSource: "GEMINI_2_5_FLASH" | "DETERMINISTIC_FALLBACK";
+  classificationSource: "AI_CANDIDATE" | "DETERMINISTIC_FALLBACK";
+  modelIdentifier: string;
   validatedSpanCount: number;
+  apiError?: string;
 }> {
   const record = await prisma.sourceRecord.findUniqueOrThrow({
     where: { id: sourceRecordId },
   });
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const configuredModel = getConfiguredGeminiModel();
   let output: ClassificationOutput;
-  let classificationSource: "GEMINI_2_5_FLASH" | "DETERMINISTIC_FALLBACK" =
+  let classificationSource: "AI_CANDIDATE" | "DETERMINISTIC_FALLBACK" =
     "DETERMINISTIC_FALLBACK";
   let modelName = "deterministic-fallback-v1";
   let latencyMs = 0;
+  let apiError: string | undefined;
 
   if (apiKey) {
     try {
       await enforceRateLimit();
       const started = Date.now();
       const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Classify this Urban Company customer feedback into strict JSON matching the schema. Return ONLY valid JSON.\n\nFeedback:\n"""${record.sanitizedContent}"""`;
+      const prompt = `Classify this Urban Company customer feedback into strict JSON matching this exact schema. Return ONLY valid JSON.
+Rules:
+- Do NOT infer demographics unless explicitly stated.
+- Do NOT make unsupported causal conclusions or infer repeat/churn from silence.
+- Include COUNTEREVIDENCE_CONTEXT or PRAISE spans when positive or competing signals appear.
+Schema:
+{
+  "domainScope": "URBAN_COMPANY_SPECIFIC" | "BROADER_HOME_SERVICES_CONTEXT" | "OUT_OF_SCOPE",
+  "customerRelationshipType": "CONFIRMED_UC_CUSTOMER" | "UC_APP_OR_BRAND_MENTION_ONLY" | "UC_SERVICE_EXPERIENCE_REPORTED" | "GENERAL_HOME_SERVICES_EXPERIENCE" | "COMPETITOR_OR_LOCAL_PROVIDER_EXPERIENCE" | "SERVICE_PROFESSIONAL_OR_PARTNER_EXPERIENCE" | "UNCLEAR_RELATIONSHIP",
+  "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED" | "EXPLICIT_NON_RETURN_REPORTED" | "ALTERNATIVE_PROVIDER_EXPLICITLY_REPORTED" | "SUBSEQUENT_NEED_REPORTED_PROVIDER_UNKNOWN" | "NO_SUBSEQUENT_NEED_REPORTED" | "NO_REPEAT_INFORMATION" | "AMBIGUOUS_BEHAVIOR",
+  "epistemicClaimBasis": "DIRECT_OBSERVATION" | "AI_INTERPRETATION" | "RESEARCHER_INTERPRETATION" | "UNKNOWN",
+  "aspectTags": [{
+    "serviceCategory": "AC_APPLIANCE" | "HOME_CLEANING" | "SALON_SPA" | "REPAIR_MAINTENANCE" | "MULTI_CATEGORY" | "OTHER_OR_UNSPECIFIED",
+    "journeyStage": "DISCOVERY" | "PRE_BOOKING" | "FULFILLMENT_DELIVERY" | "POST_SERVICE" | "REBOOKING_INTENT" | "UNSPECIFIED_OR_AMBIGUOUS",
+    "frictionCategory": "SERVICE_QUALITY" | "PRICING_SURCHARGES" | "TIMING_DELAYS" | "PROFESSIONAL_CONDUCT" | "APP_UX" | "WARRANTY_SUPPORT" | "NONE_OR_PRAISE" | "OTHER_UNCATEGORIZED",
+    "aspectSentiment": "POSITIVE" | "NEGATIVE" | "NEUTRAL" | "MIXED" | "NOT_EXPRESSED" | "UNCLEAR"
+  }],
+  "evidenceSpans": [{
+    "exactText": "verbatim substring copied character-for-character from Feedback",
+    "spanType": "FRICTION" | "PRAISE" | "REPEAT_REPORTED" | "NON_RETURN_REPORTED" | "ALTERNATIVE_PROVIDER" | "WORKAROUND" | "UNMET_NEED" | "COUNTEREVIDENCE_CONTEXT"
+  }],
+  "uncertaintyFlag": "NONE" | "INSUFFICIENT_EVIDENCE" | "CONTRADICTORY_EVIDENCE" | "AMBIGUOUS_TIMELINE" | "FALLBACK_DEGRADED",
+  "confidenceScore": number between 0 and 1,
+  "explanation": "concise grounded rationale"
+}
+
+Feedback:
+"""${record.sanitizedContent}"""`;
 
       const response = await ai.models.generateContent({
-        model: GEMINI_MODEL,
+        model: configuredModel,
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -180,12 +215,14 @@ export async function classifySourceRecord(sourceRecordId: string): Promise<{
       const parsed = ClassificationOutputSchema.safeParse(JSON.parse(rawJson));
       if (parsed.success) {
         output = parsed.data;
-        classificationSource = "GEMINI_2_5_FLASH";
-        modelName = GEMINI_MODEL;
+        classificationSource = "AI_CANDIDATE";
+        modelName = configuredModel;
       } else {
+        apiError = `Schema validation failed: ${parsed.error.issues[0]?.message ?? "invalid JSON"}`;
         output = deterministicClassify(record.sanitizedContent);
       }
-    } catch {
+    } catch (err) {
+      apiError = err instanceof Error ? err.message.slice(0, 300) : "Gemini API error";
       output = deterministicClassify(record.sanitizedContent);
     }
   } else {
@@ -246,6 +283,8 @@ export async function classifySourceRecord(sourceRecordId: string): Promise<{
   return {
     classificationId: created.id,
     classificationSource,
+    modelIdentifier: modelName,
     validatedSpanCount: verifiedSpans.length,
+    ...(apiError ? { apiError } : {}),
   };
 }

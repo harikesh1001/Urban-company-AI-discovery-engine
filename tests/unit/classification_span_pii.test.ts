@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deterministicClassify, extractValidatedSpans } from "@/services/classification";
+import { deterministicClassify, extractValidatedSpans, getConfiguredGeminiModel } from "@/services/classification";
 import { sanitizePii } from "@/lib/deduplication";
 
 describe("Classification Span Validation & Deterministic Fallback", () => {
@@ -24,5 +24,14 @@ describe("Classification Span Validation & Deterministic Fallback", () => {
     expect(result.uncertaintyFlag).toBe("FALLBACK_DEGRADED");
     expect(result.domainScope).toBe("URBAN_COMPANY_SPECIFIC");
     expect(result.aspectTags.length).toBeGreaterThan(0);
+  });
+
+  it("defaults GEMINI_MODEL to gemini-3.5-flash-lite and respects env override", () => {
+    const prev = process.env.GEMINI_MODEL;
+    delete process.env.GEMINI_MODEL;
+    expect(getConfiguredGeminiModel()).toBe("gemini-3.5-flash-lite");
+    process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+    expect(getConfiguredGeminiModel()).toBe("gemini-3.5-flash-lite");
+    process.env.GEMINI_MODEL = prev;
   });
 });

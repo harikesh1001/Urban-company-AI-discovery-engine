@@ -15,13 +15,16 @@ import type {
 } from "@/types";
 
 export interface IngestionRecordInput {
-  sourceKey: SourceKey;
+  sourceKey: SourceKey | string;
   rawText: string;
   sourceUrl?: string | null;
   authorHandle?: string | null;
   rating?: number | null;
   city?: string | null;
   publishedAt?: Date | string | null;
+  accessedAt?: Date | string | null;
+  contextNote?: string | null;
+  manuallyInspected?: boolean;
   provenanceTier?: ProvenanceTier;
   domainScope?: DomainScope;
   externalId?: string | null;
@@ -39,12 +42,14 @@ export interface IngestionResult {
   occurrenceIds: string[];
 }
 
-function getSourceDisplayName(sourceKey: SourceKey): string {
-  const labels: Record<SourceKey, string> = {
+function getSourceDisplayName(sourceKey: string): string {
+  const labels: Record<string, string> = {
     GOOGLE_PLAY: "Google Play Store Reviews",
     APP_STORE: "Apple App Store Reviews",
     REDDIT: "Reddit Public Discussions",
     TWITTER_X: "X / Twitter Public Posts",
+    CONSUMER_FORUM: "Public Consumer Complaint Forum",
+    YOUTUBE_COMMENTS: "YouTube Public Comments",
     DISCOVERY_INTERVIEW: "Primary Discovery Interview",
     MVP_USABILITY_TEST: "MVP Usability Test",
     SYNTHETIC_HARNESS: "Synthetic Test Harness",
@@ -53,31 +58,36 @@ function getSourceDisplayName(sourceKey: SourceKey): string {
   return labels[sourceKey] ?? sourceKey;
 }
 
-function getAttributionTier(sourceKey: SourceKey): string {
+function getAttributionTier(sourceKey: string): string {
   if (sourceKey === "DISCOVERY_INTERVIEW" || sourceKey === "MVP_USABILITY_TEST") {
     return "FIRST_PARTY_RESEARCH";
   }
   if (sourceKey === "GOOGLE_PLAY" || sourceKey === "APP_STORE") {
     return "THIRD_PARTY_DISTRIBUTION";
   }
-  if (sourceKey === "REDDIT" || sourceKey === "TWITTER_X") {
+  if (
+    sourceKey === "REDDIT" ||
+    sourceKey === "TWITTER_X" ||
+    sourceKey === "CONSUMER_FORUM" ||
+    sourceKey === "YOUTUBE_COMMENTS"
+  ) {
     return "THIRD_PARTY_COMMUNITY";
   }
   return "UNRECOGNIZED_EXTERNAL";
 }
 
-function getAccessMethod(sourceKey: SourceKey): string {
+function getAccessMethod(sourceKey: string): string {
   if (sourceKey === "DISCOVERY_INTERVIEW" || sourceKey === "MVP_USABILITY_TEST") {
     return "MANUAL_RESEARCH_LOG";
   }
   if (sourceKey === "SYNTHETIC_HARNESS") return "INTERNAL_TEST";
-  return "PUBLIC_HTML_FEED";
+  return "MANUAL_RESEARCH_LOG";
 }
 
 export async function ingestFeedbackBatch(
   inputs: IngestionRecordInput[],
   options: {
-    sourceKey: SourceKey;
+    sourceKey: SourceKey | string;
     provenanceTier?: ProvenanceTier;
   }
 ): Promise<IngestionResult> {
@@ -135,11 +145,23 @@ export async function ingestFeedbackBatch(
       : null;
 
     const publishedAt = item.publishedAt ? new Date(item.publishedAt) : null;
+    const accessedAt = item.accessedAt ? new Date(item.accessedAt) : new Date();
+    const validPublishedAt =
+      publishedAt && !Number.isNaN(publishedAt.getTime()) ? publishedAt : null;
+    const validAccessedAt =
+      accessedAt && !Number.isNaN(accessedAt.getTime()) ? accessedAt : new Date();
     const langInfo = detectLanguage(sanitizedContent);
     const provenanceTier: ProvenanceTier = item.isSyntheticFixture
       ? "SYNTHETIC_TEST_FIXTURE"
       : (item.provenanceTier ?? defaultProvenance);
     const domainScope = item.domainScope ?? "URBAN_COMPANY_SPECIFIC";
+    const researcherVerificationStatus =
+      provenanceTier === "VERIFIED_PUBLIC" ||
+      provenanceTier === "GENUINE_INTERVIEW_NOTE"
+        ? "VERIFIED_BY_RESEARCHER"
+        : provenanceTier === "SYNTHETIC_TEST_FIXTURE"
+          ? "NOT_APPLICABLE"
+          : "UNREVIEWED";
 
     let sourceRecord = await prisma.sourceRecord.findFirst({
       where: { contentHash },
@@ -154,6 +176,7 @@ export async function ingestFeedbackBatch(
           language: langInfo.languageCode,
           domainScope,
           provenanceTier,
+          researcherVerificationStatus,
           isExcludedFromAnalysis: completeness.isFlagged,
           exclusionReason: completeness.reason,
         },
@@ -180,10 +203,16 @@ export async function ingestFeedbackBatch(
           sourceUrl: canonicalUrl ?? item.sourceUrl ?? null,
           externalRecordId: item.externalId ?? null,
           authorPseudonym,
-          publishedAt:
-            publishedAt && !Number.isNaN(publishedAt.getTime())
-              ? publishedAt
-              : null,
+          publishedAt: validPublishedAt,
+          publicationDateStatus: validPublishedAt ? "EXACT_TIMESTAMP" : "UNKNOWN_DATE",
+          collectedAt: validAccessedAt,
+          verificationMethod: item.manuallyInspected ? "RESEARCHER_CONFIRMED" : "UNVERIFIED",
+          verificationStatus:
+            provenanceTier === "VERIFIED_PUBLIC" || provenanceTier === "GENUINE_INTERVIEW_NOTE"
+              ? "VERIFIED"
+              : provenanceTier === "SYNTHETIC_TEST_FIXTURE"
+                ? "NOT_APPLICABLE"
+                : "UNVERIFIED_CANDIDATE",
         },
       });
       occurrenceIds.push(occurrence.id);

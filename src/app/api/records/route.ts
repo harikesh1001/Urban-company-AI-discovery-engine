@@ -39,12 +39,17 @@ export async function POST(request: NextRequest) {
         sourceUrl: parsed.data.sourceUrl || null,
         authorHandle: parsed.data.authorHandle ?? null,
         publishedAt: parsed.data.publishedAt ?? null,
+        accessedAt: parsed.data.accessedAt ?? null,
+        contextNote: parsed.data.contextNote ?? null,
+        manuallyInspected: parsed.data.manuallyInspected ?? false,
+        provenanceTier: parsed.data.provenanceTier,
         externalId: parsed.data.externalRecordId ?? null,
         domainScope: parsed.data.domainScopeHint,
       },
     ],
     {
       sourceKey,
+      provenanceTier: parsed.data.provenanceTier,
     }
   );
 

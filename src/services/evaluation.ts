@@ -1,0 +1,262 @@
+import { prisma } from "@/lib/db";
+
+export interface GoldenAnnotationInput {
+  sourceRecordId: string;
+  annotatorName: string;
+  expectedRelationshipType: string;
+  expectedRepeatBehavior: string;
+  expectedFrictionCategory: string;
+  expectedSpans: Array<{ exactText: string; spanType: string }>;
+  difficultyTier: "STRAIGHTFORWARD" | "AMBIGUOUS" | "HARD_COUNTER_EXAMPLE";
+  secondAnnotatorName?: string;
+  adjudicationNotes?: string;
+}
+
+export interface EvaluationComparisonInput {
+  goldenRecordId: string;
+  expectedRelationshipType: string;
+  predictedRelationshipType: string;
+  expectedRepeatBehavior: string;
+  predictedRepeatBehavior: string;
+  expectedFrictionCategory: string;
+  predictedFrictionCategory: string;
+  spanIntegrityPassed: boolean;
+}
+
+export function computeEvaluationMetrics(items: EvaluationComparisonInput[]) {
+  const total = items.length;
+  const perClassCounts: Record<string, { expected: number; predicted: number; matched: number }> = {};
+  const confusionMatrix: Record<string, Record<string, number>> = {};
+  const results: Array<{
+    goldenRecordId: string;
+    dimensionKey: string;
+    expectedLabel: string;
+    predictedLabel: string;
+    classificationAgreementPassed: boolean;
+    spanIntegrityPassed: boolean;
+    isMeaningfulError: boolean;
+  }> = [];
+
+  let spanPassedCount = 0;
+
+  for (const item of items) {
+    if (item.spanIntegrityPassed) spanPassedCount += 1;
+
+    const exp = item.expectedFrictionCategory || "OTHER_UNCATEGORIZED";
+    const pred = item.predictedFrictionCategory || "OTHER_UNCATEGORIZED";
+
+    if (!perClassCounts[exp]) perClassCounts[exp] = { expected: 0, predicted: 0, matched: 0 };
+    if (!perClassCounts[pred]) perClassCounts[pred] = { expected: 0, predicted: 0, matched: 0 };
+    perClassCounts[exp].expected += 1;
+    perClassCounts[pred].predicted += 1;
+    if (exp === pred) perClassCounts[exp].matched += 1;
+
+    if (!confusionMatrix[exp]) confusionMatrix[exp] = {};
+    confusionMatrix[exp][pred] = (confusionMatrix[exp][pred] ?? 0) + 1;
+
+    const frictionMatch = exp === pred;
+    const relMatch = item.expectedRelationshipType === item.predictedRelationshipType;
+    const repMatch = item.expectedRepeatBehavior === item.predictedRepeatBehavior;
+
+    results.push(
+      {
+        goldenRecordId: item.goldenRecordId,
+        dimensionKey: "frictionCategory",
+        expectedLabel: exp,
+        predictedLabel: pred,
+        classificationAgreementPassed: frictionMatch,
+        spanIntegrityPassed: item.spanIntegrityPassed,
+        isMeaningfulError: !frictionMatch || !item.spanIntegrityPassed,
+      },
+      {
+        goldenRecordId: item.goldenRecordId,
+        dimensionKey: "customerRelationshipType",
+        expectedLabel: item.expectedRelationshipType,
+        predictedLabel: item.predictedRelationshipType,
+        classificationAgreementPassed: relMatch,
+        spanIntegrityPassed: item.spanIntegrityPassed,
+        isMeaningfulError: !relMatch,
+      },
+      {
+        goldenRecordId: item.goldenRecordId,
+        dimensionKey: "reportedRepeatBehavior",
+        expectedLabel: item.expectedRepeatBehavior,
+        predictedLabel: item.predictedRepeatBehavior,
+        classificationAgreementPassed: repMatch,
+        spanIntegrityPassed: item.spanIntegrityPassed,
+        isMeaningfulError: !repMatch,
+      }
+    );
+  }
+
+  const spanIntegrityRate = total > 0 ? spanPassedCount / total : 0;
+
+  // Report macroF1 ONLY when sample size >= 5 to avoid misleading metrics on tiny samples
+  let macroF1: number | null = null;
+  if (total >= 5) {
+    const classes = Object.keys(perClassCounts);
+    let sumF1 = 0;
+    for (const cls of classes) {
+      const { expected, predicted, matched } = perClassCounts[cls];
+      const precision = predicted > 0 ? matched / predicted : 0;
+      const recall = expected > 0 ? matched / expected : 0;
+      const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+      sumF1 += f1;
+    }
+    macroF1 = classes.length > 0 ? Number((sumF1 / classes.length).toFixed(4)) : null;
+  }
+
+  const sampleLimitationNotes =
+    total < 5
+      ? `Insufficient sample size (n=${total} < 5): macroF1 suppressed. Single-annotator convenience sample; not population-level accuracy.`
+      : total < 20
+        ? `Small convenience sample (n=${total}; target ~20). Single-annotator baseline unless second reviewer adjudicated.`
+        : `Evaluated on n=${total} annotated records. Treat as discovery benchmark, not population-wide accuracy.`;
+
+  return {
+    totalEvaluatedRecords: total,
+    perClassCounts,
+    confusionMatrix,
+    spanIntegrityRate: Number(spanIntegrityRate.toFixed(4)),
+    macroF1,
+    sampleLimitationNotes,
+    results,
+  };
+}
+
+export async function annotateGoldenSetRecord(input: GoldenAnnotationInput) {
+  const record = await prisma.sourceRecord.findUnique({
+    where: { id: input.sourceRecordId },
+  });
+  if (!record) {
+    throw new Error(`SourceRecord not found: ${input.sourceRecordId}`);
+  }
+
+  const hasSecondAnnotator = Boolean(input.secondAnnotatorName?.trim());
+  const annotationEntry = {
+    annotatorName: input.annotatorName,
+    annotatedAt: new Date().toISOString(),
+    expectedRelationshipType: input.expectedRelationshipType,
+    expectedRepeatBehavior: input.expectedRepeatBehavior,
+    expectedFrictionCategory: input.expectedFrictionCategory,
+    ...(hasSecondAnnotator ? { secondAnnotatorName: input.secondAnnotatorName } : {}),
+  };
+
+  return prisma.goldenSetRecord.upsert({
+    where: { sourceRecordId: input.sourceRecordId },
+    update: {
+      expectedRelationshipType: input.expectedRelationshipType,
+      expectedRepeatBehavior: input.expectedRepeatBehavior,
+      consensusLabelsJson: { frictionCategory: input.expectedFrictionCategory },
+      consensusSpansJson: input.expectedSpans,
+      difficultyTier: input.difficultyTier,
+      singleAnnotatorFlag: !hasSecondAnnotator,
+      annotationsJson: [annotationEntry],
+      adjudicationNotes: input.adjudicationNotes ?? null,
+    },
+    create: {
+      sourceRecordId: input.sourceRecordId,
+      expectedRelationshipType: input.expectedRelationshipType,
+      expectedRepeatBehavior: input.expectedRepeatBehavior,
+      consensusLabelsJson: { frictionCategory: input.expectedFrictionCategory },
+      consensusSpansJson: input.expectedSpans,
+      difficultyTier: input.difficultyTier,
+      singleAnnotatorFlag: !hasSecondAnnotator,
+      annotationsJson: [annotationEntry],
+      adjudicationNotes: input.adjudicationNotes ?? null,
+    },
+  });
+}
+
+export async function runGoldenSetEvaluation(
+  datasetScope: "GENUINE_PUBLIC_GOLD_SET" | "SYNTHETIC_FIXTURE_SMOKE_TEST"
+) {
+  const allowedProvenance =
+    datasetScope === "SYNTHETIC_FIXTURE_SMOKE_TEST"
+      ? ["SYNTHETIC_TEST_FIXTURE"]
+      : ["VERIFIED_PUBLIC", "GENUINE_INTERVIEW_NOTE"];
+
+  const goldenRecords = await prisma.goldenSetRecord.findMany({
+    where: {
+      sourceRecord: {
+        provenanceTier: { in: allowedProvenance },
+        isTombstoned: false,
+      },
+    },
+    include: {
+      sourceRecord: {
+        include: {
+          classifications: { orderBy: { createdAt: "desc" }, take: 1 },
+          evidenceSpans: true,
+        },
+      },
+    },
+  });
+
+  if (goldenRecords.length === 0) {
+    throw new Error(
+      `No eligible GoldenSetRecord entries found for scope ${datasetScope}.`
+    );
+  }
+
+  const comparisons: EvaluationComparisonInput[] = goldenRecords.map((g) => {
+    const latestCls = g.sourceRecord.classifications[0];
+    const tags = Array.isArray(latestCls?.aspectTagsJson)
+      ? (latestCls.aspectTagsJson as Array<{ frictionCategory?: string }>)
+      : [];
+    const predictedFriction = tags[0]?.frictionCategory ?? "UNCLASSIFIED";
+    const expectedFriction =
+      (g.consensusLabelsJson as { frictionCategory?: string })?.frictionCategory ??
+      "OTHER_UNCATEGORIZED";
+
+    const spans = g.sourceRecord.evidenceSpans;
+    const spanIntegrityPassed =
+      spans.length > 0 &&
+      spans.every(
+        (s) =>
+          g.sourceRecord.sanitizedContent.slice(s.startOffset, s.endOffset) ===
+          s.exactText
+      );
+
+    return {
+      goldenRecordId: g.id,
+      expectedRelationshipType: g.expectedRelationshipType,
+      predictedRelationshipType:
+        latestCls?.customerRelationshipType ?? "UNCLASSIFIED",
+      expectedRepeatBehavior: g.expectedRepeatBehavior,
+      predictedRepeatBehavior:
+        latestCls?.reportedRepeatBehavior ?? "UNCLASSIFIED",
+      expectedFrictionCategory: expectedFriction,
+      predictedFrictionCategory: predictedFriction,
+      spanIntegrityPassed,
+    };
+  });
+
+  const computed = computeEvaluationMetrics(comparisons);
+
+  const run = await prisma.evaluationRun.create({
+    data: {
+      datasetScope,
+      classificationVersionCode: "uc-taxonomy-v1.0.0",
+      totalEvaluatedRecords: computed.totalEvaluatedRecords,
+      perClassCountsJson: computed.perClassCounts,
+      confusionMatrixJson: computed.confusionMatrix,
+      spanIntegrityRate: computed.spanIntegrityRate,
+      macroF1: computed.macroF1,
+      interAnnotatorAgreementKappa: null, // Never fabricated without dual independent annotators
+      sampleLimitationNotes: computed.sampleLimitationNotes,
+    },
+  });
+
+  await prisma.evaluationResult.createMany({
+    data: computed.results.map((r) => ({
+      evaluationRunId: run.id,
+      ...r,
+    })),
+  });
+
+  return prisma.evaluationRun.findUniqueOrThrow({
+    where: { id: run.id },
+    include: { results: true },
+  });
+}
