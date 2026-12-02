@@ -98,8 +98,48 @@ export async function runDeterministicQualityChecks(
     allRecords = options.auditRecords;
   } else {
     try {
-      allRecords = await db.feedbackRecord.findMany({
-        include: { classification: true },
+      const dbRecords = await db.sourceRecord.findMany({
+        include: {
+          occurrences: {
+            include: { source: true },
+            orderBy: { collectedAt: "asc" },
+          },
+          classifications: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
+          evidenceSpans: true,
+        },
+      });
+
+      allRecords = dbRecords.map((rec) => {
+        const primaryOcc =
+          rec.occurrences.find((occ) => occ.verificationStatus === "VERIFIED") ??
+          rec.occurrences[0];
+        const latestClass = rec.classifications[0];
+
+        return {
+          id: rec.id,
+          originalText: rec.sanitizedContent,
+          sourceUrl: primaryOcc?.sourceUrl ?? null,
+          sourceType: primaryOcc?.source?.sourceKey,
+          isDemo: rec.provenanceTier === "SYNTHETIC_TEST_FIXTURE",
+          provenanceStatus: rec.provenanceTier,
+          contentHash: rec.contentHash,
+          isDuplicate: rec.isDuplicate,
+          classification: latestClass
+            ? {
+                verbatimEvidenceSpans: JSON.stringify(
+                  rec.evidenceSpans.map((span) => ({
+                    quote: span.exactText,
+                    startOffset: span.startOffset,
+                    endOffset: span.endOffset,
+                    spanType: span.spanType,
+                  }))
+                ),
+              }
+            : null,
+        };
       });
     } catch (err: unknown) {
       dbError = err instanceof Error ? err : new Error(String(err));

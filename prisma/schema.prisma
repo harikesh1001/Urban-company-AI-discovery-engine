@@ -1,221 +1,434 @@
-// Prisma schema for SIP Continuity Intelligence Engine
+// Proposed Phase 3B-1 Prisma Schema — Assignment MVP Core (19 Models Only)
+// Target Provider: PostgreSQL ONLY (Supabase Free Tier — Verify DB Connectivity Before Applying)
+// Conceptual Model Retained: 31 Entities (12 nonessential entities formally deferred)
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
-model FeedbackRecord {
-  id                  String               @id @default(cuid())
-  originalText        String
-  sourceUrl           String?
-  sourceType          String               // PLAY_STORE, APP_STORE, REDDIT, TWITTER_X, CUSTOMER_SUPPORT, USER_INTERVIEW, MANUAL_ENTRY, YOUTUBE_COMMENTS
-  collectionMethod    String               @default("MANUAL_ENTRY") // MANUAL_ENTRY, CSV_IMPORT, API_YOUTUBE, PUBLIC_FEEDBACK
-  authorPseudonym     String?
-  publicationDate     DateTime?            // When the original feedback was published
-  collectionDate      DateTime             @default(now()) // When this record was ingested
-  metadataJson        String?              @default("{}")
-  contentHash         String               // SHA-256 for deduplication
-  isDuplicate         Boolean              @default(false)
-  duplicateOfId       String?
-  isFlaggedIrrelevant Boolean              @default(false)
-  irrelevantReason    String?
-  isDemo              Boolean              @default(false)
-  provenanceStatus    String               @default("RECONSTRUCTED_EXAMPLE") // VERIFIED_PUBLIC, UNVERIFIED_PUBLIC_CANDIDATE, RECONSTRUCTED_EXAMPLE, SYNTHETIC_TEST_FIXTURE, GENUINE_INTERVIEW_NOTE
-  isUnverified        Boolean              @default(true)
-  verificationStatus  String               @default("NOT_APPLICABLE") // VERIFIED, UNVERIFIED_CANDIDATE, FAILED_BOT_CHALLENGE, FAILED_HTTP_ERROR, FAILED_CONTENT_MISMATCH, NOT_APPLICABLE
-  verificationReason  String?
-  verificationMethod  String?              // AUTOMATED_FETCH, RESEARCHER_CONFIRMED, UNVERIFIED, RECORD_METADATA
-  verifiedAt          DateTime?
-  accessLimitations   String?
-  isExcludedFromAnalysis Boolean           @default(false)
-  exclusionReason     String?
-  excludedBy          String?
-  excludedAt          DateTime?
-  concordanceOutcome  String?              // EXACT_MATCH, PARTIAL_MATCH, PARAPHRASE, MISMATCH, INACCESSIBLE, NOT_FOUND
-  concordanceNotes    String?
-  concordanceAuditedAt DateTime?
-  correctedExcerpt    String?
-  originalExcerpt     String?
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
+// ============================================================================
+// 1. INGESTION, PROVENANCE & EXACT SOURCE OCCURRENCES (Models 1-4)
+// ============================================================================
 
-  classification      Classification?
-  goldenRecord        GoldenRecord?
-  opportunityEvidence OpportunityEvidence[]
+model Source {
+  id              String   @id @default(cuid())
+  sourceKey       String   @unique // GOOGLE_PLAY, APP_STORE, REDDIT, TWITTER_X, DISCOVERY_INTERVIEW, MVP_USABILITY_TEST, SYNTHETIC_HARNESS
+  name            String
+  domain          String?
+  attributionTier String   // FIRST_PARTY_ECOSYSTEM, THIRD_PARTY_DISTRIBUTION, THIRD_PARTY_COMMUNITY, UNRECOGNIZED_EXTERNAL, FIRST_PARTY_RESEARCH
+  isPublic        Boolean  @default(true)
+  isActive        Boolean  @default(true)
+  accessMethod    String   // ITUNES_RSS, PUBLIC_HTML_FEED, RFC4180_CSV, MANUAL_RESEARCH_LOG, INTERNAL_TEST
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  collectionRuns  SourceCollectionRun[]
+  occurrences     SourceOccurrence[]
+
+  @@index([attributionTier])
+}
+
+model SourceCollectionRun {
+  id                       String    @id @default(cuid())
+  sourceId                 String
+  source                   Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  startedAt                DateTime  @default(now())
+  completedAt              DateTime?
+  runStatus                String    @default("RUNNING") // RUNNING, SUCCESS, COMPLETED_EMPTY, PARTIAL_SUCCESS, FAILED_BOT_CHALLENGE, FAILED_HTTP_ERROR, FAILED_SYNTAX_ERROR
+  recordsAttempted         Int       @default(0)
+  recordsAccepted          Int       @default(0)
+  recordsRejected          Int       @default(0)
+  analyticalDuplicateCount Int       @default(0)
+  newOccurrenceCount       Int       @default(0)
+  filterReasonCountsJson   Json      @default("{}")
+  failureReason            String?
+  initiatedByActor         String    @default("Lead PM Researcher")
+
+  occurrences              SourceOccurrence[]
+
+  @@index([sourceId, startedAt])
+  @@index([runStatus])
+}
+
+model SourceRecord {
+  id                           String    @id @default(cuid())
+  contentHash                  String    // Non-unique salted SHA-256 of normalized sanitizedContent
+  rawContentSha256             String    // Irreversible checksum of ephemeral pre-sanitization capture
+  sanitizedContent             String    // PII-scrubbed text; character offsets anchor here
+  normalizedEnglishText        String?   // Optional translation/transliteration gloss
+  isDuplicate                  Boolean   @default(false)
+  canonicalRecordId            String?
+  canonicalRecord              SourceRecord?  @relation("DuplicateCluster", fields: [canonicalRecordId], references: [id], onDelete: SetNull)
+  duplicateVariants            SourceRecord[] @relation("DuplicateCluster")
+  domainScope                  String    @default("URBAN_COMPANY_SPECIFIC") // URBAN_COMPANY_SPECIFIC, BROADER_HOME_SERVICES_CONTEXT, OUT_OF_SCOPE
+  provenanceTier               String    @default("UNVERIFIED_PUBLIC_CANDIDATE") // VERIFIED_PUBLIC, UNVERIFIED_PUBLIC_CANDIDATE, GENUINE_INTERVIEW_NOTE, RECONSTRUCTED_EXAMPLE, SYNTHETIC_TEST_FIXTURE
+  researcherVerificationStatus String    @default("UNREVIEWED") // UNREVIEWED, VERIFIED_BY_RESEARCHER, REJECTED_OFF_SCOPE, RESTRICTED_INSUFFICIENT_CONTEXT, NOT_APPLICABLE
+  language                     String    @default("en")
+  isExcludedFromAnalysis       Boolean   @default(false)
+  exclusionReason              String?
+  primaryResearchType          String?   // DISCOVERY_INTERVIEW (5-6 interviews), MVP_USABILITY_TEST (3+ tests), or null
+  consentRecorded              Boolean?
+  consentCapturedAt            DateTime?
+  researchProtocolVersion      String?
+  isTombstoned                 Boolean   @default(false)
+  tombstonedAt                 DateTime?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+
+  occurrences                  SourceOccurrence[]
+  evidenceSpans                EvidenceSpan[]
+  classifications              AIClassification[]
+  goldenSetRecord              GoldenSetRecord?
+  aiInteractionLogs            AIInteractionLog[]
 
   @@index([contentHash])
-  @@index([sourceType])
-  @@index([isDemo])
-  @@index([provenanceStatus])
-  @@index([isDuplicate])
+  @@index([provenanceTier, domainScope, researcherVerificationStatus])
+  @@index([primaryResearchType])
   @@index([isExcludedFromAnalysis])
-  @@index([concordanceOutcome])
 }
 
-model Classification {
-  id                          String             @id @default(cuid())
-  recordId                    String             @unique
-  record                      FeedbackRecord     @relation(fields: [recordId], references: [id], onDelete: Cascade)
-  modelName                   String             @default("gemini-2.5-flash")
-  promptVersion               String             @default("v2.0")
-  lifecycleStage              String             // DISCOVERY_SETUP, EARLY_HABIT, MID_TENURE, ANNIVERSARY_CONTINUITY, UNSPECIFIED_OR_AMBIGUOUS
-  triggers                    String             @default("[]") // JSON string array
-  investorMotivations         String             @default("[]") // JSON string array
-  expectations                String             @default("[]") // JSON string array
-  behaviors                   String             @default("[]") // JSON string array
-  statedIntentions            String             @default("[]") // JSON string array of contemplated future actions or inquiries
-  concerns                    String             @default("[]") // JSON string array
-  workarounds                 String             @default("[]") // JSON string array
-  unmetNeeds                  String             @default("[]") // JSON string array
-  continuationOutcome         String             @default("UNKNOWN_UNSUPPORTED") // CONTINUING_ACTIVE, REDUCED_AMOUNT, PAUSED, STOPPED_CANCELLED, RESUMED, LAPSED_PAYMENT_FAILED, UNKNOWN_UNSUPPORTED
-  explicitlyStatedAttributes  String             @default("{}") // JSON object strictly from explicit evidence
-  verbatimEvidenceSpans       String             @default("[]") // JSON array of { field: string, tag: string, quote: string }
-  confidenceScore             Float              @default(0.8)
-  uncertaintyFlag             String?            // INSUFFICIENT_EVIDENCE, CONTRADICTORY_EVIDENCE, AMBIGUOUS_TIMELINE, SCHEMA_FALLBACK, NONE
-  counterEvidenceNotes        String?            // Observations that contradict common PM assumptions
-  aiReasoning                 String?
-  reviewStatus                String             @default("PENDING") // PENDING, VERIFIED, OVERRIDDEN
-  reviewTimestamp             DateTime?
-  reviewedBy                  String?
-  createdAt                   DateTime           @default(now())
-  updatedAt                   DateTime           @updatedAt
+model SourceOccurrence {
+  id                    String    @id @default(cuid())
+  sourceRecordId        String
+  sourceRecord          SourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+  sourceId              String
+  source                Source    @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  collectionRunId       String
+  collectionRun         SourceCollectionRun @relation(fields: [collectionRunId], references: [id], onDelete: Restrict)
+  externalRecordId      String?
+  threadExternalId      String?
+  sourceUrl             String?
+  authorPseudonym       String?   // Source-scoped HMAC; zero cross-platform matching
+  publishedAt           DateTime?
+  publicationDateStatus String    @default("UNKNOWN_DATE") // EXACT_TIMESTAMP, DATE_ONLY, UNKNOWN_DATE
+  collectedAt           DateTime  @default(now())
+  verificationStatus    String    @default("UNVERIFIED_CANDIDATE") // VERIFIED, UNVERIFIED_CANDIDATE, FAILED_BOT_CHALLENGE, FAILED_HTTP_ERROR, FAILED_CONTENT_MISMATCH, NOT_APPLICABLE
+  verificationMethod    String    @default("UNVERIFIED") // AUTOMATED_FETCH, RESEARCHER_CONFIRMED, UNVERIFIED
+  verifiedByActor       String?
+  verifiedAt            DateTime?
+  verificationNotes     String?
+  platformMetadataJson  Json      @default("{}")
 
-  humanCorrections            HumanCorrection[]
+  themeCitations        ThemeEvidence[]
+  insightCitations      InsightEvidence[]
+  opportunityCitations  OpportunityEvidence[]
 
-  @@index([lifecycleStage])
-  @@index([continuationOutcome])
-  @@index([reviewStatus])
+  @@unique([sourceId, externalRecordId])
+  @@index([sourceRecordId])
+  @@index([publishedAt(sort: Desc)])
+  @@index([verificationStatus])
 }
 
-model HumanCorrection {
-  id                  String         @id @default(cuid())
-  classificationId    String
-  classification      Classification @relation(fields: [classificationId], references: [id], onDelete: Cascade)
-  fieldName           String
-  originalAiValue     String
-  correctedValue      String
-  correctionRationale String
-  correctedBy         String         @default("Growth PM Reviewer")
-  isTestFixture       Boolean        @default(false)
-  createdAt           DateTime       @default(now())
+// ============================================================================
+// 2. EVIDENCE SPANS, CLASSIFICATIONS & HUMAN REVIEW (Models 5-7)
+// ============================================================================
 
-  @@index([classificationId])
-  @@index([isTestFixture])
+model EvidenceSpan {
+  id                      String    @id @default(cuid())
+  sourceRecordId          String
+  sourceRecord            SourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+  classificationId        String?
+  classification          AIClassification? @relation(fields: [classificationId], references: [id], onDelete: SetNull)
+  startOffset             Int
+  endOffset               Int
+  exactText               String
+  spanType                String    // FRICTION, PRAISE, REPEAT_REPORTED, NON_RETURN_REPORTED, ALTERNATIVE_PROVIDER, WORKAROUND, UNMET_NEED, COUNTEREVIDENCE_CONTEXT
+  spanIntegrityStatus     String    @default("VERBATIM_MATCHED") // VERBATIM_MATCHED, OFFSET_MISMATCH_REJECTED
+  claimSupportAuditStatus String    @default("UNAUDITED") // UNAUDITED, HUMAN_SUPPORTED, OVERSTATED_INFERENCE, UNRELATED_QUOTE
+  auditedByActor          String?
+  auditedAt               DateTime?
+  createdAt               DateTime  @default(now())
+
+  themeCitations          ThemeEvidence[]
+  insightCitations        InsightEvidence[]
+  opportunityCitations    OpportunityEvidence[]
+
+  @@index([sourceRecordId])
+  @@index([spanIntegrityStatus, claimSupportAuditStatus])
 }
 
-model GoldenRecord {
-  id                            String         @id @default(cuid())
-  recordId                      String             @unique
-  record                        FeedbackRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
-  benchmarkLifecycleStage       String
-  benchmarkTriggers             String         @default("[]") // JSON string array
-  benchmarkConcerns             String         @default("[]") // JSON string array
-  benchmarkContinuationOutcome  String
-  benchmarkAttributes           String         @default("{}") // JSON string
-  benchmarkUnmetNeeds           String         @default("[]") // JSON string array
-  benchmarkNotes                String?
-  annotatorId                   String         @default("Lead Growth PM")
-  isGenuine                     Boolean        @default(true) // Whether this benchmark record is from genuine research
-  labelProvenance               String         @default("PROGRAMMATIC_SEEDED") // PROGRAMMATIC_SEEDED, HUMAN_VERIFIED
-  createdAt                     DateTime       @default(now())
-  updatedAt                     DateTime       @default(now()) @updatedAt
+model AIClassification {
+  id                       String   @id @default(cuid())
+  sourceRecordId           String
+  sourceRecord             SourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+  classificationVersion    String   @default("uc-taxonomy-v1.0.0")
+  classificationSource     String   // AI_CANDIDATE or DETERMINISTIC_FALLBACK
+  modelIdentifier          String   // gemini-2.5-flash or regex-fallback-v1
+  customerRelationshipType String   // 7 explicit values (defaults UNCLEAR_RELATIONSHIP)
+  reportedRepeatBehavior   String   // 7 explicit values (defaults NO_REPEAT_INFORMATION)
+  epistemicClaimBasis      String   // DIRECT_OBSERVATION, AI_INTERPRETATION, UNKNOWN
+  aspectTagsJson           Json     @default("[]") // Zod-validated multi-label tags + aspectSentiment
+  confidenceScore          Float?   // Null for deterministic fallback
+  uncertaintyFlag          String   @default("NONE") // NONE, INSUFFICIENT_EVIDENCE, CONTRADICTORY_EVIDENCE, AMBIGUOUS_TIMELINE, FALLBACK_DEGRADED
+  rawOutputJson            Json
+  reviewStatus             String   @default("UNREVIEWED_CANDIDATE") // UNREVIEWED_CANDIDATE, REQUIRES_HUMAN_REVIEW, HUMAN_APPROVED, HUMAN_REVISED, REJECTED
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 
-  @@index([labelProvenance])
+  evidenceSpans            EvidenceSpan[]
+  humanReviews             HumanReview[]
+
+  @@index([sourceRecordId, reviewStatus])
+  @@index([classificationSource])
+  @@index([customerRelationshipType, reportedRepeatBehavior])
 }
 
-model EvaluationRun {
-  id                  String   @id @default(cuid())
-  modelName           String
-  promptVersion       String
-  totalRecords        Int
-  accuracy            Float
-  macroF1             Float
-  cohensKappa         Float
-  stageMetricsJson    String   @default("{}")
-  confusionMatrixJson String   @default("{}")
-  errorAnalysisJson   String   @default("[]")
-  limitationsNotes    String?
-  durationMs          Int      @default(0)
-  createdAt           DateTime @default(now())
+model HumanReview {
+  id                 String   @id @default(cuid())
+  classificationId   String
+  classification     AIClassification @relation(fields: [classificationId], references: [id], onDelete: Cascade)
+  reviewerActor      String   @default("Lead PM Researcher")
+  reviewOutcome      String   // APPROVED_AS_IS, REVISED_WITH_CORRECTIONS, REJECTED_OVERREACH, FLAGGED_UNCERTAIN
+  priorStateJson     Json
+  correctedStateJson Json?
+  rationale          String
+  reviewedAt         DateTime @default(now())
+
+  @@index([classificationId, reviewOutcome])
 }
 
-model Opportunity {
-  id                        String                @id @default(cuid())
-  title                     String
-  hypothesis                String
-  targetLifecycleStage      String
-  primaryGrowthLever        String                // ACTIVATION, RETENTION, HABIT_FORMATION, RESURRECTION, FRICTION_REDUCTION
-  evidenceCount             Int                   @default(0)
-  evidenceStrength          Float                 @default(3.0) // 1.0 to 5.0
-  segmentReach              Float                 @default(3.0) // 1.0 to 5.0
-  implementationFeasibility Float                 @default(3.0) // 1.0 to 5.0
-  counterEvidenceRisk       Float                 @default(0.1) // 0.0 to 1.0
-  effortScore               Float                 @default(2.0) // 1.0 to 5.0
-  weightedScore             Float                 @default(0.0)
-  scoringRationale          String?
-  scoringBreakdownJson      String?               @default("{}")
-  counterEvidenceNotes      String?
-  status                    String                @default("HYPOTHESIS") // BACKLOG, HYPOTHESIS, EXPERIMENT_READY, IN_VALIDATION
-  createdAt                 DateTime              @default(now())
-  updatedAt                 DateTime              @updatedAt
+// ============================================================================
+// 3. THEMES, QUESTIONS, INSIGHTS & OPPORTUNITIES (Models 8-15)
+// ============================================================================
 
-  evidenceLinks             OpportunityEvidence[]
+model ResearchTheme {
+  id                      String   @id @default(cuid())
+  themeKey                String   @unique
+  title                   String
+  researchLane            String   @default("EXPLORATORY_DISCOVERY") // EXPLORATORY_DISCOVERY, VALIDATED_RESEARCH
+  domainScope             String   @default("URBAN_COMPANY_SPECIFIC")
+  lifecycleState          String   @default("CANDIDATE") // CANDIDATE, UNDER_REVIEW, VALIDATED, REJECTED, SPLIT_RETIRED, MERGED_RETIRED, RETIRED
+  currentVersionNumber    Int      @default(1)
+  classificationTagsJson  Json     @default("[]") // Authoritative multi-label theme dimensions
+  dominantDisplayCategory String?  // Optional cached display hint only
+  dominantDisplayStage    String?  // Optional cached display hint only
+  repeatBlockerSeverity   Int      @default(3)
+  curatedByActor          String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  versions                ThemeVersion[]
+
+  @@index([researchLane, lifecycleState, domainScope])
+}
+
+model ThemeVersion {
+  id                      String    @id @default(cuid())
+  themeId                 String
+  theme                   ResearchTheme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  versionNumber           Int
+  titleSnapshot           String
+  definitionSnapshot      String
+  changeType              String    // CREATION, ACCEPTANCE, REJECTION, RENAME, DEFINITION_UPDATE, MERGE, SPLIT, RETIREMENT
+  previousVersionId       String?
+  previousVersion         ThemeVersion?  @relation("ThemeVersionChain", fields: [previousVersionId], references: [id], onDelete: SetNull)
+  nextVersions            ThemeVersion[] @relation("ThemeVersionChain")
+  predecessorThemeIdsJson Json      @default("[]")
+  successorThemeIdsJson   Json      @default("[]")
+  taxonomyVersionCode     String    @default("uc-taxonomy-v1.0.0")
+  changedByActor          String    @default("Lead PM Researcher")
+  changeRationale         String
+  createdAt               DateTime  @default(now())
+  retiredAt               DateTime?
+
+  themeEvidence           ThemeEvidence[]
+
+  @@unique([themeId, versionNumber])
+}
+
+model ThemeEvidence {
+  id                   String   @id @default(cuid())
+  themeVersionId       String
+  themeVersion         ThemeVersion @relation(fields: [themeVersionId], references: [id], onDelete: Cascade)
+  evidenceSpanId       String
+  evidenceSpan         EvidenceSpan @relation(fields: [evidenceSpanId], references: [id], onDelete: Cascade)
+  sourceOccurrenceId   String
+  sourceOccurrence     SourceOccurrence @relation(fields: [sourceOccurrenceId], references: [id], onDelete: Restrict)
+  evidenceDirection    String   // SUPPORTS_THEME, CONTRADICTS_THEME, CONTEXTUAL_ONLY
+  isRepresentative     Boolean  @default(false)
+  claimSupportVerified Boolean  @default(false)
+  relevanceNote        String
+  addedByActor         String   @default("Lead PM Researcher")
+  addedAt              DateTime @default(now())
+
+  @@unique([themeVersionId, evidenceSpanId, sourceOccurrenceId])
+  @@index([sourceOccurrenceId])
+}
+
+model ResearchQuestion {
+  id                  String    @id @default(cuid())
+  parentQuestionId    String?
+  parentQuestion      ResearchQuestion?  @relation("QuestionTree", fields: [parentQuestionId], references: [id], onDelete: SetNull)
+  childQuestions      ResearchQuestion[] @relation("QuestionTree")
+  questionText        String
+  domainScope         String    @default("URBAN_COMPANY_SPECIFIC")
+  evidenceStatus      String    @default("UNINVESTIGATED") // UNINVESTIGATED, SUFFICIENT_EVIDENCE_FOUND, INSUFFICIENT_EVIDENCE, DISCONFIRMED
+  answerSummary       String?
+  citedOccurrencesJson Json     @default("[]")
+  answeredAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([evidenceStatus])
+}
+
+model ResearchInsight {
+  id                       String   @id @default(cuid())
+  insightCode              String   @unique
+  title                    String
+  researchLane             String   @default("EXPLORATORY_DISCOVERY")
+  sourceThemeVersionIdsJson Json    @default("[]") // Pinned ThemeVersion IDs grounding this insight
+  directObservationSummary String
+  aiInterpretationSummary  String?
+  researcherInterpretation String
+  unknownsAndLimitations   String
+  status                   String   @default("DRAFT") // DRAFT, UNDER_REVIEW, VALIDATED, SUPERSEDED
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  insightEvidence          InsightEvidence[]
+  opportunities            ProductOpportunity[]
+}
+
+model InsightEvidence {
+  id                 String   @id @default(cuid())
+  insightId          String
+  insight            ResearchInsight @relation(fields: [insightId], references: [id], onDelete: Cascade)
+  evidenceSpanId     String
+  evidenceSpan       EvidenceSpan @relation(fields: [evidenceSpanId], references: [id], onDelete: Cascade)
+  sourceOccurrenceId String
+  sourceOccurrence   SourceOccurrence @relation(fields: [sourceOccurrenceId], references: [id], onDelete: Restrict)
+  evidenceRole       String   // SUPPORTING_EVIDENCE, COUNTER_EVIDENCE, CONTEXTUAL_EVIDENCE
+  epistemicClaimBasis String  // DIRECT_OBSERVATION, AI_INTERPRETATION, RESEARCHER_INTERPRETATION
+  reasoning          String
+  linkedAt           DateTime @default(now())
+
+  @@unique([insightId, evidenceSpanId, sourceOccurrenceId])
+  @@index([sourceOccurrenceId])
+}
+
+model ProductOpportunity {
+  id                              String   @id @default(cuid())
+  opportunityCode                 String   @unique
+  insightId                       String
+  insight                         ResearchInsight @relation(fields: [insightId], references: [id], onDelete: Restrict)
+  title                           String
+  problemStatement                String
+  proposedSolution                String
+  targetCohortScope               String
+  constraintsVerifiedZeroCost     Boolean  @default(true)
+  noDiscountNoPartnerSupplyChange Boolean  @default(true)
+  severityScore                   Float    // Weight 25%
+  evidenceStrengthScore           Float    // Weight 25%
+  potentialRepeatImpactScore      Float    // Weight 20%
+  customerAddressabilityScore     Float    // Weight 15%
+  assignmentFeasibilityScore      Float    // Weight 15%
+  calculatedPriorityScore         Float
+  pmOverrideScore                 Float?
+  pmOverrideRationale             String?
+  status                          String   @default("PROVISIONAL_CONCEPT") // PROVISIONAL_CONCEPT, RESEARCHER_REVIEWED, VALIDATED_PRIORITY, MVP_TESTED, DEFERRED, REJECTED
+  createdAt                       DateTime @default(now())
+  updatedAt                       DateTime @updatedAt
+
+  opportunityEvidence             OpportunityEvidence[]
 }
 
 model OpportunityEvidence {
-  id            String         @id @default(cuid())
-  opportunityId String
-  opportunity   Opportunity    @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-  recordId      String
-  record        FeedbackRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
-  notes         String?
+  id                 String   @id @default(cuid())
+  opportunityId      String
+  opportunity        ProductOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  evidenceSpanId     String
+  evidenceSpan       EvidenceSpan @relation(fields: [evidenceSpanId], references: [id], onDelete: Cascade)
+  sourceOccurrenceId String
+  sourceOccurrence   SourceOccurrence @relation(fields: [sourceOccurrenceId], references: [id], onDelete: Restrict)
+  evidenceRole       String   // SUPPORTING_EVIDENCE, COUNTER_EVIDENCE, MVP_USER_TEST_OBSERVATION
+  relevanceRationale String
+  linkedAt           DateTime @default(now())
 
-  @@unique([opportunityId, recordId])
+  @@unique([opportunityId, evidenceSpanId, sourceOccurrenceId])
+  @@index([sourceOccurrenceId])
 }
 
-model InterviewNote {
-  id                    String    @id @default(cuid())
-  participantPseudonym  String
-  interviewDate         DateTime
-  tenureMonths          Int       // Months since starting first SIP
-  sipStatus             String    // ACTIVE, PAUSED, CANCELLED, LAPSED
-  consentConfirmed      Boolean   @default(true)
-  anonymizedNotes       String    // Detailed field notes free of PII/credentials
-  keyInsights           String    @default("[]") // JSON string array of takeaways
-  hypothesesSupported   String    @default("[]") // JSON string array of linked opportunity IDs/hypotheses
-  interviewerRole       String    @default("Lead Growth PM")
-  isGenuine             Boolean   @default(true)
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+// ============================================================================
+// 4. GENUINE GOLD EVALUATION & AI EVIDENCE LOG (Models 16-19)
+// ============================================================================
 
-  @@index([sipStatus])
-  @@index([isGenuine])
+model GoldenSetRecord {
+  id                       String   @id @default(cuid())
+  sourceRecordId           String   @unique
+  sourceRecord             SourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+  expectedRelationshipType String
+  expectedRepeatBehavior   String
+  consensusLabelsJson      Json
+  consensusSpansJson       Json
+  difficultyTier           String   // STRAIGHTFORWARD, AMBIGUOUS, HARD_COUNTER_EXAMPLE
+  singleAnnotatorFlag      Boolean  @default(true)
+  annotationsJson          Json     @default("[]")
+  adjudicationNotes        String?
+  curatedAt                DateTime @default(now())
+
+  evaluationResults        EvaluationResult[]
 }
 
-model IngestionRun {
-  id                String    @id @default(cuid())
-  sourceName        String    // APPLE_APP_STORE, GOOGLE_PLAY, YOUTUBE, CSV_IMPORT, REDDIT, TRADING_QA
-  collectionMethod  String    // ITUNES_RSS_FEED, PLAY_CONSOLE_EXPORT, YOUTUBE_API, RFC4180_CSV, MANUAL_AUDIT
-  startTime         DateTime  @default(now())
-  completionTime    DateTime?
-  attemptedRequests Int       @default(1)
-  recordsReceived   Int       @default(0)
-  recordsAccepted   Int       @default(0)
-  recordsRejected   Int       @default(0)
-  duplicateCount    Int       @default(0)
-  errorCount        Int       @default(0)
-  errorDescription  String?
-  isSuccess         Boolean   @default(false)
-  status            String    @default("IN_PROGRESS") // SUCCESS, COMPLETED_EMPTY, BLOCKED, FAILED, IN_PROGRESS
-  metadataJson      String?   @default("{}")
-  createdAt         DateTime  @default(now())
+model EvaluationRun {
+  id                           String   @id @default(cuid())
+  datasetScope                 String   // GENUINE_PUBLIC_GOLD_SET or SYNTHETIC_FIXTURE_SMOKE_TEST
+  classificationVersionCode    String
+  totalEvaluatedRecords        Int
+  perClassCountsJson           Json
+  confusionMatrixJson          Json
+  spanIntegrityRate            Float
+  humanAuditedClaimSupportRate Float?
+  macroF1                      Float?
+  interAnnotatorAgreementKappa Float?
+  sampleLimitationNotes        String
+  runTimestamp                 DateTime @default(now())
 
-  @@index([sourceName])
-  @@index([status])
+  results                      EvaluationResult[]
 }
 
+model EvaluationResult {
+  id                            String   @id @default(cuid())
+  evaluationRunId               String
+  evaluationRun                 EvaluationRun @relation(fields: [evaluationRunId], references: [id], onDelete: Cascade)
+  goldenRecordId                String
+  goldenRecord                  GoldenSetRecord @relation(fields: [goldenRecordId], references: [id], onDelete: Cascade)
+  dimensionKey                  String
+  expectedLabel                 String
+  predictedLabel                String
+  classificationAgreementPassed Boolean
+  spanIntegrityPassed           Boolean
+  claimSupportAuditOutcome      String   @default("UNAUDITED")
+  isMeaningfulError             Boolean  @default(false)
+
+  @@index([evaluationRunId, isMeaningfulError])
+}
+
+model AIInteractionLog {
+  id                       String   @id @default(cuid())
+  sourceRecordId           String?
+  sourceRecord             SourceRecord? @relation(fields: [sourceRecordId], references: [id], onDelete: SetNull)
+  promptType               String   // EXTRACTION, GROUPING_TITLE, SYNTHESIS, COPILOT_QUERY, DETERMINISTIC_FALLBACK
+  modelUsed                String
+  classificationSource     String   // AI_CANDIDATE or DETERMINISTIC_FALLBACK
+  promptVersion            String
+  sanitizedPromptPayload   String
+  rawResponsePayload       String
+  citedEvidenceSpanIdsJson Json     @default("[]")
+  humanReviewStatus        String   @default("UNREVIEWED")
+  failureOrCorrectionNote  String?
+  executionTimeMs          Int
+  httpStatus               Int
+  errorMessage             String?
+  createdAt                DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([sourceRecordId])
+}
