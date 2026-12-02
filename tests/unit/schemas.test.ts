@@ -1,69 +1,95 @@
 import { describe, it, expect } from "vitest";
-import { ClassificationOutputSchema, ManualEntrySchema } from "@/lib/schemas";
+import {
+  ClassificationOutputSchema,
+  ManualFeedbackInputSchema,
+  DomainScopeEnum,
+  ProvenanceTierEnum,
+  ServiceCategoryEnum,
+  JourneyStageEnum,
+  FrictionCategoryEnum,
+} from "@/lib/schemas";
 
-describe("Schema Validation & Guardrails", () => {
-  it("validates compliant structured classification output", () => {
+describe("Urban Company Schema Validation & Guardrails", () => {
+  it("validates compliant structured Urban Company classification output", () => {
     const validOutput = {
-      lifecycleStage: "EARLY_HABIT",
-      triggers: ["Market Dip"],
-      investorMotivations: ["Wealth Accumulation"],
-      expectations: ["Positive Returns"],
-      behaviors: ["Paused SIP"],
-      concerns: ["Market Volatility"],
-      workarounds: [],
-      continuationOutcome: "PAUSED",
-      explicitlyStatedAttributes: {
-        bank: "HDFC Bank",
-      },
-      verbatimEvidenceSpans: [
-        { field: "concern", tag: "Market Volatility", quote: "portfolio is red" },
+      domainScope: "URBAN_COMPANY_SPECIFIC",
+      customerRelationshipType: "CONFIRMED_UC_CUSTOMER",
+      reportedRepeatBehavior: "EXPLICIT_NON_RETURN_REPORTED",
+      epistemicClaimBasis: "DIRECT_OBSERVATION",
+      aspectTags: [
+        {
+          serviceCategory: "AC_APPLIANCE",
+          journeyStage: "FULFILLMENT_DELIVERY",
+          frictionCategory: "PRICING_SURCHARGES",
+          aspectSentiment: "NEGATIVE",
+          decisionFactor: "Hidden gas refill charges",
+        },
       ],
-      confidenceScore: 0.92,
+      evidenceSpans: [
+        {
+          exactText: "technician demanded extra 1800 for gas refill",
+          spanType: "FRICTION",
+        },
+      ],
       uncertaintyFlag: "NONE",
-      aiReasoning: "Grounded directly in text.",
+      confidenceScore: 0.91,
+      explanation: "Directly grounded in customer quote about unexpected AC gas refill fee.",
     };
 
     const parsed = ClassificationOutputSchema.safeParse(validOutput);
     expect(parsed.success).toBe(true);
   });
 
-  it("rejects invalid lifecycle stages", () => {
+  it("rejects invalid journey stages or service categories", () => {
     const invalidOutput = {
-      lifecycleStage: "RANDOM_STAGE",
-      triggers: [],
-      investorMotivations: [],
-      expectations: [],
-      behaviors: [],
-      concerns: [],
-      workarounds: [],
-      continuationOutcome: "ACTIVE_CONTINUING",
-      explicitlyStatedAttributes: {},
-      verbatimEvidenceSpans: [],
+      domainScope: "URBAN_COMPANY_SPECIFIC",
+      customerRelationshipType: "UNCLEAR_RELATIONSHIP",
+      reportedRepeatBehavior: "NO_REPEAT_INFORMATION",
+      epistemicClaimBasis: "DIRECT_OBSERVATION",
+      aspectTags: [
+        {
+          serviceCategory: "CRYPTO_TRADING",
+          journeyStage: "RANDOM_STAGE",
+          frictionCategory: "PRICING_SURCHARGES",
+          aspectSentiment: "NEGATIVE",
+        },
+      ],
+      evidenceSpans: [],
+      uncertaintyFlag: "NONE",
       confidenceScore: 0.5,
+      explanation: "Invalid enums.",
     };
 
     const parsed = ClassificationOutputSchema.safeParse(invalidOutput);
     expect(parsed.success).toBe(false);
   });
 
-  it("validates manual feedback entries with URL or empty URL", () => {
+  it("exposes expected Urban Company enum values", () => {
+    expect(DomainScopeEnum.options).toContain("URBAN_COMPANY_SPECIFIC");
+    expect(ProvenanceTierEnum.options).toContain("VERIFIED_PUBLIC");
+    expect(ServiceCategoryEnum.options).toContain("HOME_CLEANING");
+    expect(JourneyStageEnum.options).toContain("POST_SERVICE");
+    expect(FrictionCategoryEnum.options).toContain("PRICING_SURCHARGES");
+  });
+
+  it("validates manual feedback entries with URL", () => {
     const entry = {
-      originalText: "I have been investing in Groww SIP for 6 months.",
-      sourceType: "PLAY_STORE",
-      sourceUrl: "https://play.google.com/store/apps/details?id=com.nextbillion.groww",
+      rawContent: "Booked Urban Company AC servicing in Bangalore and the technician arrived 45 minutes late.",
+      sourceKey: "GOOGLE_PLAY",
+      sourceUrl: "https://play.google.com/store/apps/details?id=com.urbanclap.urbanclap",
     };
 
-    const parsed = ManualEntrySchema.safeParse(entry);
+    const parsed = ManualFeedbackInputSchema.safeParse(entry);
     expect(parsed.success).toBe(true);
   });
 
-  it("rejects manual entries with fewer than 10 characters", () => {
+  it("rejects manual entries with fewer than 15 characters", () => {
     const entry = {
-      originalText: "Too short",
-      sourceType: "REDDIT",
+      rawContent: "Too short",
+      sourceKey: "REDDIT",
     };
 
-    const parsed = ManualEntrySchema.safeParse(entry);
+    const parsed = ManualFeedbackInputSchema.safeParse(entry);
     expect(parsed.success).toBe(false);
   });
 });

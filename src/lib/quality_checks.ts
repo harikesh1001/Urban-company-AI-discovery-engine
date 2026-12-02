@@ -31,7 +31,7 @@ export interface SystemQualityAuditReport {
 export interface QualityCheckThemeInput {
   id: string;
   themeTitle: string;
-  lifecycleStage?: string;
+  journeyStage?: string;
   sourceUrl?: string;
   representativeQuote: string;
   representativeRecordId: string;
@@ -51,7 +51,7 @@ export interface AuditRecordInput {
   contentHash?: string;
   isDuplicate?: boolean;
   classification?: {
-    lifecycleStage?: string;
+    journeyStage?: string;
     verbatimEvidenceSpans?: string;
   } | null;
   [key: string]: unknown;
@@ -770,12 +770,12 @@ export async function runDeterministicQualityChecks(
       for (const theme of themes) {
         totalEvaluated++;
         const primaryRec = recordMap.get(theme.representativeRecordId);
-        if (primaryRec?.classification?.lifecycleStage) {
-          const stage = primaryRec.classification.lifecycleStage;
-          if (stage === theme.lifecycleStage || stage === "UNSPECIFIED_OR_AMBIGUOUS") {
+        if (primaryRec?.classification?.journeyStage) {
+          const stage = primaryRec.classification.journeyStage;
+          if (stage === theme.journeyStage || stage === "UNSPECIFIED_OR_AMBIGUOUS") {
             stageMatches++;
           } else {
-            stageMismatches.push(`Theme ${theme.id} (${theme.lifecycleStage}) vs Record ${primaryRec.id} (${stage})`);
+            stageMismatches.push(`Theme ${theme.id} (${theme.journeyStage}) vs Record ${primaryRec.id} (${stage})`);
           }
         } else {
           stageMatches++;
