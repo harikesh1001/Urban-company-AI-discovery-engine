@@ -512,7 +512,20 @@ export function resolveDatabaseUrl(options?: ResolveDatabaseOptions): string {
 }
 
 function createPrismaClient(): PrismaClient {
-  const dbUrl = resolveDatabaseUrl();
+  let dbUrl = resolveDatabaseUrl();
+  try {
+    const parsed = new URL(dbUrl);
+    if (
+      (parsed.protocol === "postgresql:" || parsed.protocol === "postgres:") &&
+      parsed.port === "6543" &&
+      !parsed.searchParams.has("pgbouncer")
+    ) {
+      parsed.searchParams.set("pgbouncer", "true");
+      dbUrl = parsed.toString();
+    }
+  } catch {
+    // Non-URL or file: URL already validated by resolveDatabaseUrl()
+  }
   return new PrismaClient({
     datasources: {
       db: {
