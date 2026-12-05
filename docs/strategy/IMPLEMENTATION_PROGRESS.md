@@ -202,3 +202,25 @@
 - `npx vitest run`: **106 / 106 tests passed** across **16 test files**
 - `npm run lint`: Passed (`No ESLint warnings or errors`)
 - `npm run build`: Passed (**28 / 28** routes built cleanly)
+
+---
+
+## Phase 2B — Staged Full-Corpus Execution (Halted at Stage 1 on 500 RPD Quota)
+
+### 1. Preflight & Stage 1 Execution (`--batch-size 200 --concurrency 2 --max-rpm 20`)
+- **Preflight Verified:** `4,572` eligible active `SourceRecord`s, `600` classified, `3,972` remaining; all `3` previously failed records (`cmx6eev4c02dir2s3m3brput3`, `cmx6eev4c02d5r2s3l5t0rnmb`, `cmx6eev4c02d6r2s33873h0sd`) confirmed eligible with `0` existing classifications.
+- **Stage 1 Partial Progress & Controlled Halt:**
+  - Persisted **`129` new records** (`600 -> 729` total classified) before halting execution due to a sudden spike in `DETERMINISTIC_FALLBACK` (`30` consecutive fallbacks at `httpStatus: 502` / HTTP `429`).
+  - Direct Gemini API diagnostic confirmed the exact blocker: `GenerateRequestsPerDayPerProjectPerModel-FreeTier` (`generativelanguage.googleapis.com/generate_content_free_tier_requests`, limit **`500` requests/day** on `gemini-3.5-flash-lite`, `retryDelay: 44193s` / ~12h 16m).
+  - Stages 2–5 (`3,843` remaining records) were **not** started to avoid classifying the remaining corpus as deterministic fallbacks.
+
+### 2. Verified Corpus Integrity State (Post-Halt)
+- **Total Eligible Active Records:** `4,572`
+- **Total Classified (`uc-taxonomy-v1.0.0`):** `729 / 4,572` (**15.94%**)
+- **AI Candidates vs. Deterministic Fallbacks:** `640` `AI_CANDIDATE` (**87.79%**) | `89` `DETERMINISTIC_FALLBACK` (**12.21%**)
+- **Duplicate `AIClassification` Records:** `0` (`sourceRecordId` uniqueness verified via SQL group query)
+- **Remaining Eligible Unclassified:** `3,843`
+- **Human Ground Truth:** `HumanReview = 0`, `GoldenSetRecord = 0`, `EvaluationRun = 0` (accuracy against human ground truth remains unverified).
+
+### 3. Next Action Required to Resume Stages 2–5
+- Upgrade the Gemini API project/key from Free Tier (`500` RPD) to a paid/Tier-1 billing tier (or wait ~12h 16m per 500-request daily window), then resume `scripts/classify_corpus.ts` at `--concurrency 2 --max-rpm 20`.
