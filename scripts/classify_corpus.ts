@@ -13,6 +13,16 @@ async function main() {
       ? Math.max(1, Number(args[maxBatchesIdx + 1]))
       : 1;
   const dryRun = args.includes("--dry-run");
+  const concurrencyIdx = args.indexOf("--concurrency");
+  const concurrency =
+    concurrencyIdx !== -1 && args[concurrencyIdx + 1]
+      ? Math.min(10, Math.max(1, Number(args[concurrencyIdx + 1])))
+      : 3;
+  const maxRpmIdx = args.indexOf("--max-rpm");
+  const maxRpm =
+    maxRpmIdx !== -1 && args[maxRpmIdx + 1]
+      ? Math.min(300, Math.max(1, Number(args[maxRpmIdx + 1])))
+      : 60;
 
   let totalProcessed = 0;
   let totalAi = 0;
@@ -22,7 +32,7 @@ async function main() {
   let totalOutputTokens = 0;
 
   for (let b = 1; b <= maxBatches; b++) {
-    const res = await runClassificationBatch({ batchSize, dryRun });
+    const res = await runClassificationBatch({ batchSize, dryRun, concurrency, maxRpm });
     totalProcessed += res.processedCount;
     totalAi += res.aiCandidateCount;
     totalFallback += res.fallbackCount;

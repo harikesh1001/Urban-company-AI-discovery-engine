@@ -114,6 +114,11 @@ vi.mock("@/lib/db", () => {
         mockStore.spans.push(row);
         return row;
       },
+      createMany: async ({ data }: any) => {
+        const rows = (data as any[]).map((d) => ({ id: uid("sp"), ...d }));
+        mockStore.spans.push(...rows);
+        return { count: rows.length };
+      },
     },
     aIInteractionLog: {
       create: async ({ data }: any) => {
@@ -293,5 +298,68 @@ describe("Phase 1 Collection, Multi-Market Deduplication & Batch Classification"
     expect(blockedRes.status).toBe(403);
     if (prevReadOnly !== undefined) process.env.READ_ONLY_PUBLIC_MODE = prevReadOnly;
     else delete process.env.READ_ONLY_PUBLIC_MODE;
+  });
+
+  it("processes a multi-record batch with worker-pool concurrency, grouped span inserts, and latency metrics", async () => {
+    await ingestFeedbackBatch(
+      [
+        {
+          sourceKey: "GOOGLE_PLAY",
+          rawText: "AC gas refill was quick and technician explained everything clearly.",
+          provenanceTier: "VERIFIED_PUBLIC",
+          externalId: "conc-1",
+        },
+        {
+          sourceKey: "GOOGLE_PLAY",
+          rawText: "Salon professional arrived 45 minutes late and rushed the cleanup.",
+          provenanceTier: "VERIFIED_PUBLIC",
+          externalId: "conc-2",
+        },
+        {
+          sourceKey: "GOOGLE_PLAY",
+          rawText: "Bathroom deep cleaning missed grout corners and had billing confusion.",
+          provenanceTier: "VERIFIED_PUBLIC",
+          externalId: "conc-3",
+        },
+        {
+          sourceKey: "APP_STORE",
+          rawText: "Water purifier filter replacement was seamless and transparent.",
+          provenanceTier: "VERIFIED_PUBLIC",
+          externalId: "conc-4",
+        },
+        {
+          sourceKey: "APP_STORE",
+          rawText: "Carpentry repair had hidden spare part charges added after work.",
+          provenanceTier: "VERIFIED_PUBLIC",
+          externalId: "conc-5",
+        },
+        {
+          sourceKey: "APP_STORE",
+          rawText: "Pest control gel treatment worked well with zero smell.",
+          provenanceTier: "VERIFIED_PUBLIC",
+          externalId: "conc-6",
+        },
+      ],
+      { sourceKey: "GOOGLE_PLAY", provenanceTier: "VERIFIED_PUBLIC" }
+    );
+
+    const res = await runClassificationBatch({
+      batchSize: 6,
+      dryRun: false,
+      concurrency: 3,
+      maxRpm: 120,
+    });
+
+    expect(res.processedCount).toBe(6);
+    expect(res.failedCount).toBe(0);
+    expect(res.concurrency).toBe(3);
+    expect(res.maxRpm).toBe(120);
+    expect(res.totalDurationMs).toBeGreaterThanOrEqual(0);
+    expect(res.recordsPerMinute).toBeGreaterThan(0);
+    expect(res.p95LatencyMs).toBeGreaterThanOrEqual(0);
+    expect(res.totalDbWriteTimeMs).toBeGreaterThanOrEqual(0);
+    expect(mockStore.classifications).toHaveLength(6);
+    expect(new Set(mockStore.classifications.map((c) => c.sourceRecordId)).size).toBe(6);
+    expect(mockStore.spans.length).toBeGreaterThan(0);
   });
 });

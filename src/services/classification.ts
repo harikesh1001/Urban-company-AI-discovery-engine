@@ -4,26 +4,46 @@ import { ClassificationOutputSchema, type ClassificationOutput } from "@/lib/sch
 
 export const CURRENT_CLASSIFICATION_VERSION = "uc-taxonomy-v1.0.0";
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
-const MAX_RPM = 20;
+const DEFAULT_MAX_RPM = Number(process.env.CLASSIFY_MAX_RPM || 60);
 
 export function getConfiguredGeminiModel(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 }
-const recentRequestTimestamps: number[] = [];
 
-async function enforceRateLimit(): Promise<void> {
-  const now = Date.now();
-  const windowStart = now - 60_000;
-  while (recentRequestTimestamps.length > 0 && recentRequestTimestamps[0] < windowStart) {
-    recentRequestTimestamps.shift();
-  }
-  if (recentRequestTimestamps.length >= MAX_RPM) {
-    const waitMs = recentRequestTimestamps[0] + 60_000 - now + 50;
-    if (waitMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, waitMs));
+const recentRequestTimestamps: number[] = [];
+let rateLimitChain: Promise<void> = Promise.resolve();
+
+async function enforceRateLimit(maxRpm: number = DEFAULT_MAX_RPM): Promise<void> {
+  const effectiveRpm = Math.max(1, maxRpm);
+  const runSlot = async () => {
+    while (true) {
+      const now = Date.now();
+      const windowStart = now - 60_000;
+      while (
+        recentRequestTimestamps.length > 0 &&
+        recentRequestTimestamps[0] < windowStart
+      ) {
+        recentRequestTimestamps.shift();
+      }
+      if (recentRequestTimestamps.length < effectiveRpm) {
+        recentRequestTimestamps.push(now);
+        return;
+      }
+      const waitMs = recentRequestTimestamps[0] + 60_000 - now + 50;
+      if (waitMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+      }
     }
-  }
-  recentRequestTimestamps.push(Date.now());
+  };
+  rateLimitChain = rateLimitChain.then(runSlot, runSlot);
+  return rateLimitChain;
+}
+
+function isRateLimitOrTransientError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return /\b(429|503|502|504|RESOURCE_EXHAUSTED|UNAVAILABLE|ETIMEDOUT|ECONNRESET|rate\s*limit)\b/i.test(
+    err.message
+  );
 }
 
 export interface VerifiedSpanResult {
@@ -150,7 +170,11 @@ export function deterministicClassify(text: string): ClassificationOutput {
 
 export async function classifySourceRecord(
   sourceRecordId: string,
-  options?: { forceReclassify?: boolean }
+  options?: {
+    forceReclassify?: boolean;
+    prefetchedSanitizedContent?: string;
+    maxRpm?: number;
+  }
 ): Promise<{
   classificationId: string;
   classificationSource: "AI_CANDIDATE" | "DETERMINISTIC_FALLBACK";
@@ -158,6 +182,9 @@ export async function classifySourceRecord(
   validatedSpanCount: number;
   promptTokens?: number;
   outputTokens?: number;
+  dbWriteTimeMs?: number;
+  retryCount?: number;
+  rateLimitErrors?: number;
   skippedIdempotent?: boolean;
   apiError?: string;
 }> {
@@ -181,27 +208,30 @@ export async function classifySourceRecord(
     }
   }
 
-  const record = await prisma.sourceRecord.findUniqueOrThrow({
-    where: { id: sourceRecordId },
-  });
+  const sanitizedContent =
+    options?.prefetchedSanitizedContent ??
+    (
+      await prisma.sourceRecord.findUniqueOrThrow({
+        where: { id: sourceRecordId },
+        select: { sanitizedContent: true },
+      })
+    ).sanitizedContent;
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const configuredModel = getConfiguredGeminiModel();
-  let output: ClassificationOutput;
+  let output: ClassificationOutput = deterministicClassify(sanitizedContent);
   let classificationSource: "AI_CANDIDATE" | "DETERMINISTIC_FALLBACK" =
     "DETERMINISTIC_FALLBACK";
   let modelName = "deterministic-fallback-v1";
   let latencyMs = 0;
   let promptTokens = 0;
   let outputTokens = 0;
+  let retryCount = 0;
+  let rateLimitErrors = 0;
   let apiError: string | undefined;
 
-  if (apiKey) {
-    try {
-      await enforceRateLimit();
-      const started = Date.now();
-      const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Classify this Urban Company customer feedback into strict JSON matching this exact schema. Return ONLY valid JSON.
+  if (apiKey && process.env.NODE_ENV !== "test") {
+    const prompt = `Classify this Urban Company customer feedback into strict JSON matching this exact schema. Return ONLY valid JSON.
 Rules:
 - Do NOT infer demographics unless explicitly stated.
 - Do NOT make unsupported causal conclusions or infer repeat/churn from silence.
@@ -228,89 +258,140 @@ Schema:
 }
 
 Feedback:
-"""${record.sanitizedContent}"""`;
+"""${sanitizedContent}"""`;
 
-      const response = await ai.models.generateContent({
-        model: configuredModel,
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          temperature: 0.1,
-        },
-      });
-      latencyMs = Date.now() - started;
-      const usage = (response as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } }).usageMetadata;
-      promptTokens = usage?.promptTokenCount ?? 0;
-      outputTokens = usage?.candidatesTokenCount ?? 0;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await enforceRateLimit(options?.maxRpm ?? DEFAULT_MAX_RPM);
+        const started = Date.now();
+        const ai = new GoogleGenAI({ apiKey });
+        const response = await ai.models.generateContent({
+          model: configuredModel,
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json",
+            temperature: 0.1,
+          },
+        });
+        latencyMs = Date.now() - started;
+        const usage = (
+          response as {
+            usageMetadata?: {
+              promptTokenCount?: number;
+              candidatesTokenCount?: number;
+            };
+          }
+        ).usageMetadata;
+        promptTokens = usage?.promptTokenCount ?? 0;
+        outputTokens = usage?.candidatesTokenCount ?? 0;
 
-      const rawJson = response.text ?? "{}";
-      const parsed = ClassificationOutputSchema.safeParse(JSON.parse(rawJson));
-      if (parsed.success) {
-        output = parsed.data;
-        classificationSource = "AI_CANDIDATE";
-        modelName = configuredModel;
-      } else {
+        const rawJson = response.text ?? "{}";
+        const parsed = ClassificationOutputSchema.safeParse(JSON.parse(rawJson));
+        if (parsed.success) {
+          output = parsed.data;
+          classificationSource = "AI_CANDIDATE";
+          modelName = configuredModel;
+          apiError = undefined;
+          break;
+        }
         apiError = `Schema validation failed: ${parsed.error.issues[0]?.message ?? "invalid JSON"}`;
-        output = deterministicClassify(record.sanitizedContent);
+      } catch (err) {
+        apiError =
+          err instanceof Error ? err.message.slice(0, 300) : "Gemini API error";
+        if (isRateLimitOrTransientError(err)) {
+          if (apiError.includes("429") || /RESOURCE_EXHAUSTED/i.test(apiError)) {
+            rateLimitErrors += 1;
+          }
+          if (attempt < 3) {
+            retryCount += 1;
+            const jitter = Math.floor(Math.random() * 300);
+            await new Promise((r) =>
+              setTimeout(r, 500 * Math.pow(2, attempt - 1) + jitter)
+            );
+            continue;
+          }
+        }
+        break;
       }
-    } catch (err) {
-      apiError = err instanceof Error ? err.message.slice(0, 300) : "Gemini API error";
-      output = deterministicClassify(record.sanitizedContent);
     }
-  } else {
-    output = deterministicClassify(record.sanitizedContent);
   }
 
-  const verifiedSpans = extractValidatedSpans(record.sanitizedContent, output.evidenceSpans);
+  const verifiedSpans = extractValidatedSpans(sanitizedContent, output.evidenceSpans);
 
-  const created = await prisma.aIClassification.create({
-    data: {
-      sourceRecordId: record.id,
-      classificationSource,
-      modelIdentifier: modelName,
-      customerRelationshipType: output.customerRelationshipType,
-      reportedRepeatBehavior: output.reportedRepeatBehavior,
-      epistemicClaimBasis: output.epistemicClaimBasis,
-      aspectTagsJson: output.aspectTags,
-      rawOutputJson: output,
-      uncertaintyFlag: output.uncertaintyFlag,
-      confidenceScore: output.confidenceScore,
-      reviewStatus:
-        classificationSource === "DETERMINISTIC_FALLBACK"
-          ? "REQUIRES_HUMAN_REVIEW"
-          : "PENDING_REVIEW",
-    },
-  });
-
-  for (const span of verifiedSpans) {
-    await prisma.evidenceSpan.create({
+  const dbStarted = Date.now();
+  const created = await prisma.$transaction(async (tx) => {
+    const cls = await tx.aIClassification.create({
       data: {
-        sourceRecordId: record.id,
-        classificationId: created.id,
-        exactText: span.exactText,
-        spanType: span.spanType,
-        startOffset: span.startOffset,
-        endOffset: span.endOffset,
+        sourceRecordId,
+        classificationVersion: CURRENT_CLASSIFICATION_VERSION,
+        classificationSource,
+        modelIdentifier: modelName,
+        customerRelationshipType: output.customerRelationshipType,
+        reportedRepeatBehavior: output.reportedRepeatBehavior,
+        epistemicClaimBasis: output.epistemicClaimBasis,
+        aspectTagsJson: output.aspectTags,
+        rawOutputJson: output,
+        uncertaintyFlag: output.uncertaintyFlag,
+        confidenceScore:
+          classificationSource === "DETERMINISTIC_FALLBACK"
+            ? null
+            : output.confidenceScore,
+        reviewStatus:
+          classificationSource === "DETERMINISTIC_FALLBACK"
+            ? "REQUIRES_HUMAN_REVIEW"
+            : "PENDING_REVIEW",
       },
     });
-  }
 
-  await prisma.aIInteractionLog.create({
-    data: {
-      promptType:
-        classificationSource === "DETERMINISTIC_FALLBACK"
-          ? "DETERMINISTIC_FALLBACK"
-          : "EXTRACTION",
-      modelUsed: modelName,
-      classificationSource,
-      promptVersion: "uc-taxonomy-v1.0.0",
-      sanitizedPromptPayload: record.sanitizedContent,
-      rawResponsePayload: JSON.stringify(output),
-      sourceRecordId: record.id,
-      executionTimeMs: latencyMs,
-      httpStatus: 200,
-    },
+    if (verifiedSpans.length > 0) {
+      if (typeof tx.evidenceSpan.createMany === "function") {
+        await tx.evidenceSpan.createMany({
+          data: verifiedSpans.map((span) => ({
+            sourceRecordId,
+            classificationId: cls.id,
+            exactText: span.exactText,
+            spanType: span.spanType,
+            startOffset: span.startOffset,
+            endOffset: span.endOffset,
+          })),
+        });
+      } else {
+        for (const span of verifiedSpans) {
+          await tx.evidenceSpan.create({
+            data: {
+              sourceRecordId,
+              classificationId: cls.id,
+              exactText: span.exactText,
+              spanType: span.spanType,
+              startOffset: span.startOffset,
+              endOffset: span.endOffset,
+            },
+          });
+        }
+      }
+    }
+
+    await tx.aIInteractionLog.create({
+      data: {
+        promptType:
+          classificationSource === "DETERMINISTIC_FALLBACK"
+            ? "DETERMINISTIC_FALLBACK"
+            : "EXTRACTION",
+        modelUsed: modelName,
+        classificationSource,
+        promptVersion: CURRENT_CLASSIFICATION_VERSION,
+        sanitizedPromptPayload: sanitizedContent,
+        rawResponsePayload: JSON.stringify(output),
+        sourceRecordId,
+        executionTimeMs: latencyMs,
+        httpStatus: apiError ? 502 : 200,
+        ...(apiError ? { errorMessage: apiError } : {}),
+      },
+    });
+
+    return cls;
   });
+  const dbWriteTimeMs = Date.now() - dbStarted;
 
   return {
     classificationId: created.id,
@@ -319,6 +400,9 @@ Feedback:
     validatedSpanCount: verifiedSpans.length,
     promptTokens,
     outputTokens,
+    dbWriteTimeMs,
+    retryCount,
+    rateLimitErrors,
     ...(apiError ? { apiError } : {}),
   };
 }
@@ -357,8 +441,13 @@ export async function selectUnclassifiedEligibleRecords(limit = 100) {
 export async function runClassificationBatch(options?: {
   batchSize?: number;
   dryRun?: boolean;
+  concurrency?: number;
+  maxRpm?: number;
 }) {
   const batchSize = Math.min(Math.max(options?.batchSize ?? 100, 1), 250);
+  const concurrency = Math.min(Math.max(options?.concurrency ?? 3, 1), 6);
+  const maxRpm = Math.max(1, options?.maxRpm ?? DEFAULT_MAX_RPM);
+
   const [totalEligible, alreadyClassifiedCount, candidates] = await Promise.all([
     prisma.sourceRecord.count({
       where: {
@@ -380,6 +469,8 @@ export async function runClassificationBatch(options?: {
     );
     return {
       mode: "DRY_RUN" as const,
+      concurrency,
+      maxRpm,
       totalEligible,
       alreadyClassifiedCount,
       selectedCandidateCount: candidates.length,
@@ -390,11 +481,24 @@ export async function runClassificationBatch(options?: {
       failedCount: 0,
       failedRecordIds: [] as string[],
       totalSpansExtracted: 0,
+      totalPromptTokens: 0,
+      totalOutputTokens: 0,
+      totalDbWriteTimeMs: 0,
+      retryCount: 0,
+      rateLimitErrors: 0,
       avgLatencyMs: 0,
+      p95LatencyMs: 0,
+      totalDurationMs: 0,
+      recordsPerMinute: 0,
       remainingUnclassified,
-      estimatedMinutesAt20Rpm: Math.ceil(remainingUnclassified / MAX_RPM),
+      estimatedMinutesAtConfiguredRpm: Math.ceil(remainingUnclassified / maxRpm),
     };
   }
+
+  const batchStartMs = Date.now();
+  let nextIdx = 0;
+  const inFlightIds = new Set<string>();
+  const latencies: number[] = [];
 
   let processedCount = 0;
   let aiCandidateCount = 0;
@@ -405,43 +509,90 @@ export async function runClassificationBatch(options?: {
   let totalLatencyMs = 0;
   let totalPromptTokens = 0;
   let totalOutputTokens = 0;
+  let totalDbWriteTimeMs = 0;
+  let retryCount = 0;
+  let rateLimitErrors = 0;
   const failedRecordIds: string[] = [];
 
-  for (const candidate of candidates) {
-    try {
-      const started = Date.now();
-      const res = await classifySourceRecord(candidate.id);
-      const elapsed = Date.now() - started;
+  async function worker() {
+    while (true) {
+      const idx = nextIdx;
+      nextIdx += 1;
+      if (idx >= candidates.length) return;
 
-      if (res.skippedIdempotent) {
+      const candidate = candidates[idx];
+      if (inFlightIds.has(candidate.id)) {
         skippedCount += 1;
         continue;
       }
-      processedCount += 1;
-      totalSpansExtracted += res.validatedSpanCount;
-      totalLatencyMs += elapsed;
-      totalPromptTokens += "promptTokens" in res ? (res.promptTokens ?? 0) : 0;
-      totalOutputTokens += "outputTokens" in res ? (res.outputTokens ?? 0) : 0;
-      if (res.classificationSource === "AI_CANDIDATE") {
-        aiCandidateCount += 1;
-      } else {
-        fallbackCount += 1;
+      inFlightIds.add(candidate.id);
+
+      try {
+        const started = Date.now();
+        const res = await classifySourceRecord(candidate.id, {
+          prefetchedSanitizedContent: candidate.sanitizedContent,
+          maxRpm,
+        });
+        const elapsed = Date.now() - started;
+
+        if (res.skippedIdempotent) {
+          skippedCount += 1;
+          continue;
+        }
+        processedCount += 1;
+        latencies.push(elapsed);
+        totalLatencyMs += elapsed;
+        totalSpansExtracted += res.validatedSpanCount;
+        totalPromptTokens += res.promptTokens ?? 0;
+        totalOutputTokens += res.outputTokens ?? 0;
+        totalDbWriteTimeMs += res.dbWriteTimeMs ?? 0;
+        retryCount += res.retryCount ?? 0;
+        rateLimitErrors += res.rateLimitErrors ?? 0;
+
+        if (res.classificationSource === "AI_CANDIDATE") {
+          aiCandidateCount += 1;
+        } else {
+          fallbackCount += 1;
+        }
+      } catch {
+        failedCount += 1;
+        failedRecordIds.push(candidate.id);
+      } finally {
+        inFlightIds.delete(candidate.id);
       }
-    } catch {
-      failedCount += 1;
-      failedRecordIds.push(candidate.id);
     }
   }
+
+  const workerCount = Math.min(concurrency, Math.max(1, candidates.length));
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+  const totalDurationMs = Date.now() - batchStartMs;
+  const sortedLatencies = [...latencies].sort((a, b) => a - b);
+  const p95Index =
+    sortedLatencies.length > 0
+      ? Math.min(
+          sortedLatencies.length - 1,
+          Math.floor(sortedLatencies.length * 0.95)
+        )
+      : 0;
+  const p95LatencyMs =
+    sortedLatencies.length > 0 ? sortedLatencies[p95Index] : 0;
+  const avgLatencyMs =
+    processedCount > 0 ? Math.round(totalLatencyMs / processedCount) : 0;
+  const recordsPerMinute =
+    totalDurationMs > 0
+      ? Number(((processedCount / totalDurationMs) * 60_000).toFixed(2))
+      : 0;
 
   const remainingUnclassified = Math.max(
     0,
     totalEligible - (alreadyClassifiedCount + processedCount)
   );
-  const avgLatencyMs =
-    processedCount > 0 ? Math.round(totalLatencyMs / processedCount) : 0;
 
   return {
     mode: "EXECUTED" as const,
+    concurrency,
+    maxRpm,
     totalEligible,
     alreadyClassifiedCount,
     selectedCandidateCount: candidates.length,
@@ -454,8 +605,16 @@ export async function runClassificationBatch(options?: {
     totalSpansExtracted,
     totalPromptTokens,
     totalOutputTokens,
+    totalDbWriteTimeMs,
+    retryCount,
+    rateLimitErrors,
     avgLatencyMs,
+    p95LatencyMs,
+    totalDurationMs,
+    recordsPerMinute,
     remainingUnclassified,
-    estimatedMinutesAt20Rpm: Math.ceil(remainingUnclassified / MAX_RPM),
+    estimatedMinutesAtConfiguredRpm: Math.ceil(
+      remainingUnclassified / Math.max(1, recordsPerMinute || maxRpm)
+    ),
   };
 }

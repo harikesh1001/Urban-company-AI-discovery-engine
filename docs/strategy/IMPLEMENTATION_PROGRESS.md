@@ -120,3 +120,44 @@
 - `npx vitest run`: **105 / 105 tests passed** across **16 test files**
 - `npm run lint`: Passed (`No ESLint warnings or errors`)
 - `npm run build`: Passed (**28 / 28** routes built cleanly)
+
+---
+
+## Phase 2B — Classification Pipeline Performance Optimization & 100-Record Benchmark (Verified)
+
+### 1. Bottleneck Audit & Optimizations Implemented
+1. **Sequential Loop & Hardcoded 20 RPM Throttle (`src/services/classification.ts`, `scripts/classify_corpus.ts`):**
+   - Replaced sequential single-record iteration with a configurable **worker-pool (`concurrency = 3` default)** guarded by an `inFlightIds` deduplication set and a mutex-serialized sliding-window `enforceRateLimit(maxRpm)` (`DEFAULT_MAX_RPM = 60`, configurable via `CLASSIFY_MAX_RPM` or `--max-rpm`).
+   - Added bounded 3-attempt exponential backoff with jitter (`500 * 2^(attempt-1) + jitter(0..300ms)`) for transient / `429` rate-limit errors, tracking `retryCount` and `rateLimitErrors`.
+2. **N+1 Database Writes (`src/services/classification.ts`):**
+   - Passed `prefetchedSanitizedContent` from batch selection to skip redundant `sourceRecord.findUniqueOrThrow` queries.
+   - Wrapped `aIClassification`, `evidenceSpan.createMany` (with fallback to `create` for legacy mocks), and `aIInteractionLog.create` into a single `prisma.$transaction`, reducing Supabase round-trips per record from ~5–8 to 1 transaction.
+3. **Batching Evaluation (Gemini Async Batch API vs. Multi-Record Prompting):**
+   - Multi-record prompt batching was intentionally **not** used because combining records into one prompt alters prompt/output structure and breaks single-record span offset grounding.
+   - Gemini Async Batch API (`ai.batches`) has a 24h asynchronous SLA and is only recommended as an optional alternative if synchronous RPM limits prevent high AI coverage.
+
+### 2. Controlled 100-Record Benchmark Comparison (`--concurrency 3 --max-rpm 60`)
+
+| Metric | Previous Baseline (`20 RPM`, sequential) | Optimized (`--concurrency 3 --max-rpm 60`) |
+| --- | --- | --- |
+| **Records Processed** | `100` (`303 -> 403`) | `100` (`403 -> 503`) |
+| **AI Candidate Count** | `95` (95%) | `61` (61%) |
+| **Deterministic Fallback Count** | `5` (5%) | `39` (39%) |
+| **Failed Count** | `0` | `0` |
+| **EvidenceSpans Extracted** | `262` | `166` |
+| **Total Duration** | ~`300,000 ms` (~5.0 min) | `190,843 ms` (`3.18 min`) |
+| **Effective Throughput** | `~20.0 records/min` | `31.44 records/min` (**1.57x**) |
+| **Avg Latency / Record** | `3,474 ms` | `5,707 ms` (inflated by 429 retries) |
+| **P95 Latency / Record** | `N/A` | `21,727 ms` |
+| **Total DB Write Time (sum across workers)** | `N/A` | `173,159 ms` |
+| **429 Rate Limit Errors / Retries** | `N/A` | `126` rate-limit errors / `87` retries |
+| **Prompt / Output Tokens** | `76,917` / `34,131` | `47,455` / `18,217` |
+| **Remaining Unclassified** | `4,169 / 4,572` | `4,069 / 4,572` (**11.00% classified**) |
+
+**Key Empirical Finding:** At `60 RPM` (`concurrency: 3`), the current Gemini API key tier generated `126` HTTP `429` rate-limit errors, causing `39` records to exhaust retries and fall back to deterministic classification (vs. only `5%` fallback at `20 RPM`). Running the remaining `4,069` records at `--concurrency 2 --max-rpm 25` (or `20`) is recommended to preserve ~95% AI classification quality (~`163–204` min), unless the API tier quota is raised or Async Batch API is used.
+
+### 3. Verification Gates (`VERIFIED`)
+- `npx tsc --noEmit`: Passed (exit code 0)
+- `npx vitest run`: **106 / 106 tests passed** across **16 test files**
+- `npm run lint`: Passed (`No ESLint warnings or errors`)
+- `npm run build`: Passed (**28 / 28** routes built cleanly)
