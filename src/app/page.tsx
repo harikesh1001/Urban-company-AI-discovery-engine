@@ -270,8 +270,12 @@ export default function UrbanCompanyDiscoveryPage() {
       {activeSection === "evaluation" && (
         <EvaluationQualitySection
           qc={qc}
+          analytics={analytics}
           evaluation={evaluation}
           loading={evalLoading}
+          readOnlyMode={readOnlyMode}
+          onAction={handleAction}
+          onRefresh={() => setEvaluation(null)}
         />
       )}
 

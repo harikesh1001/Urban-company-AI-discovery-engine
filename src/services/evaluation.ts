@@ -91,19 +91,34 @@ export function computeEvaluationMetrics(items: EvaluationComparisonInput[]) {
 
   const spanIntegrityRate = total > 0 ? spanPassedCount / total : 0;
 
-  // Report macroF1 ONLY when sample size >= 5 to avoid misleading metrics on tiny samples
+  // Report macroF1, overallAccuracy & perClassMetrics ONLY when sample size >= 5
   let macroF1: number | null = null;
+  let overallAccuracy: number | null = null;
+  const perClassMetrics: Record<
+    string,
+    { precision: number; recall: number; f1: number; support: number }
+  > = {};
+
   if (total >= 5) {
     const classes = Object.keys(perClassCounts);
     let sumF1 = 0;
+    let totalMatched = 0;
     for (const cls of classes) {
       const { expected, predicted, matched } = perClassCounts[cls];
+      totalMatched += matched;
       const precision = predicted > 0 ? matched / predicted : 0;
       const recall = expected > 0 ? matched / expected : 0;
       const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+      perClassMetrics[cls] = {
+        precision: Number(precision.toFixed(4)),
+        recall: Number(recall.toFixed(4)),
+        f1: Number(f1.toFixed(4)),
+        support: expected,
+      };
       sumF1 += f1;
     }
     macroF1 = classes.length > 0 ? Number((sumF1 / classes.length).toFixed(4)) : null;
+    overallAccuracy = Number((totalMatched / total).toFixed(4));
   }
 
   const sampleLimitationNotes =
@@ -116,8 +131,10 @@ export function computeEvaluationMetrics(items: EvaluationComparisonInput[]) {
   return {
     totalEvaluatedRecords: total,
     perClassCounts,
+    perClassMetrics,
     confusionMatrix,
     spanIntegrityRate: Number(spanIntegrityRate.toFixed(4)),
+    overallAccuracy,
     macroF1,
     sampleLimitationNotes,
     results,

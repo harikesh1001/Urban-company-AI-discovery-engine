@@ -45,3 +45,28 @@
 - `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` and `YOUTUBE_API_KEY` are not configured in `.env`; those collectors gracefully skip without fabricating data.
 - `vercel` CLI is not installed/linked locally; production deployment requires `vercel login && vercel link`.
 - `READ_ONLY_PUBLIC_MODE` remains enabled for public deployments; human review and batch classification writes require authorized admin execution.
+
+---
+
+## Phase 2A — Classification Scale-Up & Quality Validation (Completed)
+
+### 1. Changed & Added Files
+- `src/services/classification.ts`: Added `usageMetadata` (`promptTokens`, `outputTokens`) extraction and aggregation in `runClassificationBatch()`.
+- `src/services/evaluation.ts`: Added `perClassMetrics` (`precision`, `recall`, `f1`, `support`) and `overallAccuracy` (suppressed when `n < 5`).
+- `src/components/discovery/EvaluationQualitySection.tsx` & `src/app/page.tsx`: Added authorized Human Golden Set annotation form, `Run Golden Set Evaluation` trigger, `Fallback Rate`, `Golden Set Size`, and `Unclassified Remaining` metrics.
+- `tests/unit/phase2a_quality_evaluation.test.ts`: Added 2 unit tests verifying `n < 5` metric suppression and per-class Precision/Recall/F1 + Confusion Matrix calculations.
+- `docs/strategy/PHASE_2A_QUALITY_AUDIT.md`: Full 253-record audit + 50-record controlled batch token/cost estimate.
+
+### 2. Verified Corpus & Batch State
+- **Total Eligible Active Records:** `4,572` (`5,105` unique `SourceRecord`s)
+- **Classified Records:** `303 / 4,572` (**6.63%**) — `253` prior + `50` controlled batch (`49` `AI_CANDIDATE`, `1` `DETERMINISTIC_FALLBACK`, `0` failed)
+- **Validated `EvidenceSpan`s:** `776` (`633` prior + `143` in controlled batch; `100%` span grounding)
+- **Observed Batch Token Usage:** `39,027` prompt tokens + `18,156` output tokens (`avgLatencyMs: 3,683 ms`)
+- **Remaining Unclassified:** `4,269` eligible records (~`214` minutes at `20 RPM`; ~`3.40M` input + `1.58M` output tokens estimated)
+- **Human Review / Golden Set:** `0` `HumanReview` rows, `0` `GoldenSetRecord` rows (`EvaluationRun = 0`).
+
+### 3. Verification Gates (`VERIFIED`)
+- `npx tsc --noEmit`: Passed (exit code 0)
+- `npx vitest run`: **102 / 102 tests passed** across **15 test files**
+- `npm run lint`: Passed (`No ESLint warnings or errors`)
+- `npm run build`: Passed (**27 / 27** routes built cleanly)

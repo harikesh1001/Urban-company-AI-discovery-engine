@@ -156,6 +156,8 @@ export async function classifySourceRecord(
   classificationSource: "AI_CANDIDATE" | "DETERMINISTIC_FALLBACK";
   modelIdentifier: string;
   validatedSpanCount: number;
+  promptTokens?: number;
+  outputTokens?: number;
   skippedIdempotent?: boolean;
   apiError?: string;
 }> {
@@ -190,6 +192,8 @@ export async function classifySourceRecord(
     "DETERMINISTIC_FALLBACK";
   let modelName = "deterministic-fallback-v1";
   let latencyMs = 0;
+  let promptTokens = 0;
+  let outputTokens = 0;
   let apiError: string | undefined;
 
   if (apiKey) {
@@ -235,6 +239,9 @@ Feedback:
         },
       });
       latencyMs = Date.now() - started;
+      const usage = (response as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } }).usageMetadata;
+      promptTokens = usage?.promptTokenCount ?? 0;
+      outputTokens = usage?.candidatesTokenCount ?? 0;
 
       const rawJson = response.text ?? "{}";
       const parsed = ClassificationOutputSchema.safeParse(JSON.parse(rawJson));
@@ -310,6 +317,8 @@ Feedback:
     classificationSource,
     modelIdentifier: modelName,
     validatedSpanCount: verifiedSpans.length,
+    promptTokens,
+    outputTokens,
     ...(apiError ? { apiError } : {}),
   };
 }
@@ -394,6 +403,8 @@ export async function runClassificationBatch(options?: {
   let failedCount = 0;
   let totalSpansExtracted = 0;
   let totalLatencyMs = 0;
+  let totalPromptTokens = 0;
+  let totalOutputTokens = 0;
   const failedRecordIds: string[] = [];
 
   for (const candidate of candidates) {
@@ -409,6 +420,8 @@ export async function runClassificationBatch(options?: {
       processedCount += 1;
       totalSpansExtracted += res.validatedSpanCount;
       totalLatencyMs += elapsed;
+      totalPromptTokens += "promptTokens" in res ? (res.promptTokens ?? 0) : 0;
+      totalOutputTokens += "outputTokens" in res ? (res.outputTokens ?? 0) : 0;
       if (res.classificationSource === "AI_CANDIDATE") {
         aiCandidateCount += 1;
       } else {
@@ -439,6 +452,8 @@ export async function runClassificationBatch(options?: {
     failedCount,
     failedRecordIds,
     totalSpansExtracted,
+    totalPromptTokens,
+    totalOutputTokens,
     avgLatencyMs,
     remainingUnclassified,
     estimatedMinutesAt20Rpm: Math.ceil(remainingUnclassified / MAX_RPM),
