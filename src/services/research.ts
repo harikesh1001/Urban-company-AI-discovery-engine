@@ -65,18 +65,38 @@ async function assertEvidenceReferencesExist(
 export async function listEvidenceRecords(filters?: {
   provenanceTier?: string;
   domainScope?: string;
+  sourceKey?: string;
+  hasClassification?: boolean;
+  reviewStatus?: string;
   search?: string;
+  page?: number;
   limit?: number;
 }) {
-  const limit = Math.min(filters?.limit ?? 50, 200);
-  return prisma.sourceRecord.findMany({
-    where: {
-      ...(filters?.provenanceTier ? { provenanceTier: filters.provenanceTier } : {}),
-      ...(filters?.domainScope ? { domainScope: filters.domainScope } : {}),
-      ...(filters?.search
-        ? { sanitizedContent: { contains: filters.search, mode: "insensitive" } }
+  const pageSize = Math.min(Math.max(filters?.limit ?? 25, 1), 100);
+  const page = Math.max(filters?.page ?? 1, 1);
+  const skip = (page - 1) * pageSize;
+
+  const where: any = {
+    ...(filters?.provenanceTier ? { provenanceTier: filters.provenanceTier } : {}),
+    ...(filters?.domainScope ? { domainScope: filters.domainScope } : {}),
+    ...(filters?.sourceKey
+      ? { occurrences: { some: { source: { sourceKey: filters.sourceKey } } } }
+      : {}),
+    ...(filters?.hasClassification === true
+      ? { classifications: { some: {} } }
+      : filters?.hasClassification === false
+        ? { classifications: { none: {} } }
         : {}),
-    },
+    ...(filters?.reviewStatus
+      ? { classifications: { some: { reviewStatus: filters.reviewStatus } } }
+      : {}),
+    ...(filters?.search
+      ? { sanitizedContent: { contains: filters.search, mode: "insensitive" } }
+      : {}),
+  };
+
+  return prisma.sourceRecord.findMany({
+    where,
     include: {
       occurrences: {
         include: { source: true },
@@ -90,8 +110,39 @@ export async function listEvidenceRecords(filters?: {
       evidenceSpans: true,
     },
     orderBy: { createdAt: "desc" },
-    take: limit,
+    skip,
+    take: pageSize,
   });
+}
+
+export async function countEvidenceRecords(filters?: {
+  provenanceTier?: string;
+  domainScope?: string;
+  sourceKey?: string;
+  hasClassification?: boolean;
+  reviewStatus?: string;
+  search?: string;
+}) {
+  const where: any = {
+    ...(filters?.provenanceTier ? { provenanceTier: filters.provenanceTier } : {}),
+    ...(filters?.domainScope ? { domainScope: filters.domainScope } : {}),
+    ...(filters?.sourceKey
+      ? { occurrences: { some: { source: { sourceKey: filters.sourceKey } } } }
+      : {}),
+    ...(filters?.hasClassification === true
+      ? { classifications: { some: {} } }
+      : filters?.hasClassification === false
+        ? { classifications: { none: {} } }
+        : {}),
+    ...(filters?.reviewStatus
+      ? { classifications: { some: { reviewStatus: filters.reviewStatus } } }
+      : {}),
+    ...(filters?.search
+      ? { sanitizedContent: { contains: filters.search, mode: "insensitive" } }
+      : {}),
+  };
+
+  return prisma.sourceRecord.count({ where });
 }
 
 export async function verifyRecordProvenance(

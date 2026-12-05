@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-
 import Link from "next/link";
+
 type CompanionTab =
   | "dashboard"
   | "memory"
@@ -19,10 +19,29 @@ const CATEGORY_OPTIONS = [
   { value: "OTHER_OR_UNSPECIFIED", label: "Other Household Service" },
 ];
 
+async function fetchWithTimeout(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = 15_000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default function HomeCareCompanionPage() {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [dashboard, setDashboard] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
+  const [serviceRecords, setServiceRecords] = useState<any[]>([]);
+  const [checklistItems, setChecklistItems] = useState<any[]>([]);
+  const [nextNeeds, setNextNeeds] = useState<any[]>([]);
+  const [interactions, setInteractions] = useState<any[]>([]);
+
   const [activeTab, setActiveTab] = useState<CompanionTab>("dashboard");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -33,6 +52,7 @@ export default function HomeCareCompanionPage() {
   const [homeSize, setHomeSize] = useState("");
   const [householdType, setHouseholdType] = useState("");
   const [aiConsentAccepted, setAiConsentAccepted] = useState(false);
+  const [onboardingBusy, setOnboardingBusy] = useState<"create" | "demo" | null>(null);
 
   // Service Memory form (Create or Edit)
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
@@ -45,12 +65,14 @@ export default function HomeCareCompanionPage() {
   const [svcRefUrl, setSvcRefUrl] = useState("");
   const [svcWarrantyTerms, setSvcWarrantyTerms] = useState("");
   const [svcWarrantyExpires, setSvcWarrantyExpires] = useState("");
+  const [savingService, setSavingService] = useState(false);
 
   // Custom checklist instruction
   const [customChecklistTitle, setCustomChecklistTitle] = useState("");
   const [customChecklistGuidance, setCustomChecklistGuidance] = useState("");
   const [customChecklistCategory, setCustomChecklistCategory] =
     useState("AC_APPLIANCE");
+  const [savingChecklist, setSavingChecklist] = useState(false);
 
   // AI Companion
   const [question, setQuestion] = useState("");
@@ -62,23 +84,35 @@ export default function HomeCareCompanionPage() {
   const [planCategory, setPlanCategory] = useState("AC_APPLIANCE");
   const [planDate, setPlanDate] = useState("");
   const [planNote, setPlanNote] = useState("");
+  const [savingPlan, setSavingPlan] = useState(false);
 
-  const loadDashboard = useCallback(async (recordVisit = false) => {
-    setLoading(true);
-    try {
-      const url = recordVisit
-        ? "/api/companion/profile?recordVisit=true"
-        : "/api/companion/profile";
-      const res = await fetch(url, { cache: "no-store" });
-      const data = await res.json();
-      setAuthenticated(Boolean(data.authenticated));
-      setDashboard(data.dashboard ?? null);
-    } catch {
-      setErrorMessage("Could not load household session.");
-    } finally {
-      setLoading(false);
-    }
-  }, [setDashboard]);
+  const applyDashboard = useCallback((dashboard: any) => {
+    setProfile(dashboard?.profile ?? null);
+    setServiceRecords(dashboard?.serviceRecords ?? []);
+    setChecklistItems(dashboard?.checklistItems ?? []);
+    setNextNeeds(dashboard?.nextNeeds ?? []);
+    setInteractions(dashboard?.interactions ?? []);
+  }, []);
+
+  const loadDashboard = useCallback(
+    async (recordVisit = false) => {
+      setLoading(true);
+      try {
+        const url = recordVisit
+          ? "/api/companion/profile?recordVisit=true"
+          : "/api/companion/profile";
+        const res = await fetchWithTimeout(url, { cache: "no-store" });
+        const data = await res.json();
+        setAuthenticated(Boolean(data.authenticated));
+        applyDashboard(data.dashboard ?? null);
+      } catch {
+        setErrorMessage("Could not load household session. Please refresh.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [applyDashboard]
+  );
 
   useEffect(() => {
     void loadDashboard(true);
@@ -87,8 +121,9 @@ export default function HomeCareCompanionPage() {
   async function handleOnboard(mode: "create" | "demo") {
     setErrorMessage(null);
     setStatusMessage(null);
+    setOnboardingBusy(mode);
     try {
-      const res = await fetch("/api/companion/profile", {
+      const res = await fetchWithTimeout("/api/companion/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -110,21 +145,24 @@ export default function HomeCareCompanionPage() {
         return;
       }
       setAuthenticated(true);
-      setDashboard(data.dashboard);
+      applyDashboard(data.dashboard);
+      setActiveTab("dashboard");
       setStatusMessage(
         mode === "demo"
           ? "Loaded isolated Demo Household (synthetic sample records only)."
-          : "Household profile created with private session isolation."
+          : "Private household workspace created. Add your first service record below."
       );
     } catch {
       setErrorMessage("Network error while creating household profile.");
+    } finally {
+      setOnboardingBusy(null);
     }
   }
 
   async function handleSignOut() {
-    await fetch("/api/companion/profile", { method: "DELETE" });
+    await fetchWithTimeout("/api/companion/profile", { method: "DELETE" });
     setAuthenticated(false);
-    setDashboard(null);
+    applyDashboard(null);
     setLatestAnswer(null);
     setStatusMessage("Signed out of household session.");
   }
@@ -133,45 +171,61 @@ export default function HomeCareCompanionPage() {
     e.preventDefault();
     setErrorMessage(null);
     setStatusMessage(null);
+    setSavingService(true);
 
-    const payload = {
-      id: editingRecordId ?? undefined,
-      category: svcCategory,
-      title: svcTitle,
-      serviceDate: svcDate,
-      providerOrBrand: svcProvider || undefined,
-      description: svcDescription,
-      customerNotes: svcNotes || undefined,
-      referenceUrl: svcRefUrl || undefined,
-      warrantyTerms: svcWarrantyTerms || undefined,
-      warrantyExpiresAt: svcWarrantyExpires || undefined,
-    };
+    try {
+      const payload = {
+        id: editingRecordId ?? undefined,
+        category: svcCategory,
+        title: svcTitle,
+        serviceDate: svcDate,
+        providerOrBrand: svcProvider || undefined,
+        description: svcDescription,
+        customerNotes: svcNotes || undefined,
+        referenceUrl: svcRefUrl || undefined,
+        warrantyTerms: svcWarrantyTerms || undefined,
+        warrantyExpiresAt: svcWarrantyExpires || undefined,
+      };
 
-    const res = await fetch("/api/companion/services", {
-      method: editingRecordId ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setErrorMessage(data.error || "Could not save service record.");
-      return;
+      const res = await fetchWithTimeout("/api/companion/services", {
+        method: editingRecordId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMessage(data.error || "Could not save service record.");
+        return;
+      }
+
+      if (editingRecordId && data.record) {
+        setServiceRecords((prev) =>
+          prev.map((r) => (r.id === data.record.id ? data.record : r))
+        );
+        setStatusMessage("Service record updated.");
+      } else if (data.record) {
+        setServiceRecords((prev) => [data.record, ...prev]);
+        if (Array.isArray(data.createdChecklists)) {
+          setChecklistItems((prev) => [...data.createdChecklists, ...prev]);
+        }
+        setStatusMessage(
+          "Service record saved and grounded post-service care checklists added."
+        );
+      }
+
+      setEditingRecordId(null);
+      setSvcTitle("");
+      setSvcProvider("");
+      setSvcDescription("");
+      setSvcNotes("");
+      setSvcRefUrl("");
+      setSvcWarrantyTerms("");
+      setSvcWarrantyExpires("");
+    } catch {
+      setErrorMessage("Failed to save service record.");
+    } finally {
+      setSavingService(false);
     }
-
-    setEditingRecordId(null);
-    setSvcTitle("");
-    setSvcProvider("");
-    setSvcDescription("");
-    setSvcNotes("");
-    setSvcRefUrl("");
-    setSvcWarrantyTerms("");
-    setSvcWarrantyExpires("");
-    setStatusMessage(
-      editingRecordId
-        ? "Service record updated."
-        : "Service record saved and grounded post-service care checklists added."
-    );
-    await loadDashboard(false);
   }
 
   function startEditRecord(rec: any) {
@@ -191,42 +245,82 @@ export default function HomeCareCompanionPage() {
   }
 
   async function handleDeleteRecord(id: string) {
-    const res = await fetch(`/api/companion/services?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
+    setErrorMessage(null);
+    const res = await fetchWithTimeout(
+      `/api/companion/services?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
     if (res.ok) {
-      setStatusMessage("Service record removed.");
-      await loadDashboard(false);
+      setServiceRecords((prev) => prev.filter((r) => r.id !== id));
+      setChecklistItems((prev) =>
+        prev
+          .filter(
+            (c) =>
+              !(
+                c.serviceRecordId === id &&
+                c.contentOrigin !== "CUSTOMER_ENTERED"
+              )
+          )
+          .map((c) =>
+            c.serviceRecordId === id ? { ...c, serviceRecordId: null } : c
+          )
+      );
+      setStatusMessage("Service record and auto-generated checklists removed.");
+    } else {
+      setErrorMessage("Could not delete service record.");
     }
   }
 
   async function handleToggleChecklist(id: string, isCompleted: boolean) {
-    const res = await fetch("/api/companion/checklists", {
+    setChecklistItems((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, isCompleted } : c))
+    );
+    const res = await fetchWithTimeout("/api/companion/checklists", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, isCompleted }),
     });
     if (res.ok) {
-      await loadDashboard(false);
+      const data = await res.json();
+      if (data.item) {
+        setChecklistItems((prev) =>
+          prev.map((c) => (c.id === id ? data.item : c))
+        );
+      }
+    } else {
+      setChecklistItems((prev) =>
+        prev.map((c) =>
+          c.id === id ? { ...c, isCompleted: !isCompleted } : c
+        )
+      );
+      setErrorMessage("Could not update checklist item.");
     }
   }
 
   async function handleAddCustomChecklist(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch("/api/companion/checklists", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        category: customChecklistCategory,
-        title: customChecklistTitle,
-        guidanceText: customChecklistGuidance,
-      }),
-    });
-    if (res.ok) {
-      setCustomChecklistTitle("");
-      setCustomChecklistGuidance("");
-      setStatusMessage("Saved your custom care instruction.");
-      await loadDashboard(false);
+    setSavingChecklist(true);
+    try {
+      const res = await fetchWithTimeout("/api/companion/checklists", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: customChecklistCategory,
+          title: customChecklistTitle,
+          guidanceText: customChecklistGuidance,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.item) {
+        setChecklistItems((prev) => [data.item, ...prev]);
+        setCustomChecklistTitle("");
+        setCustomChecklistGuidance("");
+        setStatusMessage("Saved your custom care instruction.");
+      } else {
+        setErrorMessage(data.error || "Failed to save care instruction.");
+      }
+    } finally {
+      setSavingChecklist(false);
     }
   }
 
@@ -236,7 +330,7 @@ export default function HomeCareCompanionPage() {
     setAskingAi(true);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/companion/ask", {
+      const res = await fetchWithTimeout("/api/companion/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
@@ -247,43 +341,64 @@ export default function HomeCareCompanionPage() {
         return;
       }
       setLatestAnswer(data);
+      setInteractions((prev) => [
+        {
+          id: data.interactionId,
+          question: question.trim(),
+          answerText: data.answerText,
+          answerClassification: data.answerClassification,
+          userRating: null,
+        },
+        ...prev,
+      ]);
       setQuestion("");
-      await loadDashboard(false);
+    } catch {
+      setErrorMessage("AI Companion request timed out or failed.");
     } finally {
       setAskingAi(false);
     }
   }
 
   async function handleRateInteraction(interactionId: string, userRating: number) {
-    const res = await fetch("/api/companion/ask", {
+    const res = await fetchWithTimeout("/api/companion/ask", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ interactionId, userRating }),
     });
     if (res.ok) {
+      setInteractions((prev) =>
+        prev.map((i) => (i.id === interactionId ? { ...i, userRating } : i))
+      );
       setStatusMessage(`Saved ${userRating}/5 helpfulness rating.`);
-      await loadDashboard(false);
     }
   }
 
   async function handleCreatePlan(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch("/api/companion/planner", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        category: planCategory,
-        title: planTitle,
-        plannedDate: planDate,
-        reminderNote: planNote || undefined,
-      }),
-    });
-    if (res.ok) {
-      setPlanTitle("");
-      setPlanDate("");
-      setPlanNote("");
-      setStatusMessage("Added customer-controlled future need.");
-      await loadDashboard(false);
+    setSavingPlan(true);
+    try {
+      const res = await fetchWithTimeout("/api/companion/planner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: planCategory,
+          title: planTitle,
+          plannedDate: planDate,
+          reminderNote: planNote || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.plan) {
+        setNextNeeds((prev) => [...prev, data.plan]);
+        setPlanTitle("");
+        setPlanDate("");
+        setPlanNote("");
+        setStatusMessage("Added customer-controlled future need.");
+      } else {
+        setErrorMessage(data.error || "Failed to save planned need.");
+      }
+    } finally {
+      setSavingPlan(false);
     }
   }
 
@@ -291,30 +406,27 @@ export default function HomeCareCompanionPage() {
     id: string,
     status: "PLANNED" | "COMPLETED" | "DISMISSED"
   ) {
-    const res = await fetch("/api/companion/planner", {
+    const res = await fetchWithTimeout("/api/companion/planner", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status }),
     });
     if (res.ok) {
-      await loadDashboard(false);
+      setNextNeeds((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, status } : p))
+      );
     }
   }
 
   async function handleDeletePlan(id: string) {
-    const res = await fetch(`/api/companion/planner?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
+    const res = await fetchWithTimeout(
+      `/api/companion/planner?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
     if (res.ok) {
-      await loadDashboard(false);
+      setNextNeeds((prev) => prev.filter((p) => p.id !== id));
     }
   }
-
-  const profile = dashboard?.profile;
-  const serviceRecords: any[] = dashboard?.serviceRecords ?? [];
-  const checklistItems: any[] = dashboard?.checklistItems ?? [];
-  const nextNeeds: any[] = dashboard?.nextNeeds ?? [];
-  const interactions: any[] = dashboard?.interactions ?? [];
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
@@ -323,32 +435,33 @@ export default function HomeCareCompanionPage() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl font-bold tracking-tight">
-                Home Care & Recovery Companion
+                Home Care &amp; Recovery Companion
               </h1>
-              <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
-                Phase 9 Prototype
+              <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                MVP Prototype
               </span>
               {profile?.isDemo && (
-                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-900 border border-amber-300">
                   DEMO / SYNTHETIC DATA
                 </span>
               )}
             </div>
             <p className="text-sm text-slate-600 mt-1">
-              Customer-controlled service memory, grounded post-service checklists, and non-diagnostic recovery guidance.
+              Keep your home service history, technician notes, and post-service care checklists in one private household workspace.
             </p>
           </div>
           <div className="flex items-center gap-2">
-                        <Link
+            <Link
               href="/"
-              className="px-3 py-1.5 rounded-md text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
             >
               ← Discovery Engine
             </Link>
             {authenticated && (
               <button
+                type="button"
                 onClick={handleSignOut}
-                className="px-3 py-1.5 rounded-md text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
               >
                 Switch / New Household
               </button>
@@ -357,44 +470,54 @@ export default function HomeCareCompanionPage() {
         </header>
 
         <div className="mb-5 p-3 rounded-lg bg-slate-100 border border-slate-200 text-xs text-slate-700">
-          <strong>Prototype Notice:</strong> Independent educational prototype (not an official Urban Company app). No automatic bookings, no promotional pricing, and no fault diagnosis—your saved household records stay isolated to your browser session.
+          <strong>Prototype Notice:</strong> Independent educational prototype (not an official Urban Company app). No automatic bookings, no promotional pricing, and no medical or technical fault diagnosis—your saved household records stay isolated to your browser session.
         </div>
 
         {statusMessage && (
-          <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm">
+          <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">
             {statusMessage}
           </div>
         )}
         {errorMessage && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-300 text-red-900 text-sm">
+          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-sm">
             {errorMessage}
           </div>
         )}
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">
-            Loading your Home Care Companion...
+          <div className="space-y-4 animate-pulse py-4">
+            <div className="grid sm:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-24 bg-slate-200 rounded-xl" />
+              ))}
+            </div>
+            <div className="h-48 bg-slate-200 rounded-xl" />
           </div>
         ) : !authenticated ? (
           <section className="grid gap-6 md:grid-cols-2">
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-              <h2 className="text-lg font-semibold mb-2">
-                Create Your Household Profile
-              </h2>
-              <p className="text-sm text-slate-600 mb-4">
-                Start with a blank, private household workspace. You enter and control every service record and reminder.
-              </p>
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+                  Option 1 • Private Workspace
+                </span>
+                <h2 className="text-lg font-semibold mt-0.5">
+                  Create Your Private Household
+                </h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  Start with an empty, private household space. Only you can view or edit your saved service records, checklists, and reminders.
+                </p>
+              </div>
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Household Name *
+                    Household Name or Nickname *
                   </label>
                   <input
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="e.g., Indiranagar 2BHK"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -407,7 +530,7 @@ export default function HomeCareCompanionPage() {
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g., Bengaluru"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
@@ -419,7 +542,7 @@ export default function HomeCareCompanionPage() {
                       value={homeSize}
                       onChange={(e) => setHomeSize(e.target.value)}
                       placeholder="e.g., 2 BHK"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                 </div>
@@ -432,10 +555,10 @@ export default function HomeCareCompanionPage() {
                     value={householdType}
                     onChange={(e) => setHouseholdType(e.target.value)}
                     placeholder="e.g., Family with elderly parents"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                   />
                 </div>
-                <label className="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-3 rounded border border-slate-200 cursor-pointer">
+                <label className="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={aiConsentAccepted}
@@ -443,39 +566,48 @@ export default function HomeCareCompanionPage() {
                     className="mt-0.5"
                   />
                   <span>
-                    <strong>Transparent Data & AI Usage Disclosure:</strong> I understand my saved service records are scoped strictly to my household session, AI answers distinguish saved facts from suggestions, and this tool never diagnoses safety faults or verifies official provider warranties.
+                    <strong>Transparent Data &amp; AI Usage Disclosure:</strong> I understand my saved service records are scoped strictly to my household session, AI answers distinguish saved facts from suggestions, and this tool never diagnoses safety faults or verifies official provider warranties.
                   </span>
                 </label>
                 <button
                   type="button"
+                  disabled={onboardingBusy !== null}
                   onClick={() => handleOnboard("create")}
-                  className="w-full py-2.5 px-4 rounded-md text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                  className="w-full py-2.5 px-4 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  Create Private Household Workspace
+                  {onboardingBusy === "create"
+                    ? "Creating Workspace..."
+                    : "Create Private Household"}
                 </button>
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
               <div>
-                <h2 className="text-lg font-semibold mb-2">
-                  Explore with Demo Household
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                  Option 2 • Synthetic Preview
+                </span>
+                <h2 className="text-lg font-semibold mt-0.5">
+                  Try Demo Household (Synthetic Data)
                 </h2>
-                <p className="text-sm text-slate-600 mb-4">
-                  Want to inspect the flows right away? Launch an isolated demo household pre-populated with clearly labeled <strong>synthetic sample records</strong> (AC service, deep cleaning, and RO filter check).
+                <p className="text-sm text-slate-600 mt-1">
+                  Launch an isolated demo workspace pre-filled with clearly labeled <strong>synthetic sample records</strong> (AC service, deep cleaning, and RO filter check) so you can explore every tab immediately.
                 </p>
-                <ul className="text-xs text-slate-600 space-y-1.5 list-disc pl-4 mb-6">
-                  <li>Marked as <code>isDemo = true</code> in database & analytics</li>
-                  <li>Isolated from any real household sessions</li>
-                  <li>Demonstrates saved facts, grounded checklists, and safety guardrails</li>
+                <ul className="text-xs text-slate-600 space-y-1.5 list-disc pl-4 mt-4">
+                  <li>Clearly badged <code>DEMO / SYNTHETIC DATA</code></li>
+                  <li>Strictly isolated from real household sessions</li>
+                  <li>Safe to edit, delete, or test AI safety guardrails</li>
                 </ul>
               </div>
               <button
                 type="button"
+                disabled={onboardingBusy !== null}
                 onClick={() => handleOnboard("demo")}
-                className="w-full py-2.5 px-4 rounded-md text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800"
+                className="w-full py-2.5 px-4 rounded-lg text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50"
               >
-                Load Demo Household (Synthetic Data)
+                {onboardingBusy === "demo"
+                  ? "Loading Demo Household..."
+                  : "Load Demo Household (Synthetic Data)"}
               </button>
             </div>
           </section>
@@ -502,8 +634,9 @@ export default function HomeCareCompanionPage() {
               ).map((tab) => (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
                     activeTab === tab.id
                       ? "bg-indigo-600 text-white"
                       : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
@@ -520,10 +653,10 @@ export default function HomeCareCompanionPage() {
                   <div className="bg-white p-4 rounded-xl border border-slate-200">
                     <div className="text-xs text-slate-500">Household</div>
                     <div className="text-lg font-semibold mt-0.5">
-                      {profile.displayName}
+                      {profile?.displayName}
                     </div>
                     <div className="text-xs text-slate-600 mt-1">
-                      {[profile.city, profile.homeSize, profile.householdType]
+                      {[profile?.city, profile?.homeSize, profile?.householdType]
                         .filter(Boolean)
                         .join(" • ") || "Private household workspace"}
                     </div>
@@ -536,6 +669,7 @@ export default function HomeCareCompanionPage() {
                       {serviceRecords.length}
                     </div>
                     <button
+                      type="button"
                       onClick={() => setActiveTab("memory")}
                       className="text-xs font-medium text-indigo-600 hover:underline mt-1"
                     >
@@ -551,6 +685,7 @@ export default function HomeCareCompanionPage() {
                       {nextNeeds.filter((n) => n.status === "PLANNED").length}
                     </div>
                     <button
+                      type="button"
                       onClick={() => setActiveTab("care")}
                       className="text-xs font-medium text-indigo-600 hover:underline mt-1"
                     >
@@ -559,28 +694,59 @@ export default function HomeCareCompanionPage() {
                   </div>
                 </section>
 
+                {/* Guided First Service Record Banner when empty */}
+                {serviceRecords.length === 0 && (
+                  <section className="bg-indigo-50 border border-indigo-200 rounded-xl p-5 space-y-3">
+                    <h2 className="text-base font-semibold text-indigo-950">
+                      Get Started: Log Your First Service Record
+                    </h2>
+                    <p className="text-xs text-indigo-900">
+                      What happens after you add a service record:
+                    </p>
+                    <ol className="text-xs text-indigo-900 list-decimal pl-4 space-y-1">
+                      <li>
+                        Your record is saved strictly to your private Service Memory (<code>CUSTOMER_ENTERED</code>).
+                      </li>
+                      <li>
+                        Grounded post-service Care &amp; Recovery checklists are added with source citations and a provider-terms warranty disclaimer.
+                      </li>
+                      <li>
+                        You can ask the AI Companion questions about your saved history or set your own Next-Need reminder date.
+                      </li>
+                    </ol>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("memory")}
+                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                    >
+                      + Log Your First Service Record
+                    </button>
+                  </section>
+                )}
+
                 <section className="bg-white p-5 rounded-xl border border-slate-200">
                   <div className="flex items-center justify-between mb-3">
                     <h2 className="text-base font-semibold">
                       Household Service Timeline
                     </h2>
                     <button
+                      type="button"
                       onClick={() => setActiveTab("memory")}
-                      className="px-3 py-1 rounded text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
                     >
                       + Add Service Record
                     </button>
                   </div>
                   {serviceRecords.length === 0 ? (
-                    <p className="text-sm text-slate-600 py-4">
-                      No service records yet. Add your first service visit (AC, cleaning, salon, or repair) to build your household memory—we never invent past history.
+                    <p className="text-sm text-slate-600 py-3">
+                      No service records yet. We never invent past history.
                     </p>
                   ) : (
                     <div className="space-y-3">
                       {serviceRecords.map((rec) => (
                         <div
                           key={rec.id}
-                          className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                          className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
                         >
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
@@ -600,6 +766,7 @@ export default function HomeCareCompanionPage() {
                             </p>
                           </div>
                           <button
+                            type="button"
                             onClick={() => startEditRecord(rec)}
                             className="text-xs font-medium text-indigo-600 hover:underline self-start sm:self-center"
                           >
@@ -631,7 +798,7 @@ export default function HomeCareCompanionPage() {
                     <select
                       value={svcCategory}
                       onChange={(e) => setSvcCategory(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                     >
                       {CATEGORY_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -650,7 +817,7 @@ export default function HomeCareCompanionPage() {
                       value={svcTitle}
                       onChange={(e) => setSvcTitle(e.target.value)}
                       placeholder="e.g., Split AC Foam-Jet Service"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
@@ -662,7 +829,7 @@ export default function HomeCareCompanionPage() {
                       required
                       value={svcDate}
                       onChange={(e) => setSvcDate(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
@@ -674,7 +841,7 @@ export default function HomeCareCompanionPage() {
                       value={svcProvider}
                       onChange={(e) => setSvcProvider(e.target.value)}
                       placeholder="e.g., LG 1.5T Dual Inverter"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
@@ -687,7 +854,7 @@ export default function HomeCareCompanionPage() {
                       value={svcDescription}
                       onChange={(e) => setSvcDescription(e.target.value)}
                       placeholder="Describe work completed, parts changed, or observations"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
@@ -699,19 +866,19 @@ export default function HomeCareCompanionPage() {
                       value={svcNotes}
                       onChange={(e) => setSvcNotes(e.target.value)}
                       placeholder="e.g., Avoid acidic cleaners on matte fixtures"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Reference / Receipt Link (optional)
+                      Reference / Receipt Link (optional, https://)
                     </label>
                     <input
-                      type="text"
+                      type="url"
                       value={svcRefUrl}
                       onChange={(e) => setSvcRefUrl(e.target.value)}
                       placeholder="https://..."
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -724,7 +891,7 @@ export default function HomeCareCompanionPage() {
                         value={svcWarrantyTerms}
                         onChange={(e) => setSvcWarrantyTerms(e.target.value)}
                         placeholder="e.g., 30-day callback"
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                       />
                     </div>
                     <div>
@@ -735,22 +902,27 @@ export default function HomeCareCompanionPage() {
                         type="date"
                         value={svcWarrantyExpires}
                         onChange={(e) => setSvcWarrantyExpires(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                       />
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="submit"
-                      className="flex-1 py-2 px-3 rounded-md text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                      disabled={savingService}
+                      className="flex-1 py-2 px-3 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
                     >
-                      {editingRecordId ? "Save Changes" : "Save Service Record"}
+                      {savingService
+                        ? "Saving..."
+                        : editingRecordId
+                          ? "Save Changes"
+                          : "Save Service Record"}
                     </button>
                     {editingRecordId && (
                       <button
                         type="button"
                         onClick={() => setEditingRecordId(null)}
-                        className="py-2 px-3 rounded-md text-sm font-medium bg-slate-100 text-slate-700"
+                        className="py-2 px-3 rounded-lg text-sm font-medium bg-slate-100 text-slate-700"
                       >
                         Cancel
                       </button>
@@ -786,12 +958,14 @@ export default function HomeCareCompanionPage() {
                           </div>
                           <div className="flex gap-2 text-xs">
                             <button
+                              type="button"
                               onClick={() => startEditRecord(rec)}
                               className="text-indigo-600 hover:underline font-medium"
                             >
                               Edit
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleDeleteRecord(rec.id)}
                               className="text-red-600 hover:underline font-medium"
                             >
@@ -833,7 +1007,7 @@ export default function HomeCareCompanionPage() {
             {activeTab === "care" && (
               <div className="space-y-6">
                 <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                  <strong>Warranty & Safety Disclaimer:</strong> Post-service checklists use general home care practices with citations. Warranty or re-service eligibility depends strictly on your actual service provider or manufacturer terms.
+                  <strong>Warranty &amp; Safety Disclaimer:</strong> Post-service checklists use general home care practices with citations. Warranty or re-service eligibility depends strictly on your actual service provider or manufacturer terms.
                 </div>
 
                 <div className="space-y-3">
@@ -904,7 +1078,7 @@ export default function HomeCareCompanionPage() {
                       onChange={(e) =>
                         setCustomChecklistCategory(e.target.value)
                       }
-                      className="px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                     >
                       {CATEGORY_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -918,7 +1092,7 @@ export default function HomeCareCompanionPage() {
                       value={customChecklistTitle}
                       onChange={(e) => setCustomChecklistTitle(e.target.value)}
                       placeholder="Instruction title"
-                      className="px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <textarea
@@ -927,13 +1101,14 @@ export default function HomeCareCompanionPage() {
                     value={customChecklistGuidance}
                     onChange={(e) => setCustomChecklistGuidance(e.target.value)}
                     placeholder="Specific instruction shared by technician or manufacturer manual"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-md text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800"
+                    disabled={savingChecklist}
+                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50"
                   >
-                    Save Instruction
+                    {savingChecklist ? "Saving..." : "Save Instruction"}
                   </button>
                 </form>
               </div>
@@ -957,12 +1132,12 @@ export default function HomeCareCompanionPage() {
                       value={question}
                       onChange={(e) => setQuestion(e.target.value)}
                       placeholder="e.g., When was my AC last serviced and what notes did I save?"
-                      className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                     <button
                       type="submit"
                       disabled={askingAi}
-                      className="px-4 py-2 rounded-md text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-60"
+                      className="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-60"
                     >
                       {askingAi ? "Checking Records..." : "Ask Companion"}
                     </button>
@@ -1012,7 +1187,7 @@ export default function HomeCareCompanionPage() {
                     {latestAnswer.sourcedInfo?.length > 0 && (
                       <div className="space-y-2">
                         <div className="text-xs font-semibold text-sky-800 uppercase tracking-wide">
-                          Sourced Guidance & Policy Disclaimers (SOURCED_INFO)
+                          Sourced Guidance &amp; Policy Disclaimers (SOURCED_INFO)
                         </div>
                         {latestAnswer.sourcedInfo.map((src: any, idx: number) => (
                           <div
@@ -1051,6 +1226,7 @@ export default function HomeCareCompanionPage() {
                         {[1, 2, 3, 4, 5].map((rating) => (
                           <button
                             key={rating}
+                            type="button"
                             onClick={() =>
                               handleRateInteraction(
                                 latestAnswer.interactionId,
@@ -1113,7 +1289,7 @@ export default function HomeCareCompanionPage() {
                     <select
                       value={planCategory}
                       onChange={(e) => setPlanCategory(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                     >
                       {CATEGORY_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -1132,7 +1308,7 @@ export default function HomeCareCompanionPage() {
                       value={planTitle}
                       onChange={(e) => setPlanTitle(e.target.value)}
                       placeholder="e.g., Pre-summer AC filter rinse"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1144,7 +1320,7 @@ export default function HomeCareCompanionPage() {
                       required
                       value={planDate}
                       onChange={(e) => setPlanDate(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1156,14 +1332,15 @@ export default function HomeCareCompanionPage() {
                       value={planNote}
                       onChange={(e) => setPlanNote(e.target.value)}
                       placeholder="Optional note for your household"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2 px-3 rounded-md text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                    disabled={savingPlan}
+                    className="w-full py-2 px-3 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
                   >
-                    Save Future Need
+                    {savingPlan ? "Saving..." : "Save Future Need"}
                   </button>
                 </form>
 
@@ -1209,6 +1386,7 @@ export default function HomeCareCompanionPage() {
                           {plan.status === "PLANNED" && (
                             <>
                               <button
+                                type="button"
                                 onClick={() =>
                                   handlePlanStatus(plan.id, "COMPLETED")
                                 }
@@ -1217,6 +1395,7 @@ export default function HomeCareCompanionPage() {
                                 Complete
                               </button>
                               <button
+                                type="button"
                                 onClick={() =>
                                   handlePlanStatus(plan.id, "DISMISSED")
                                 }
@@ -1227,6 +1406,7 @@ export default function HomeCareCompanionPage() {
                             </>
                           )}
                           <button
+                            type="button"
                             onClick={() => handleDeletePlan(plan.id)}
                             className="px-2.5 py-1 rounded bg-red-50 text-red-700 border border-red-200"
                           >

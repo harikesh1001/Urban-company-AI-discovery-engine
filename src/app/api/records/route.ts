@@ -2,19 +2,44 @@ import { NextRequest, NextResponse } from "next/server";
 import { blockIfReadOnlyPublicMode } from "@/lib/api-guard";
 import { ManualFeedbackInputSchema } from "@/lib/schemas";
 import { ingestFeedbackBatch } from "@/services/ingestion";
-import { listEvidenceRecords } from "@/services/research";
+import { countEvidenceRecords, listEvidenceRecords } from "@/services/research";
 import type { SourceKey } from "@/types";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const records = await listEvidenceRecords({
-    provenanceTier: searchParams.get("provenanceTier") ?? undefined,
-    domainScope: searchParams.get("domainScope") ?? undefined,
-    search: searchParams.get("search") ?? undefined,
-    limit: searchParams.get("limit") ? Number(searchParams.get("limit")) : 50,
-  });
+  const page = searchParams.get("page") ? Math.max(1, Number(searchParams.get("page"))) : 1;
+  const pageSize = searchParams.get("limit")
+    ? Math.min(100, Math.max(1, Number(searchParams.get("limit"))))
+    : 25;
+  const hasClassParam = searchParams.get("hasClassification");
+  const hasClassification =
+    hasClassParam === "true"
+      ? true
+      : hasClassParam === "false"
+        ? false
+        : undefined;
 
-  return NextResponse.json({ records });
+  const filters = {
+    provenanceTier: searchParams.get("provenanceTier") || undefined,
+    domainScope: searchParams.get("domainScope") || undefined,
+    sourceKey: searchParams.get("sourceKey") || undefined,
+    hasClassification,
+    reviewStatus: searchParams.get("reviewStatus") || undefined,
+    search: searchParams.get("search") || undefined,
+  };
+
+  const [records, totalCount] = await Promise.all([
+    listEvidenceRecords({ ...filters, page, limit: pageSize }),
+    countEvidenceRecords(filters),
+  ]);
+
+  return NextResponse.json({
+    records,
+    totalCount,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
+  });
 }
 
 export async function POST(request: NextRequest) {
