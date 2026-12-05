@@ -37,11 +37,25 @@ export function computeRawIntegritySha256(rawText: string): string {
 export function createSourceScopedPseudonym(
   sourceKey: string,
   rawHandle?: string | null,
-  salt: string = process.env.PSEUDONYM_SALT || "uc-local-dev-salt"
+  salt?: string
 ): string | null {
   if (!rawHandle || !rawHandle.trim()) return null;
+
+  const effectiveSalt =
+    salt ??
+    process.env.PSEUDONYM_SALT ??
+    (process.env.VERCEL === "1" || process.env.NODE_ENV === "production"
+      ? null
+      : "uc-local-dev-salt");
+
+  if (!effectiveSalt) {
+    throw new Error(
+      "PSEUDONYM_SALT is required in hosted and production environments."
+    );
+  }
+
   const digest = crypto
-    .createHmac("sha256", salt)
+    .createHmac("sha256", effectiveSalt)
     .update(`${sourceKey}:${rawHandle.trim().toLowerCase()}`)
     .digest("hex")
     .slice(0, 8);

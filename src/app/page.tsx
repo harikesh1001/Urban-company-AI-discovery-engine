@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 type TabKey =
   | "evidence"
+  | "funnel"
   | "review"
   | "themes"
   | "questions"
@@ -32,6 +33,7 @@ export default function UrbanCompanyDiscoveryPage() {
   const [insights, setInsights] = useState<any[]>([]);
   const [opportunities, setOpportunities] = useState<any[]>([]);
   const [evaluation, setEvaluation] = useState<any>(null);
+  const [analytics, setAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -90,7 +92,7 @@ export default function UrbanCompanyDiscoveryPage() {
     setLoading(true);
     setErrorMessage(null);
     try {
-      const [healthRes, qcRes, recRes, themeRes, qRes, iRes, oppRes, evalRes] =
+      const [healthRes, qcRes, recRes, themeRes, qRes, iRes, oppRes, evalRes, analyticsRes] =
         await Promise.all([
           fetch("/api/health").then((r) => r.json()),
           fetch("/api/audit/qc").then((r) => r.json()),
@@ -100,6 +102,7 @@ export default function UrbanCompanyDiscoveryPage() {
           fetch("/api/insights").then((r) => r.json()),
           fetch("/api/opportunities").then((r) => r.json()),
           fetch("/api/evaluation").then((r) => r.json()),
+          fetch("/api/analytics").then((r) => r.json()),
         ]);
 
       setReadOnlyMode(Boolean(healthRes.readOnlyPublicMode));
@@ -110,6 +113,7 @@ export default function UrbanCompanyDiscoveryPage() {
       setInsights(iRes.insights ?? []);
       setOpportunities(oppRes.opportunities ?? []);
       setEvaluation(evalRes ?? null);
+      setAnalytics(analyticsRes?.analytics ?? null);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to load discovery workspace.");
     } finally {
@@ -152,6 +156,7 @@ export default function UrbanCompanyDiscoveryPage() {
 
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: "evidence", label: "Evidence Browser & Provenance" },
+    { key: "funnel", label: "Evidence Funnel & Runs" },
     { key: "review", label: "Classification Review" },
     { key: "themes", label: "Themes & Versions" },
     { key: "questions", label: "Questions & Insights" },
@@ -171,15 +176,23 @@ export default function UrbanCompanyDiscoveryPage() {
             Provenance-preserving customer friction discovery, hybrid classification, and 90-day repeat opportunity prioritization
           </p>
         </div>
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-semibold ${
-            readOnlyMode
-              ? "bg-amber-100 text-amber-900 border border-amber-300"
-              : "bg-emerald-100 text-emerald-900 border border-emerald-300"
-          }`}
-        >
-          {readOnlyMode ? "READ_ONLY_PUBLIC_MODE" : "LOCAL RESEARCHER ADMIN"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/companion"
+            className="px-3 py-1.5 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+          >
+            Home Care Companion MVP →
+          </a>
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-semibold ${
+              readOnlyMode
+                ? "bg-amber-100 text-amber-900 border border-amber-300"
+                : "bg-emerald-100 text-emerald-900 border border-emerald-300"
+            }`}
+          >
+            {readOnlyMode ? "READ_ONLY_PUBLIC_MODE" : "LOCAL RESEARCHER ADMIN"}
+          </span>
+        </div>
       </header>
 
       {statusMessage && (
@@ -414,6 +427,40 @@ export default function UrbanCompanyDiscoveryPage() {
                   </div>
                 ))
               )}
+            </div>
+          )}
+
+          {activeTab === "funnel" && analytics && (
+            <div className="space-y-4">
+              <h2 className="text-lg font-semibold">Reproducible Evidence Funnel (Excluding Synthetic Fixtures)</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                <div className="bg-white p-3 rounded border border-slate-200"><div className="text-xs text-slate-500">Raw Attempted</div><div className="text-lg font-bold">{analytics.funnel.rawAttempted}</div></div>
+                <div className="bg-white p-3 rounded border border-slate-200"><div className="text-xs text-slate-500">Unique SourceRecords</div><div className="text-lg font-bold">{analytics.funnel.uniqueSourceRecords}</div></div>
+                <div className="bg-white p-3 rounded border border-slate-200"><div className="text-xs text-slate-500">Duplicates Linked</div><div className="text-lg font-bold">{analytics.funnel.duplicatesRemoved}</div></div>
+                <div className="bg-white p-3 rounded border border-slate-200"><div className="text-xs text-slate-500">InstaHelp Excluded</div><div className="text-lg font-bold text-amber-700">{analytics.funnel.instaHelpExcluded}</div></div>
+                <div className="bg-white p-3 rounded border border-slate-200"><div className="text-xs text-slate-500">Eligible Active</div><div className="text-lg font-bold text-emerald-700">{analytics.funnel.eligibleActiveRecords}</div></div>
+                <div className="bg-white p-3 rounded border border-slate-200"><div className="text-xs text-slate-500">AI Classified</div><div className="text-lg font-bold">{analytics.funnel.classifiedCount}</div></div>
+                <div className="bg-white p-3 rounded border border-slate-200"><div className="text-xs text-slate-500">Explicit Repeat / Switch</div><div className="text-lg font-bold">{analytics.funnel.explicitRepeatAccounts} / {analytics.funnel.explicitSwitchingAccounts}</div></div>
+                <div className="bg-white p-3 rounded border border-slate-200"><div className="text-xs text-slate-500">Human Reviews / Gold</div><div className="text-lg font-bold">{analytics.funnel.humanReviewedCount} / {analytics.funnel.goldenSetCount}</div></div>
+              </div>
+              <div className="bg-white p-4 rounded border border-slate-200 text-xs space-y-2">
+                <h3 className="font-semibold text-sm">Source Distribution</h3>
+                {analytics.distributions.sources.map((s: any) => (
+                  <div key={s.sourceKey} className="flex justify-between border-b border-slate-100 py-1">
+                    <span className="font-mono">{s.sourceKey}</span>
+                    <span>{s.occurrences} occurrences ({s.runs} runs)</span>
+                  </div>
+                ))}
+              </div>
+              <div className="bg-white p-4 rounded border border-slate-200 text-xs space-y-2">
+                <h3 className="font-semibold text-sm">Recent Collection Runs</h3>
+                {analytics.recentRuns.map((run: any) => (
+                  <div key={run.id} className="flex justify-between border-b border-slate-100 py-1">
+                    <span>{run.sourceKey} · {run.runStatus}</span>
+                    <span>Attempted: {run.recordsAttempted} · Accepted: {run.recordsAccepted} · Dups: {run.duplicatesLinked}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

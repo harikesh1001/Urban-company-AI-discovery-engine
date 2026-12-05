@@ -540,3 +540,60 @@ export const db = globalForPrisma.prisma ?? createPrismaClient();
 export const prisma = db;
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
+
+const TRANSIENT_DB_ERROR_PATTERNS = [
+  "P1001",
+  "P1002",
+  "P1008",
+  "P1017",
+  "Can't reach database server",
+  "Connection timed out",
+  "ETIMEDOUT",
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "Server has closed the connection",
+];
+
+export function isTransientDatabaseConnectionError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const code = (err as { code?: unknown }).code;
+  if (typeof code === "string" && TRANSIENT_DB_ERROR_PATTERNS.includes(code)) {
+    return true;
+  }
+  return TRANSIENT_DB_ERROR_PATTERNS.some((pattern) =>
+    err.message.includes(pattern)
+  );
+}
+
+export async function checkDatabaseHealthWithRetry(options?: {
+  maxAttempts?: number;
+  baseDelayMs?: number;
+  queryFn?: () => Promise<unknown>;
+  sleepFn?: (ms: number) => Promise<void>;
+}): Promise<{ ok: true; attempts: number }> {
+  const maxAttempts = Math.min(Math.max(options?.maxAttempts ?? 3, 1), 4);
+  const baseDelayMs = Math.min(Math.max(options?.baseDelayMs ?? 150, 0), 1000);
+  const queryFn = options?.queryFn ?? (() => prisma.$queryRaw`SELECT 1`);
+  const sleepFn =
+    options?.sleepFn ??
+    ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await queryFn();
+      return { ok: true, attempts: attempt };
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts && isTransientDatabaseConnectionError(err)) {
+        const delayMs = baseDelayMs * Math.pow(2, attempt - 1);
+        if (delayMs > 0) {
+          await sleepFn(delayMs);
+        }
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
+}

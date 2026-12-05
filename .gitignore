@@ -35,3 +35,14 @@ yarn-error.log*
 # TypeScript cache
 *.tsbuildinfo
 next-env.d.ts
+
+# All environment files (allow safe template only)
+.env*
+!.env.example
+
+# Local research exports — retain locally, exclude from Git
+docs/research/phase-6/exports/raw_collection.csv
+docs/research/phase-6/exports/normalized_unique_records.csv
+docs/research/phase-6/exports/relevance_screened_records.csv
+docs/research/phase-6/exports/uc_specific_records.csv
+docs/research/phase-6/exports/deep_classified_records.csv

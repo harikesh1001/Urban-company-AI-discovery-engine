@@ -81,6 +81,8 @@ function getAccessMethod(sourceKey: string): string {
     return "MANUAL_RESEARCH_LOG";
   }
   if (sourceKey === "SYNTHETIC_HARNESS") return "INTERNAL_TEST";
+  if (sourceKey === "APP_STORE") return "ITUNES_RSS";
+  if (sourceKey === "GOOGLE_PLAY") return "PUBLIC_HTML_FEED";
   return "MANUAL_RESEARCH_LOG";
 }
 
@@ -114,13 +116,26 @@ export async function ingestFeedbackBatch(
     },
   });
 
-  let insertedRecords = 0;
-  let duplicateOccurrencesLinked = 0;
   let flaggedIncomplete = 0;
   let rejectedCount = 0;
-  const recordIds: string[] = [];
-  const occurrenceIds: string[] = [];
 
+  interface PreparedItem {
+    item: IngestionRecordInput;
+    sanitizedContent: string;
+    contentHash: string;
+    rawContentSha256: string;
+    completeness: { isFlagged: boolean; reason?: string | null };
+    canonicalUrl: string | null;
+    authorPseudonym: string | null;
+    validPublishedAt: Date | null;
+    validAccessedAt: Date;
+    languageCode: string;
+    provenanceTier: ProvenanceTier;
+    domainScope: DomainScope;
+    researcherVerificationStatus: string;
+  }
+
+  const prepared: PreparedItem[] = [];
   for (const item of inputs) {
     const rawTrimmed = (item.rawText ?? "").trim();
     if (!rawTrimmed) {
@@ -132,14 +147,9 @@ export async function ingestFeedbackBatch(
     const contentHash = computeContentHash(sanitizedContent);
     const rawContentSha256 = computeRawIntegritySha256(rawTrimmed);
     const completeness = checkRecordCompleteness(sanitizedContent);
-    if (completeness.isFlagged) {
-      flaggedIncomplete += 1;
-    }
+    if (completeness.isFlagged) flaggedIncomplete += 1;
 
-    const canonicalUrl = item.sourceUrl
-      ? normalizeCanonicalUrl(item.sourceUrl)
-      : null;
-
+    const canonicalUrl = item.sourceUrl ? normalizeCanonicalUrl(item.sourceUrl) : null;
     const authorPseudonym = item.authorHandle
       ? createSourceScopedPseudonym(item.sourceKey, item.authorHandle)
       : null;
@@ -150,6 +160,7 @@ export async function ingestFeedbackBatch(
       publishedAt && !Number.isNaN(publishedAt.getTime()) ? publishedAt : null;
     const validAccessedAt =
       accessedAt && !Number.isNaN(accessedAt.getTime()) ? accessedAt : new Date();
+
     const langInfo = detectLanguage(sanitizedContent);
     const provenanceTier: ProvenanceTier = item.isSyntheticFixture
       ? "SYNTHETIC_TEST_FIXTURE"
@@ -163,65 +174,123 @@ export async function ingestFeedbackBatch(
           ? "NOT_APPLICABLE"
           : "UNREVIEWED";
 
-    let sourceRecord = await prisma.sourceRecord.findFirst({
-      where: { contentHash },
+    prepared.push({
+      item,
+      sanitizedContent,
+      contentHash,
+      rawContentSha256,
+      completeness,
+      canonicalUrl,
+      authorPseudonym,
+      validPublishedAt,
+      validAccessedAt,
+      languageCode: langInfo.languageCode,
+      provenanceTier,
+      domainScope,
+      researcherVerificationStatus,
     });
-
-    if (!sourceRecord) {
-      sourceRecord = await prisma.sourceRecord.create({
-        data: {
-          contentHash,
-          rawContentSha256,
-          sanitizedContent,
-          language: langInfo.languageCode,
-          domainScope,
-          provenanceTier,
-          researcherVerificationStatus,
-          isExcludedFromAnalysis: completeness.isFlagged,
-          exclusionReason: completeness.reason,
-        },
-      });
-      insertedRecords += 1;
-    } else {
-      duplicateOccurrencesLinked += 1;
-    }
-
-    const existingOccurrence = await prisma.sourceOccurrence.findFirst({
-      where: {
-        sourceId: source.id,
-        sourceRecordId: sourceRecord.id,
-        sourceUrl: canonicalUrl,
-      },
-    });
-
-    if (!existingOccurrence) {
-      const occurrence = await prisma.sourceOccurrence.create({
-        data: {
-          sourceId: source.id,
-          collectionRunId: run.id,
-          sourceRecordId: sourceRecord.id,
-          sourceUrl: canonicalUrl ?? item.sourceUrl ?? null,
-          externalRecordId: item.externalId ?? null,
-          authorPseudonym,
-          publishedAt: validPublishedAt,
-          publicationDateStatus: validPublishedAt ? "EXACT_TIMESTAMP" : "UNKNOWN_DATE",
-          collectedAt: validAccessedAt,
-          verificationMethod: item.manuallyInspected ? "RESEARCHER_CONFIRMED" : "UNVERIFIED",
-          verificationStatus:
-            provenanceTier === "VERIFIED_PUBLIC" || provenanceTier === "GENUINE_INTERVIEW_NOTE"
-              ? "VERIFIED"
-              : provenanceTier === "SYNTHETIC_TEST_FIXTURE"
-                ? "NOT_APPLICABLE"
-                : "UNVERIFIED_CANDIDATE",
-        },
-      });
-      occurrenceIds.push(occurrence.id);
-    } else {
-      occurrenceIds.push(existingOccurrence.id);
-    }
-
-    recordIds.push(sourceRecord.id);
   }
+
+  // Batch lookup existing SourceRecords by contentHash (in chunks of 500)
+  const uniqueHashes = Array.from(new Set(prepared.map((p) => p.contentHash)));
+  const existingByHash = new Map<string, string>();
+  for (let i = 0; i < uniqueHashes.length; i += 500) {
+    const chunk = uniqueHashes.slice(i, i + 500);
+    const found = await prisma.sourceRecord.findMany({
+      where: { contentHash: { in: chunk } },
+      select: { id: true, contentHash: true },
+    });
+    for (const r of found) existingByHash.set(r.contentHash, r.id);
+  }
+
+  // Create new SourceRecords for unseen hashes
+  const newRecordPayloads: Array<{
+    contentHash: string;
+    rawContentSha256: string;
+    sanitizedContent: string;
+    language: string;
+    domainScope: string;
+    provenanceTier: string;
+    researcherVerificationStatus: string;
+    isExcludedFromAnalysis: boolean;
+    exclusionReason: string | null;
+  }> = [];
+  const queuedNewHashes = new Set<string>();
+
+  for (const p of prepared) {
+    if (!existingByHash.has(p.contentHash) && !queuedNewHashes.has(p.contentHash)) {
+      queuedNewHashes.add(p.contentHash);
+      newRecordPayloads.push({
+        contentHash: p.contentHash,
+        rawContentSha256: p.rawContentSha256,
+        sanitizedContent: p.sanitizedContent,
+        language: p.languageCode,
+        domainScope: p.domainScope,
+        provenanceTier: p.provenanceTier,
+        researcherVerificationStatus: p.researcherVerificationStatus,
+        isExcludedFromAnalysis: p.completeness.isFlagged,
+        exclusionReason: p.completeness.reason ?? null,
+      });
+    }
+  }
+
+  for (let i = 0; i < newRecordPayloads.length; i += 500) {
+    await prisma.sourceRecord.createMany({
+      data: newRecordPayloads.slice(i, i + 500),
+      skipDuplicates: true,
+    });
+  }
+
+  // Fetch IDs for newly created hashes
+  const newHashList = Array.from(queuedNewHashes);
+  for (let i = 0; i < newHashList.length; i += 500) {
+    const found = await prisma.sourceRecord.findMany({
+      where: { contentHash: { in: newHashList.slice(i, i + 500) } },
+      select: { id: true, contentHash: true },
+    });
+    for (const r of found) existingByHash.set(r.contentHash, r.id);
+  }
+
+  const insertedRecords = newRecordPayloads.length;
+  const duplicateOccurrencesLinked = prepared.length - insertedRecords;
+
+  // Create SourceOccurrences in batch
+  const occurrencePayloads = prepared.map((p) => {
+    const sourceRecordId = existingByHash.get(p.contentHash)!;
+    return {
+      sourceId: source.id,
+      collectionRunId: run.id,
+      sourceRecordId,
+      sourceUrl: p.canonicalUrl ?? p.item.sourceUrl ?? null,
+      externalRecordId: p.item.externalId ?? null,
+      authorPseudonym: p.authorPseudonym,
+      publishedAt: p.validPublishedAt,
+      publicationDateStatus: p.validPublishedAt ? "EXACT_TIMESTAMP" : "UNKNOWN_DATE",
+      collectedAt: p.validAccessedAt,
+      verificationMethod: p.item.manuallyInspected ? "RESEARCHER_CONFIRMED" : "UNVERIFIED",
+      verificationStatus:
+        p.provenanceTier === "VERIFIED_PUBLIC" || p.provenanceTier === "GENUINE_INTERVIEW_NOTE"
+          ? "VERIFIED"
+          : p.provenanceTier === "SYNTHETIC_TEST_FIXTURE"
+            ? "NOT_APPLICABLE"
+            : "UNVERIFIED_CANDIDATE",
+    };
+  });
+
+  for (let i = 0; i < occurrencePayloads.length; i += 500) {
+    await prisma.sourceOccurrence.createMany({
+      data: occurrencePayloads.slice(i, i + 500),
+      skipDuplicates: true,
+    });
+  }
+
+  const createdOccurrences = await prisma.sourceOccurrence.findMany({
+    where: { collectionRunId: run.id },
+    select: { id: true, sourceRecordId: true },
+  });
+
+  const recordIds = prepared.map((p) => existingByHash.get(p.contentHash)!);
+  const occurrenceIds = createdOccurrences.map((o) => o.id);
 
   await prisma.sourceCollectionRun.update({
     where: { id: run.id },

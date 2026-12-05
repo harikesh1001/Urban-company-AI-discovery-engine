@@ -34,4 +34,11 @@ describe("Classification Span Validation & Deterministic Fallback", () => {
     expect(getConfiguredGeminiModel()).toBe("gemini-3.5-flash-lite");
     process.env.GEMINI_MODEL = prev;
   });
+
+  it("extracts zero spans when quoted text is absent (span integrity guard)", () => {
+    const spans = extractValidatedSpans("Urban Company plumber arrived on time.", [
+      { exactText: "charged extra 5000", spanType: "FRICTION" },
+    ]);
+    expect(spans).toHaveLength(0);
+  });
 });

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { ClassificationOutputSchema, type ClassificationOutput } from "@/lib/schemas";
 
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
-const MAX_RPM = 10;
+const MAX_RPM = 20;
 
 export function getConfiguredGeminiModel(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
@@ -147,13 +147,37 @@ export function deterministicClassify(text: string): ClassificationOutput {
   };
 }
 
-export async function classifySourceRecord(sourceRecordId: string): Promise<{
+export async function classifySourceRecord(
+  sourceRecordId: string,
+  options?: { forceReclassify?: boolean }
+): Promise<{
   classificationId: string;
   classificationSource: "AI_CANDIDATE" | "DETERMINISTIC_FALLBACK";
   modelIdentifier: string;
   validatedSpanCount: number;
+  skippedIdempotent?: boolean;
   apiError?: string;
 }> {
+  if (!options?.forceReclassify) {
+    const existing = await prisma.aIClassification.findFirst({
+      where: { sourceRecordId },
+      include: { evidenceSpans: true },
+      orderBy: { createdAt: "desc" },
+    });
+    if (existing) {
+      return {
+        classificationId: existing.id,
+        classificationSource:
+          existing.classificationSource === "AI_CANDIDATE"
+            ? "AI_CANDIDATE"
+            : "DETERMINISTIC_FALLBACK",
+        modelIdentifier: existing.modelIdentifier,
+        validatedSpanCount: existing.evidenceSpans.length,
+        skippedIdempotent: true,
+      };
+    }
+  }
+
   const record = await prisma.sourceRecord.findUniqueOrThrow({
     where: { id: sourceRecordId },
   });

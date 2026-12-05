@@ -432,3 +432,135 @@ model AIInteractionLog {
   @@index([createdAt(sort: Desc)])
   @@index([sourceRecordId])
 }
+
+// ============================================================================
+// PHASE 9: HOME CARE & RECOVERY COMPANION MVP MODELS (ADDITIVE / ISOLATED)
+// ============================================================================
+
+model HouseholdProfile {
+  id                String    @id @default(cuid())
+  displayName       String
+  city              String?
+  homeSize          String?
+  householdType     String?
+  aiConsentAccepted Boolean   @default(true)
+  sessionTokenHash  String    @unique
+  sessionExpiresAt  DateTime?
+  revokedAt         DateTime?
+  isDemo            Boolean   @default(false)
+  eventOrigin       String    @default("REAL_USER") // REAL_USER, DEMO, SYNTHETIC_TEST
+  demoScenarioKey   String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  serviceRecords    ServiceMemoryRecord[]
+  checklistItems    CareChecklistItem[]
+  interactions      CompanionInteraction[]
+  nextNeeds         NextNeedPlan[]
+  analyticsEvents   ProductAnalyticsEvent[]
+
+  @@index([isDemo, createdAt(sort: Desc)])
+}
+
+model ServiceMemoryRecord {
+  id                String   @id @default(cuid())
+  householdId       String
+  household         HouseholdProfile @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category          String   // AC_APPLIANCE, HOME_CLEANING, SALON_SPA, REPAIR_MAINTENANCE, MULTI_CATEGORY, OTHER_OR_UNSPECIFIED
+  title             String
+  serviceDate       DateTime
+  providerOrBrand   String?
+  description       String
+  customerNotes     String?
+  referenceUrl      String?
+  warrantyTerms     String?
+  warrantyExpiresAt DateTime?
+  contentOrigin     String   @default("CUSTOMER_ENTERED") // CUSTOMER_ENTERED
+  isDemo            Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  checklistItems    CareChecklistItem[]
+  nextNeeds         NextNeedPlan[]
+
+  @@index([householdId, serviceDate(sort: Desc)])
+  @@index([householdId, category])
+}
+
+model CareChecklistItem {
+  id                 String   @id @default(cuid())
+  householdId        String
+  household          HouseholdProfile @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  serviceRecordId    String?
+  serviceRecord      ServiceMemoryRecord? @relation(fields: [serviceRecordId], references: [id], onDelete: SetNull)
+  category           String
+  title              String
+  guidanceText       String
+  sourceCitation     String
+  warrantyDisclaimer String
+  contentOrigin      String   @default("SOURCED_GUIDANCE") // SOURCED_GUIDANCE, AI_SUGGESTION, CUSTOMER_ENTERED
+  isCompleted        Boolean  @default(false)
+  completedAt        DateTime?
+  isDemo             Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([householdId, createdAt(sort: Desc)])
+  @@index([serviceRecordId])
+}
+
+model CompanionInteraction {
+  id                     String   @id @default(cuid())
+  householdId            String
+  household              HouseholdProfile @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  question               String
+  answerText             String
+  answerClassification   String   // SAVED_FACT, SOURCED_INFO, AI_SUGGESTION, INSUFFICIENT_INFO, SAFETY_ESCALATION
+  safetyEscalated        Boolean  @default(false)
+  insufficientInfo       Boolean  @default(false)
+  retrievedRecordIdsJson Json     @default("[]")
+  sourcedCitationsJson   Json     @default("[]")
+  aiSuggestionsJson      Json     @default("[]")
+  modelUsed              String
+  generationSource       String   // GEMINI_MODEL, DETERMINISTIC_FALLBACK
+  userRating             Int?
+  ratingNote             String?
+  isDemo                 Boolean  @default(false)
+  createdAt              DateTime @default(now())
+
+  @@index([householdId, createdAt(sort: Desc)])
+}
+
+model NextNeedPlan {
+  id              String   @id @default(cuid())
+  householdId     String
+  household       HouseholdProfile @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  serviceRecordId String?
+  serviceRecord   ServiceMemoryRecord? @relation(fields: [serviceRecordId], references: [id], onDelete: SetNull)
+  category        String
+  title           String
+  plannedDate     DateTime
+  reminderNote    String?
+  status          String   @default("PLANNED") // PLANNED, COMPLETED, DISMISSED
+  userControlled  Boolean  @default(true)
+  isDemo          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([householdId, plannedDate(sort: Asc)])
+  @@index([householdId, status])
+}
+
+model ProductAnalyticsEvent {
+  id           String   @id @default(cuid())
+  householdId  String?
+  household    HouseholdProfile? @relation(fields: [householdId], references: [id], onDelete: SetNull)
+  eventName    String   // PROFILE_CREATED, SERVICE_ADDED, SERVICE_REVISITED, CHECKLIST_OPENED, CHECKLIST_COMPLETED, AI_QUESTION_SUBMITTED, AI_ANSWER_RATED, FUTURE_NEED_CREATED, FUTURE_NEED_DISMISSED, RETURN_VISIT
+  metadataJson Json     @default("{}")
+  isDemo       Boolean  @default(false)
+  eventOrigin  String   @default("REAL_USER") // REAL_USER, DEMO, SYNTHETIC_TEST
+  createdAt    DateTime @default(now())
+
+  @@index([eventName, createdAt(sort: Desc)])
+  @@index([householdId, createdAt(sort: Desc)])
+}

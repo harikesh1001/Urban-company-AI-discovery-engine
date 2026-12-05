@@ -39,6 +39,32 @@ describe("Urban Company Deduplication, Provenance & PII Hygiene", () => {
     expect(p1).not.toContain("rahul_blr");
   });
 
+  it("requires PSEUDONYM_SALT in hosted environments", () => {
+    const originalSalt = process.env.PSEUDONYM_SALT;
+    const originalVercel = process.env.VERCEL;
+
+    delete process.env.PSEUDONYM_SALT;
+    process.env.VERCEL = "1";
+
+    try {
+      expect(() =>
+        createSourceScopedPseudonym("REDDIT", "u/test_user")
+      ).toThrow(/PSEUDONYM_SALT is required/);
+    } finally {
+      if (originalSalt === undefined) {
+        delete process.env.PSEUDONYM_SALT;
+      } else {
+        process.env.PSEUDONYM_SALT = originalSalt;
+      }
+
+      if (originalVercel === undefined) {
+        delete process.env.VERCEL;
+      } else {
+        process.env.VERCEL = originalVercel;
+      }
+    }
+  });
+
   it("normalizes canonical URLs by stripping UTM tracking parameters and trailing slashes", () => {
     const url = "https://www.reddit.com/r/bangalore/comments/abc123/urban_company/?utm_source=share&utm_medium=web2x";
     expect(normalizeCanonicalUrl(url)).toBe(
