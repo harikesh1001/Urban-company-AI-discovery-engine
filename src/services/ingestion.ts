@@ -21,6 +21,9 @@ export interface IngestionRecordInput {
   authorHandle?: string | null;
   rating?: number | null;
   city?: string | null;
+  country?: string | null;
+  language?: string | null;
+  platformMetadata?: Record<string, unknown> | null;
   publishedAt?: Date | string | null;
   accessedAt?: Date | string | null;
   contextNote?: string | null;
@@ -254,9 +257,20 @@ export async function ingestFeedbackBatch(
   const insertedRecords = newRecordPayloads.length;
   const duplicateOccurrencesLinked = prepared.length - insertedRecords;
 
-  // Create SourceOccurrences in batch
+  // Create SourceOccurrences in batch with persisted platformMetadataJson
   const occurrencePayloads = prepared.map((p) => {
     const sourceRecordId = existingByHash.get(p.contentHash)!;
+    const meta: Record<string, unknown> = {
+      ...(p.item.platformMetadata ?? {}),
+      ...(p.item.country ? { country: p.item.country.toLowerCase() } : {}),
+      language: p.item.language ?? "en",
+      ...(typeof p.item.rating === "number" ? { rating: p.item.rating } : {}),
+      ...(p.item.city ? { city: p.item.city } : {}),
+      ...(p.validPublishedAt
+        ? { reviewDate: p.validPublishedAt.toISOString() }
+        : {}),
+      ...(p.item.contextNote ? { contextNote: p.item.contextNote } : {}),
+    };
     return {
       sourceId: source.id,
       collectionRunId: run.id,
@@ -267,6 +281,7 @@ export async function ingestFeedbackBatch(
       publishedAt: p.validPublishedAt,
       publicationDateStatus: p.validPublishedAt ? "EXACT_TIMESTAMP" : "UNKNOWN_DATE",
       collectedAt: p.validAccessedAt,
+      platformMetadataJson: meta as object,
       verificationMethod: p.item.manuallyInspected ? "RESEARCHER_CONFIRMED" : "UNVERIFIED",
       verificationStatus:
         p.provenanceTier === "VERIFIED_PUBLIC" || p.provenanceTier === "GENUINE_INTERVIEW_NOTE"

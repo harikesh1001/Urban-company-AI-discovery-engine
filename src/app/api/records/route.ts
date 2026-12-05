@@ -19,12 +19,26 @@ export async function GET(request: NextRequest) {
         ? false
         : undefined;
 
+  const eligParam = searchParams.get("eligibility");
+  const eligibility: "ELIGIBLE" | "EXCLUDED" | undefined =
+    eligParam === "ELIGIBLE" || eligParam === "EXCLUDED" ? eligParam : undefined;
+  const sortParam = searchParams.get("sortBy");
+  const sortBy: "newest" | "oldest" = sortParam === "oldest" ? "oldest" : "newest";
+
   const filters = {
     provenanceTier: searchParams.get("provenanceTier") || undefined,
     domainScope: searchParams.get("domainScope") || undefined,
     sourceKey: searchParams.get("sourceKey") || undefined,
     hasClassification,
     reviewStatus: searchParams.get("reviewStatus") || undefined,
+    eligibility,
+    serviceCategory: searchParams.get("serviceCategory") || undefined,
+    frictionCategory: searchParams.get("frictionCategory") || undefined,
+    sentiment: searchParams.get("sentiment") || undefined,
+    journeyStage: searchParams.get("journeyStage") || undefined,
+    year: searchParams.get("year") || undefined,
+    month: searchParams.get("month") || undefined,
+    sortBy: sortBy as "newest" | "oldest",
     search: searchParams.get("search") || undefined,
   };
 

@@ -6,11 +6,14 @@ import {
   type WorkspaceSection,
 } from "@/components/discovery/WorkspaceShell";
 import { OverviewSection } from "@/components/discovery/OverviewSection";
+import { ResearchCoverageSection } from "@/components/discovery/ResearchCoverageSection";
 import { EvidenceCollectionSection } from "@/components/discovery/EvidenceCollectionSection";
 import { EvidenceLibrarySection } from "@/components/discovery/EvidenceLibrarySection";
 import { ClassificationReviewSection } from "@/components/discovery/ClassificationReviewSection";
 import { ThemesInsightsSection } from "@/components/discovery/ThemesInsightsSection";
 import { OpportunitiesSection } from "@/components/discovery/OpportunitiesSection";
+import { ExperimentsSection } from "@/components/discovery/ExperimentsSection";
+import { ProductConceptSection } from "@/components/discovery/ProductConceptSection";
 import { EvaluationQualitySection } from "@/components/discovery/EvaluationQualitySection";
 import { ResearchCopilotSection } from "@/components/discovery/ResearchCopilotSection";
 
@@ -30,6 +33,9 @@ export default function UrbanCompanyDiscoveryPage() {
   const [opportunities, setOpportunities] = useState<any[] | null>(null);
   const [oppsLoading, setOppsLoading] = useState(false);
 
+  const [experiments, setExperiments] = useState<any[] | null>(null);
+  const [expLoading, setExpLoading] = useState(false);
+
   const [evaluation, setEvaluation] = useState<any>(null);
   const [evalLoading, setEvalLoading] = useState(false);
 
@@ -39,14 +45,22 @@ export default function UrbanCompanyDiscoveryPage() {
   const loadOverview = useCallback(async () => {
     setOverviewLoading(true);
     try {
-      const [healthRes, qcRes, analyticsRes] = await Promise.all([
-        fetch("/api/health").then((r) => r.json()),
-        fetch("/api/audit/qc").then((r) => r.json()),
-        fetch("/api/analytics").then((r) => r.json()),
+      const [healthRes, qcRes, analyticsRes] = await Promise.allSettled([
+        fetch("/api/health").then((r) => (r.ok ? r.json() : null)),
+        fetch("/api/audit/qc").then((r) => (r.ok ? r.json() : null)),
+        fetch("/api/analytics").then((r) => (r.ok ? r.json() : null)),
       ]);
-      setReadOnlyMode(Boolean(healthRes?.readOnlyPublicMode ?? true));
-      setQc(qcRes?.summary ?? null);
-      setAnalytics(analyticsRes?.analytics ?? null);
+      if (healthRes.status === "fulfilled" && healthRes.value) {
+        setReadOnlyMode(Boolean(healthRes.value.readOnlyPublicMode ?? true));
+      }
+      if (qcRes.status === "fulfilled" && qcRes.value) {
+        setQc(qcRes.value.summary ?? null);
+      }
+      if (analyticsRes.status === "fulfilled" && analyticsRes.value) {
+        setAnalytics(analyticsRes.value.analytics ?? null);
+      } else {
+        setErrorMessage("Failed to load workspace analytics.");
+      }
     } catch {
       setErrorMessage("Failed to load workspace overview metrics.");
     } finally {
@@ -58,24 +72,36 @@ export default function UrbanCompanyDiscoveryPage() {
     void loadOverview();
   }, [loadOverview]);
 
+  const loadThemes = useCallback(() => {
+    setThemesLoading(true);
+    Promise.all([
+      fetch("/api/themes").then((r) => r.json()),
+      fetch("/api/questions").then((r) => r.json()),
+      fetch("/api/insights").then((r) => r.json()),
+    ])
+      .then(([t, q, i]) => {
+        setThemes(t.themes ?? []);
+        setQuestions(q.questions ?? []);
+        setInsights(i.insights ?? []);
+      })
+      .catch(() => setErrorMessage("Failed to load themes and insights."))
+      .finally(() => setThemesLoading(false));
+  }, []);
+
+  const loadExperiments = useCallback(() => {
+    setExpLoading(true);
+    fetch("/api/experiments")
+      .then((r) => r.json())
+      .then((data) => setExperiments(data.experiments ?? []))
+      .catch(() => setErrorMessage("Failed to load experiments."))
+      .finally(() => setExpLoading(false));
+  }, []);
+
   // Lazy-load section data only when visited
   useEffect(() => {
     if (activeSection === "themes" && themes === null && !themesLoading) {
-      setThemesLoading(true);
-      Promise.all([
-        fetch("/api/themes").then((r) => r.json()),
-        fetch("/api/questions").then((r) => r.json()),
-        fetch("/api/insights").then((r) => r.json()),
-      ])
-        .then(([t, q, i]) => {
-          setThemes(t.themes ?? []);
-          setQuestions(q.questions ?? []);
-          setInsights(i.insights ?? []);
-        })
-        .catch(() => setErrorMessage("Failed to load themes and insights."))
-        .finally(() => setThemesLoading(false));
+      loadThemes();
     }
-
     if (
       activeSection === "opportunities" &&
       opportunities === null &&
@@ -88,7 +114,9 @@ export default function UrbanCompanyDiscoveryPage() {
         .catch(() => setErrorMessage("Failed to load product opportunities."))
         .finally(() => setOppsLoading(false));
     }
-
+    if (activeSection === "experiments" && experiments === null && !expLoading) {
+      loadExperiments();
+    }
     if (activeSection === "evaluation" && evaluation === null && !evalLoading) {
       setEvalLoading(true);
       fetch("/api/evaluation")
@@ -101,8 +129,12 @@ export default function UrbanCompanyDiscoveryPage() {
     activeSection,
     themes,
     themesLoading,
+    loadThemes,
     opportunities,
     oppsLoading,
+    experiments,
+    expLoading,
+    loadExperiments,
     evaluation,
     evalLoading,
   ]);
@@ -136,9 +168,11 @@ export default function UrbanCompanyDiscoveryPage() {
       readOnlyMode={readOnlyMode}
       badges={{
         library: analytics?.funnel?.uniqueSourceRecords ?? qc?.totalRecords,
-        review: analytics?.distributions?.reviewStatus?.UNREVIEWED,
-        themes: themes?.length,
-        opportunities: opportunities?.length,
+        ai_classification: analytics?.funnel?.classifiedCount,
+        review: analytics?.funnel?.pendingReviewCount,
+        themes: analytics?.funnel?.themesCount ?? themes?.length,
+        opportunities: analytics?.funnel?.opportunitiesCount ?? opportunities?.length,
+        experiments: analytics?.funnel?.experimentsCount ?? experiments?.length,
       }}
     >
       {statusMessage && (
@@ -156,9 +190,15 @@ export default function UrbanCompanyDiscoveryPage() {
         <OverviewSection
           qc={qc}
           analytics={analytics}
-          themesCount={themes?.length ?? 0}
-          opportunitiesCount={opportunities?.length ?? 0}
           loading={overviewLoading}
+          onNavigate={setActiveSection}
+        />
+      )}
+
+      {activeSection === "coverage" && (
+        <ResearchCoverageSection
+          analytics={analytics}
+          qc={qc}
           onNavigate={setActiveSection}
         />
       )}
@@ -178,8 +218,18 @@ export default function UrbanCompanyDiscoveryPage() {
         />
       )}
 
+      {activeSection === "ai_classification" && (
+        <ClassificationReviewSection
+          mode="ai"
+          readOnlyMode={readOnlyMode}
+          analytics={analytics}
+          onAction={handleAction}
+        />
+      )}
+
       {activeSection === "review" && (
         <ClassificationReviewSection
+          mode="review"
           readOnlyMode={readOnlyMode}
           analytics={analytics}
           onAction={handleAction}
@@ -192,6 +242,9 @@ export default function UrbanCompanyDiscoveryPage() {
           questions={questions ?? []}
           insights={insights ?? []}
           loading={themesLoading}
+          readOnlyMode={readOnlyMode}
+          onAction={handleAction}
+          onRefreshThemes={loadThemes}
         />
       )}
 
@@ -201,6 +254,18 @@ export default function UrbanCompanyDiscoveryPage() {
           loading={oppsLoading}
         />
       )}
+
+      {activeSection === "experiments" && (
+        <ExperimentsSection
+          experiments={experiments ?? []}
+          loading={expLoading}
+          readOnlyMode={readOnlyMode}
+          onAction={handleAction}
+          onRefresh={loadExperiments}
+        />
+      )}
+
+      {activeSection === "product_concept" && <ProductConceptSection />}
 
       {activeSection === "evaluation" && (
         <EvaluationQualitySection

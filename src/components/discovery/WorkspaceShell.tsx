@@ -4,38 +4,55 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   LayoutDashboard,
+  PieChart,
   DatabaseZap,
   Library,
+  Sparkles,
   CheckSquare,
   Layers,
   Target,
-  ShieldCheck,
-  Bot,
+  FlaskConical,
   Home,
+  Compass,
+  Bot,
+  ShieldCheck,
   Menu,
   X,
   ArrowUpRight,
+  ChevronRight,
 } from "lucide-react";
 
 export type WorkspaceSection =
   | "overview"
+  | "coverage"
   | "collection"
   | "library"
+  | "ai_classification"
   | "review"
   | "themes"
   | "opportunities"
-  | "evaluation"
-  | "copilot";
+  | "experiments"
+  | "product_concept"
+  | "copilot"
+  | "evaluation";
 
-interface NavGroup {
-  label: string;
-  items: Array<{
-    id: WorkspaceSection;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: string | number;
-  }>;
-}
+const SECTION_META: Record<
+  WorkspaceSection,
+  { group: string; label: string }
+> = {
+  overview: { group: "Workspace", label: "Research Overview" },
+  coverage: { group: "Workspace", label: "Research Coverage" },
+  collection: { group: "Research Pipeline", label: "Evidence Collection" },
+  library: { group: "Research Pipeline", label: "Evidence Explorer" },
+  ai_classification: { group: "Research Pipeline", label: "AI Classification" },
+  review: { group: "Research Pipeline", label: "Human Review" },
+  themes: { group: "Research Pipeline", label: "Themes & Insights" },
+  opportunities: { group: "Research Pipeline", label: "Product Opportunities" },
+  experiments: { group: "Research Pipeline", label: "Experiments & Validation" },
+  product_concept: { group: "Product", label: "Product Concept & Features" },
+  copilot: { group: "Tools", label: "Research Copilot" },
+  evaluation: { group: "Tools", label: "Data Quality & Evaluation" },
+};
 
 interface WorkspaceShellProps {
   activeSection: WorkspaceSection;
@@ -54,15 +71,25 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navGroups: NavGroup[] = [
+  const navGroups: Array<{
+    label: string;
+    items: Array<{
+      id?: WorkspaceSection;
+      href?: string;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badge?: string | number;
+    }>;
+  }> = [
     {
       label: "Workspace",
       items: [
-        { id: "overview", label: "Overview", icon: LayoutDashboard },
+        { id: "overview", label: "Research Overview", icon: LayoutDashboard },
+        { id: "coverage", label: "Research Coverage", icon: PieChart },
       ],
     },
     {
-      label: "Research Workflow",
+      label: "Research Pipeline",
       items: [
         {
           id: "collection",
@@ -72,13 +99,19 @@ export function WorkspaceShell({
         },
         {
           id: "library",
-          label: "Evidence Library",
+          label: "Evidence Explorer",
           icon: Library,
           badge: badges?.library,
         },
         {
+          id: "ai_classification",
+          label: "AI Classification",
+          icon: Sparkles,
+          badge: badges?.ai_classification,
+        },
+        {
           id: "review",
-          label: "Classification & Review",
+          label: "Human Review",
           icon: CheckSquare,
           badge: badges?.review,
         },
@@ -95,10 +128,25 @@ export function WorkspaceShell({
           badge: badges?.opportunities,
         },
         {
-          id: "evaluation",
-          label: "Evaluation & Quality",
-          icon: ShieldCheck,
-          badge: badges?.evaluation,
+          id: "experiments",
+          label: "Experiments & Validation",
+          icon: FlaskConical,
+          badge: badges?.experiments,
+        },
+      ],
+    },
+    {
+      label: "Product",
+      items: [
+        {
+          href: "/companion",
+          label: "Home Care Companion",
+          icon: Home,
+        },
+        {
+          id: "product_concept",
+          label: "Product Concept & Features",
+          icon: Compass,
         },
       ],
     },
@@ -106,6 +154,11 @@ export function WorkspaceShell({
       label: "Tools",
       items: [
         { id: "copilot", label: "Research Copilot", icon: Bot },
+        {
+          id: "evaluation",
+          label: "Data Quality & Evaluation",
+          icon: ShieldCheck,
+        },
       ],
     },
   ];
@@ -115,16 +168,25 @@ export function WorkspaceShell({
     setMobileOpen(false);
   };
 
+  const currentMeta = SECTION_META[activeSection];
+
   const sidebarContent = (
     <div className="flex flex-col h-full">
       <div className="px-4 py-4 border-b border-slate-200">
-        <div className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-          Urban Company
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-bold">
+            UC
+          </div>
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+              Urban Company
+            </div>
+            <div className="text-sm font-bold text-slate-900 leading-tight">
+              Discovery Engine
+            </div>
+          </div>
         </div>
-        <div className="text-base font-bold text-slate-900 mt-0.5">
-          Discovery Engine
-        </div>
-        <div className="mt-2">
+        <div className="mt-2.5">
           <span
             className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${
               readOnlyMode
@@ -143,15 +205,32 @@ export function WorkspaceShell({
             <div className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               {group.label}
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
-                const isActive = activeSection === item.id;
+                if (item.href) {
+                  return (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 border border-transparent transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        <Icon className="w-4 h-4 shrink-0 text-indigo-600" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+                  );
+                }
+
+                const id = item.id!;
+                const isActive = activeSection === id;
                 return (
                   <button
-                    key={item.id}
+                    key={id}
                     type="button"
-                    onClick={() => handleNavClick(item.id)}
+                    onClick={() => handleNavClick(id)}
                     className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-sm font-medium transition-colors ${
                       isActive
                         ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
@@ -180,38 +259,23 @@ export function WorkspaceShell({
                   </button>
                 );
               })}
-
-              {group.label === "Tools" && (
-                <Link
-                  href="/companion"
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 border border-transparent transition-colors"
-                >
-                  <span className="flex items-center gap-2.5 truncate">
-                    <Home className="w-4 h-4 shrink-0 text-slate-400" />
-                    <span className="truncate">Home Care Companion</span>
-                  </span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                </Link>
-              )}
             </div>
           </div>
         ))}
       </nav>
 
       <div className="p-3 border-t border-slate-200 text-[11px] text-slate-500">
-        Provenance-preserving research &amp; MVP validation workspace
+        Evidence-led retention intelligence &amp; Home Care Companion prototype
       </div>
     </div>
   );
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
-      {/* Desktop persistent sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
-      {/* Mobile slide-over sidebar */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
@@ -232,7 +296,6 @@ export function WorkspaceShell({
         </div>
       )}
 
-      {/* Main content area */}
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -245,18 +308,27 @@ export function WorkspaceShell({
               <Menu className="w-4 h-4" />
             </button>
             <span className="font-semibold text-sm text-slate-900">
-              Urban Company Discovery Engine
+              UC Discovery Engine
             </span>
           </div>
           <Link
             href="/companion"
-            className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
           >
-            Companion →
+            Companion App →
           </Link>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+          {/* Breadcrumbs */}
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-4">
+            <span>{currentMeta.group}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="font-medium text-slate-800">
+              {currentMeta.label}
+            </span>
+          </div>
+
           {children}
         </main>
       </div>

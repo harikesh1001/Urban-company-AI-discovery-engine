@@ -8,6 +8,23 @@ interface EvidenceLibrarySectionProps {
   onAction: (fn: () => Promise<Response>, successMsg: string) => Promise<boolean>;
 }
 
+const SAVED_VIEWS: Array<{
+  id: string;
+  label: string;
+  apply: () => Record<string, string>;
+}> = [
+  { id: "all", label: "All evidence", apply: () => ({}) },
+  { id: "recent", label: "Recent evidence", apply: () => ({ sortBy: "newest" }) },
+  { id: "unreviewed", label: "Unreviewed evidence", apply: () => ({ hasClassification: "true", reviewStatus: "PENDING" }) },
+  { id: "negative", label: "Negative customer experiences", apply: () => ({ sentiment: "NEGATIVE" }) },
+  { id: "positive", label: "Positive customer experiences", apply: () => ({ sentiment: "POSITIVE" }) },
+  { id: "service_specific", label: "Service-specific feedback", apply: () => ({ domainScope: "URBAN_COMPANY_SPECIFIC" }) },
+  { id: "app", label: "App experience", apply: () => ({ frictionCategory: "APP_CHATBOT_UX" }) },
+  { id: "pricing", label: "Pricing & payment", apply: () => ({ frictionCategory: "PRICING_SURCHARGES" }) },
+  { id: "support", label: "Customer support", apply: () => ({ frictionCategory: "SUPPORT_REFUND" }) },
+  { id: "post_service", label: "Post-service experience", apply: () => ({ journeyStage: "POST_SERVICE_RECOVERY" }) },
+];
+
 export function EvidenceLibrarySection({
   readOnlyMode,
   onAction,
@@ -19,38 +36,107 @@ export function EvidenceLibrarySection({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState("");
+  const [activeView, setActiveView] = useState("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sourceKey, setSourceKey] = useState("");
+  const [serviceCategory, setServiceCategory] = useState("");
+  const [sentiment, setSentiment] = useState("");
+  const [frictionCategory, setFrictionCategory] = useState("");
+  const [journeyStage, setJourneyStage] = useState("");
+  const [reviewStatus, setReviewStatus] = useState("");
+  const [hasClassification, setHasClassification] = useState("");
   const [provenanceTier, setProvenanceTier] = useState("");
   const [domainScope, setDomainScope] = useState("");
+  const [eligibility, setEligibility] = useState("");
+  const [year, setYear] = useState("");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest">("newest");
   const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
 
-  const fetchRecords = useCallback(async (targetPage: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({
-        page: String(targetPage),
-        limit: "20",
-      });
-      if (search.trim()) params.set("search", search.trim());
-      if (sourceKey) params.set("sourceKey", sourceKey);
-      if (provenanceTier) params.set("provenanceTier", provenanceTier);
-      if (domainScope) params.set("domainScope", domainScope);
+  // Debounced search
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchInput), 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
-      const res = await fetch(`/api/records?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load evidence records");
-      const data = await res.json();
-      setRecords(data.records ?? []);
-      setTotalCount(data.totalCount ?? data.records?.length ?? 0);
-      setTotalPages(data.totalPages ?? 1);
-      setPage(data.page ?? targetPage);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load library");
-    } finally {
-      setLoading(false);
-    }
-  }, [search, sourceKey, provenanceTier, domainScope]);
+  const applySavedView = (viewId: string) => {
+    const view = SAVED_VIEWS.find((v) => v.id === viewId);
+    if (!view) return;
+    setActiveView(viewId);
+    const preset = view.apply();
+    setSourceKey(preset.sourceKey ?? "");
+    setServiceCategory(preset.serviceCategory ?? "");
+    setSentiment(preset.sentiment ?? "");
+    setFrictionCategory(preset.frictionCategory ?? "");
+    setJourneyStage(preset.journeyStage ?? "");
+    setReviewStatus(preset.reviewStatus ?? "");
+    setHasClassification(preset.hasClassification ?? "");
+    setProvenanceTier(preset.provenanceTier ?? "");
+    setDomainScope(preset.domainScope ?? "");
+    setEligibility(preset.eligibility ?? "");
+    setYear(preset.year ?? "");
+    setSortBy((preset.sortBy as "newest" | "oldest") ?? "newest");
+  };
+
+  const fetchRecords = useCallback(
+    async (targetPage: number) => {
+      setLoading(true);
+      setError(null);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15_000);
+      try {
+        const params = new URLSearchParams({
+          page: String(targetPage),
+          limit: "20",
+          sortBy,
+        });
+        if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+        if (sourceKey) params.set("sourceKey", sourceKey);
+        if (serviceCategory) params.set("serviceCategory", serviceCategory);
+        if (sentiment) params.set("sentiment", sentiment);
+        if (frictionCategory) params.set("frictionCategory", frictionCategory);
+        if (journeyStage) params.set("journeyStage", journeyStage);
+        if (reviewStatus) params.set("reviewStatus", reviewStatus);
+        if (hasClassification) params.set("hasClassification", hasClassification);
+        if (provenanceTier) params.set("provenanceTier", provenanceTier);
+        if (domainScope) params.set("domainScope", domainScope);
+        if (eligibility) params.set("eligibility", eligibility);
+        if (year) params.set("year", year);
+
+        const res = await fetch(`/api/records?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("Failed to load evidence records");
+        const data = await res.json();
+        setRecords(data.records ?? []);
+        setTotalCount(data.totalCount ?? 0);
+        setTotalPages(data.totalPages ?? 1);
+        setPage(data.page ?? targetPage);
+      } catch (err) {
+        if (err instanceof Error && err.name !== "AbortError") {
+          setError(err.message);
+        }
+      } finally {
+        clearTimeout(timeout);
+        setLoading(false);
+      }
+    },
+    [
+      debouncedSearch,
+      sourceKey,
+      serviceCategory,
+      sentiment,
+      frictionCategory,
+      journeyStage,
+      reviewStatus,
+      hasClassification,
+      provenanceTier,
+      domainScope,
+      eligibility,
+      year,
+      sortBy,
+    ]
+  );
 
   useEffect(() => {
     void fetchRecords(1);
@@ -60,29 +146,47 @@ export function EvidenceLibrarySection({
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Evidence Library
+          Evidence Explorer
         </h1>
         <p className="text-sm text-slate-600 mt-1">
-          Search, filter, and inspect empirical customer records with exact EvidenceSpans and source provenance.
+          Server-filtered, paginated repository of empirical customer records, exact EvidenceSpans, and provenance links. (Country/city filters are omitted because location metadata is not populated on public records.)
         </p>
       </div>
 
+      {/* Saved Views */}
+      <div className="flex flex-wrap gap-1.5">
+        {SAVED_VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            onClick={() => applySavedView(v.id)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              activeView === v.id
+                ? "bg-indigo-600 text-white"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="relative lg:col-span-2">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="relative sm:col-span-2">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search sanitized content..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Debounced search across sanitized content..."
             className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg"
           />
         </div>
         <select
           value={sourceKey}
           onChange={(e) => setSourceKey(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
         >
           <option value="">All Sources</option>
           <option value="GOOGLE_PLAY">Google Play</option>
@@ -91,25 +195,55 @@ export function EvidenceLibrarySection({
           <option value="MANUAL_RESEARCH">Manual Research</option>
         </select>
         <select
-          value={provenanceTier}
-          onChange={(e) => setProvenanceTier(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+          value={serviceCategory}
+          onChange={(e) => setServiceCategory(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
         >
-          <option value="">All Provenance Tiers</option>
-          <option value="VERIFIED_PUBLIC">VERIFIED_PUBLIC</option>
-          <option value="UNVERIFIED_PUBLIC_CANDIDATE">
-            UNVERIFIED_PUBLIC_CANDIDATE
-          </option>
-          <option value="SYNTHETIC_TEST_FIXTURE">SYNTHETIC_TEST_FIXTURE</option>
+          <option value="">All Service Categories</option>
+          <option value="AC_APPLIANCE">AC &amp; Appliances</option>
+          <option value="HOME_CLEANING">Home Cleaning</option>
+          <option value="SALON_SPA">Salon &amp; Spa</option>
+          <option value="REPAIR_MAINTENANCE">Repairs &amp; Maintenance</option>
+          <option value="MULTI_CATEGORY">Multi-Category</option>
         </select>
         <select
-          value={domainScope}
-          onChange={(e) => setDomainScope(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+          value={sentiment}
+          onChange={(e) => setSentiment(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
         >
-          <option value="">All Scopes</option>
-          <option value="URBAN_COMPANY_SPECIFIC">UC Specific</option>
-          <option value="BROADER_HOME_SERVICES_CONTEXT">Broader Context</option>
+          <option value="">All Sentiments (Classified)</option>
+          <option value="NEGATIVE">Negative</option>
+          <option value="POSITIVE">Positive</option>
+          <option value="MIXED">Mixed</option>
+          <option value="NEUTRAL">Neutral</option>
+        </select>
+        <select
+          value={reviewStatus}
+          onChange={(e) => setReviewStatus(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+        >
+          <option value="">All Review Statuses</option>
+          <option value="PENDING">Pending Human Review</option>
+          <option value="APPROVED_AS_IS">Human Approved</option>
+          <option value="REVISED_WITH_CORRECTIONS">Human Corrected</option>
+          <option value="REJECTED_OVERREACH">Human Rejected</option>
+        </select>
+        <select
+          value={eligibility}
+          onChange={(e) => setEligibility(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+        >
+          <option value="">All Eligibility</option>
+          <option value="ELIGIBLE">Eligible Active Only</option>
+          <option value="EXCLUDED">Excluded Only</option>
+        </select>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as "newest" | "oldest")}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+        >
+          <option value="newest">Sort: Newest First</option>
+          <option value="oldest">Sort: Oldest First</option>
         </select>
       </div>
 
@@ -137,8 +271,17 @@ export function EvidenceLibrarySection({
             ))}
           </div>
         ) : records.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            No records matched your current filters. Clear filters to browse all empirical records.
+          <div className="p-8 text-center space-y-2">
+            <div className="text-sm font-semibold text-slate-900">
+              No records matched these filters
+            </div>
+            <button
+              type="button"
+              onClick={() => applySavedView("all")}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+            >
+              Reset to All Evidence
+            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -146,34 +289,37 @@ export function EvidenceLibrarySection({
               <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
                 <tr>
                   <th className="px-4 py-3">Source</th>
-                  <th className="px-4 py-3">Provenance</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Service / Tag</th>
                   <th className="px-4 py-3">Excerpt</th>
-                  <th className="px-4 py-3">Classification</th>
+                  <th className="px-4 py-3">Review Status</th>
                   <th className="px-4 py-3 text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {records.map((rec) => {
-                  const sourceName =
-                    rec.occurrences?.[0]?.source?.sourceKey ?? "UNKNOWN";
+                  const occ = rec.occurrences?.[0];
+                  const sourceName = occ?.source?.sourceKey ?? "UNKNOWN";
+                  const pubDate = occ?.publishedAt
+                    ? String(occ.publishedAt).slice(0, 10)
+                    : String(rec.createdAt).slice(0, 10);
                   const cls = rec.classifications?.[0];
+                  const firstTag = Array.isArray(cls?.aspectTagsJson)
+                    ? cls.aspectTagsJson[0]
+                    : null;
+
                   return (
                     <tr key={rec.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                      <td className="px-4 py-3 text-xs font-semibold text-slate-800 whitespace-nowrap">
                         {sourceName}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-medium ${
-                            rec.provenanceTier === "VERIFIED_PUBLIC"
-                              ? "bg-emerald-50 text-emerald-700"
-                              : rec.provenanceTier === "SYNTHETIC_TEST_FIXTURE"
-                                ? "bg-purple-50 text-purple-700"
-                                : "bg-amber-50 text-amber-800"
-                          }`}
-                        >
-                          {rec.provenanceTier}
-                        </span>
+                      <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+                        {pubDate}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
+                        {firstTag?.serviceCategory
+                          ? firstTag.serviceCategory.replace(/_/g, " ")
+                          : "Unclassified"}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-700 max-w-md truncate">
                         {rec.sanitizedContent}
@@ -204,7 +350,6 @@ export function EvidenceLibrarySection({
           </div>
         )}
 
-        {/* Pagination */}
         <div className="px-4 py-3 border-t border-slate-200 flex items-center justify-between">
           <button
             type="button"
@@ -225,21 +370,21 @@ export function EvidenceLibrarySection({
         </div>
       </div>
 
-      {/* Detail Drawer */}
+      {/* Inspection Drawer */}
       {selectedRecord && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
             className="fixed inset-0 bg-slate-900/40"
             onClick={() => setSelectedRecord(null)}
           />
-          <div className="relative w-full max-w-lg bg-white h-full shadow-2xl overflow-y-auto p-6 z-10 space-y-5">
+          <div className="relative w-full max-w-xl bg-white h-full shadow-2xl overflow-y-auto p-6 z-10 space-y-5">
             <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
                 <div className="text-xs font-semibold text-indigo-600">
-                  {selectedRecord.provenanceTier}
+                  {selectedRecord.provenanceTier} • {selectedRecord.domainScope}
                 </div>
                 <h2 className="text-base font-bold text-slate-900 mt-0.5">
-                  Evidence Record Detail
+                  Evidence Record Inspection
                 </h2>
                 <div className="text-xs text-slate-500 mt-0.5">
                   ID: {selectedRecord.id}
@@ -247,6 +392,7 @@ export function EvidenceLibrarySection({
               </div>
               <button
                 type="button"
+                aria-label="Close detail drawer"
                 onClick={() => setSelectedRecord(null)}
                 className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
               >
@@ -256,23 +402,43 @@ export function EvidenceLibrarySection({
 
             <div>
               <div className="text-xs font-semibold uppercase text-slate-500 mb-1.5">
-                Sanitized Content
+                Full Sanitized Content
               </div>
               <p className="text-sm text-slate-800 whitespace-pre-wrap bg-slate-50 p-3.5 rounded-lg border border-slate-200">
                 {selectedRecord.sanitizedContent}
               </p>
             </div>
 
+            {selectedRecord.classifications?.[0] && (
+              <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3.5 text-xs space-y-1.5">
+                <div className="font-semibold text-indigo-950">
+                  AI Classification ({selectedRecord.classifications[0].modelIdentifier})
+                </div>
+                <div>
+                  <strong>Review Status:</strong>{" "}
+                  {selectedRecord.classifications[0].reviewStatus}
+                </div>
+                <div>
+                  <strong>Repeat Behavior:</strong>{" "}
+                  {selectedRecord.classifications[0].reportedRepeatBehavior}
+                </div>
+                <div>
+                  <strong>Tags:</strong>{" "}
+                  {JSON.stringify(selectedRecord.classifications[0].aspectTagsJson)}
+                </div>
+              </div>
+            )}
+
             {selectedRecord.evidenceSpans?.length > 0 && (
               <div>
                 <div className="text-xs font-semibold uppercase text-slate-500 mb-1.5">
-                  Extracted EvidenceSpans ({selectedRecord.evidenceSpans.length})
+                  EvidenceSpans ({selectedRecord.evidenceSpans.length})
                 </div>
                 <div className="space-y-2">
                   {selectedRecord.evidenceSpans.map((span: any) => (
                     <div
                       key={span.id}
-                      className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-950"
+                      className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800"
                     >
                       <span className="font-semibold">{span.spanType}:</span>{" "}
                       &ldquo;{span.exactText}&rdquo;
@@ -284,7 +450,7 @@ export function EvidenceLibrarySection({
 
             <div>
               <div className="text-xs font-semibold uppercase text-slate-500 mb-1.5">
-                Source Occurrences ({selectedRecord.occurrences?.length ?? 0})
+                Occurrences &amp; Collection Runs ({selectedRecord.occurrences?.length ?? 0})
               </div>
               <div className="space-y-2">
                 {(selectedRecord.occurrences ?? []).map((occ: any) => (
@@ -294,6 +460,13 @@ export function EvidenceLibrarySection({
                   >
                     <div className="font-semibold text-slate-800">
                       {occ.source?.name ?? occ.source?.sourceKey}
+                    </div>
+                    <div className="text-slate-500">
+                      Published:{" "}
+                      {occ.publishedAt
+                        ? String(occ.publishedAt).slice(0, 10)
+                        : "Unknown"}{" "}
+                      • Run: {occ.collectionRunId ?? "Manual/Direct"}
                     </div>
                     {occ.sourceUrl && (
                       <a
@@ -310,30 +483,26 @@ export function EvidenceLibrarySection({
               </div>
             </div>
 
-            {!readOnlyMode && (
-              <div className="pt-3 border-t border-slate-200 flex flex-wrap gap-2">
-                {!selectedRecord.classifications?.length && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void onAction(
-                        () =>
-                          fetch("/api/classify", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              sourceRecordId: selectedRecord.id,
-                            }),
-                          }),
-                        "Record classified."
-                      )
-                    }
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
-                  >
-                    Run AI Classification
-                  </button>
-                )}
-              </div>
+            {!readOnlyMode && !selectedRecord.classifications?.length && (
+              <button
+                type="button"
+                onClick={() =>
+                  void onAction(
+                    () =>
+                      fetch("/api/classify", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          sourceRecordId: selectedRecord.id,
+                        }),
+                      }),
+                    "Record classified."
+                  )
+                }
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+              >
+                Run AI Classification
+              </button>
             )}
           </div>
         </div>

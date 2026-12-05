@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { prisma } from "@/lib/db";
 import { ClassificationOutputSchema, type ClassificationOutput } from "@/lib/schemas";
 
+export const CURRENT_CLASSIFICATION_VERSION = "uc-taxonomy-v1.0.0";
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const MAX_RPM = 20;
 
@@ -310,5 +311,136 @@ Feedback:
     modelIdentifier: modelName,
     validatedSpanCount: verifiedSpans.length,
     ...(apiError ? { apiError } : {}),
+  };
+}
+
+export async function selectUnclassifiedEligibleRecords(limit = 100) {
+  const safeLimit = Math.min(Math.max(limit, 1), 500);
+  const candidates = await prisma.sourceRecord.findMany({
+    where: {
+      provenanceTier: { not: "SYNTHETIC_TEST_FIXTURE" },
+      isExcludedFromAnalysis: false,
+      isTombstoned: false,
+      isDuplicate: false,
+      classifications: {
+        none: { classificationVersion: CURRENT_CLASSIFICATION_VERSION },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: safeLimit * 2,
+    select: {
+      id: true,
+      sanitizedContent: true,
+      createdAt: true,
+    },
+  });
+
+  // Prioritize substantive reviews (>= 40 chars) first
+  const substantive = candidates.filter(
+    (c) => c.sanitizedContent.trim().length >= 40
+  );
+  const shorter = candidates.filter(
+    (c) => c.sanitizedContent.trim().length < 40
+  );
+  return [...substantive, ...shorter].slice(0, safeLimit);
+}
+
+export async function runClassificationBatch(options?: {
+  batchSize?: number;
+  dryRun?: boolean;
+}) {
+  const batchSize = Math.min(Math.max(options?.batchSize ?? 100, 1), 250);
+  const [totalEligible, alreadyClassifiedCount, candidates] = await Promise.all([
+    prisma.sourceRecord.count({
+      where: {
+        provenanceTier: { not: "SYNTHETIC_TEST_FIXTURE" },
+        isExcludedFromAnalysis: false,
+        isTombstoned: false,
+      },
+    }),
+    prisma.aIClassification.count({
+      where: { classificationVersion: CURRENT_CLASSIFICATION_VERSION },
+    }),
+    selectUnclassifiedEligibleRecords(batchSize),
+  ]);
+
+  if (options?.dryRun) {
+    const remainingUnclassified = Math.max(
+      0,
+      totalEligible - alreadyClassifiedCount
+    );
+    return {
+      mode: "DRY_RUN" as const,
+      totalEligible,
+      alreadyClassifiedCount,
+      selectedCandidateCount: candidates.length,
+      processedCount: 0,
+      aiCandidateCount: 0,
+      fallbackCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+      failedRecordIds: [] as string[],
+      totalSpansExtracted: 0,
+      avgLatencyMs: 0,
+      remainingUnclassified,
+      estimatedMinutesAt20Rpm: Math.ceil(remainingUnclassified / MAX_RPM),
+    };
+  }
+
+  let processedCount = 0;
+  let aiCandidateCount = 0;
+  let fallbackCount = 0;
+  let skippedCount = 0;
+  let failedCount = 0;
+  let totalSpansExtracted = 0;
+  let totalLatencyMs = 0;
+  const failedRecordIds: string[] = [];
+
+  for (const candidate of candidates) {
+    try {
+      const started = Date.now();
+      const res = await classifySourceRecord(candidate.id);
+      const elapsed = Date.now() - started;
+
+      if (res.skippedIdempotent) {
+        skippedCount += 1;
+        continue;
+      }
+      processedCount += 1;
+      totalSpansExtracted += res.validatedSpanCount;
+      totalLatencyMs += elapsed;
+      if (res.classificationSource === "AI_CANDIDATE") {
+        aiCandidateCount += 1;
+      } else {
+        fallbackCount += 1;
+      }
+    } catch {
+      failedCount += 1;
+      failedRecordIds.push(candidate.id);
+    }
+  }
+
+  const remainingUnclassified = Math.max(
+    0,
+    totalEligible - (alreadyClassifiedCount + processedCount)
+  );
+  const avgLatencyMs =
+    processedCount > 0 ? Math.round(totalLatencyMs / processedCount) : 0;
+
+  return {
+    mode: "EXECUTED" as const,
+    totalEligible,
+    alreadyClassifiedCount,
+    selectedCandidateCount: candidates.length,
+    processedCount,
+    aiCandidateCount,
+    fallbackCount,
+    skippedCount,
+    failedCount,
+    failedRecordIds,
+    totalSpansExtracted,
+    avgLatencyMs,
+    remainingUnclassified,
+    estimatedMinutesAt20Rpm: Math.ceil(remainingUnclassified / MAX_RPM),
   };
 }

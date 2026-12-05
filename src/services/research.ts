@@ -62,44 +62,162 @@ async function assertEvidenceReferencesExist(
   }
 }
 
-export async function listEvidenceRecords(filters?: {
+export interface EvidenceListFilters {
   provenanceTier?: string;
   domainScope?: string;
   sourceKey?: string;
   hasClassification?: boolean;
   reviewStatus?: string;
+  eligibility?: "ELIGIBLE" | "EXCLUDED";
+  duplicateStatus?: "HAS_DUPLICATES" | "UNIQUE_ONLY";
+  serviceCategory?: string;
+  frictionCategory?: string;
+  sentiment?: string;
+  journeyStage?: string;
+  year?: string;
+  month?: string;
+  sortBy?: "newest" | "oldest";
   search?: string;
   page?: number;
   limit?: number;
-}) {
+}
+
+function buildEvidenceWhere(filters?: EvidenceListFilters): any {
+  const andClauses: any[] = [];
+
+  if (filters?.provenanceTier) {
+    andClauses.push({ provenanceTier: filters.provenanceTier });
+  }
+  if (filters?.domainScope) {
+    andClauses.push({ domainScope: filters.domainScope });
+  }
+  if (filters?.sourceKey) {
+    andClauses.push({
+      occurrences: { some: { source: { sourceKey: filters.sourceKey } } },
+    });
+  }
+  if (filters?.hasClassification === true) {
+    andClauses.push({ classifications: { some: {} } });
+  } else if (filters?.hasClassification === false) {
+    andClauses.push({ classifications: { none: {} } });
+  }
+  if (filters?.reviewStatus) {
+    if (filters.reviewStatus === "PENDING") {
+      andClauses.push({
+        classifications: {
+          some: {
+            reviewStatus: { in: ["PENDING_REVIEW", "REQUIRES_HUMAN_REVIEW"] },
+          },
+        },
+      });
+    } else {
+      andClauses.push({
+        classifications: { some: { reviewStatus: filters.reviewStatus } },
+      });
+    }
+  }
+  if (filters?.eligibility === "ELIGIBLE") {
+    andClauses.push({ isExcludedFromAnalysis: false, isTombstoned: false });
+  } else if (filters?.eligibility === "EXCLUDED") {
+    andClauses.push({ isExcludedFromAnalysis: true });
+  }
+  if (filters?.month && /^\d{4}-\d{2}$/.test(filters.month)) {
+    const start = new Date(`${filters.month}-01T00:00:00.000Z`);
+    const end = new Date(start);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    andClauses.push({
+      occurrences: { some: { publishedAt: { gte: start, lt: end } } },
+    });
+  } else if (filters?.year && /^\d{4}$/.test(filters.year)) {
+    const start = new Date(`${filters.year}-01-01T00:00:00.000Z`);
+    const end = new Date(`${Number(filters.year) + 1}-01-01T00:00:00.000Z`);
+    andClauses.push({
+      occurrences: { some: { publishedAt: { gte: start, lt: end } } },
+    });
+  }
+
+  // Filter by aspectTagsJson substrings cleanly on PostgreSQL Json
+  if (filters?.serviceCategory) {
+    andClauses.push({
+      classifications: {
+        some: {
+          aspectTagsJson: {
+            array_contains: [{ serviceCategory: filters.serviceCategory }],
+          },
+        },
+      },
+    });
+  }
+  if (filters?.frictionCategory) {
+    andClauses.push({
+      classifications: {
+        some: {
+          aspectTagsJson: {
+            array_contains: [{ frictionCategory: filters.frictionCategory }],
+          },
+        },
+      },
+    });
+  }
+  if (filters?.sentiment) {
+    andClauses.push({
+      classifications: {
+        some: {
+          aspectTagsJson: {
+            array_contains: [{ aspectSentiment: filters.sentiment }],
+          },
+        },
+      },
+    });
+  }
+  if (filters?.journeyStage) {
+    andClauses.push({
+      classifications: {
+        some: {
+          aspectTagsJson: {
+            array_contains: [{ journeyStage: filters.journeyStage }],
+          },
+        },
+      },
+    });
+  }
+
+  if (filters?.search) {
+    andClauses.push({
+      sanitizedContent: { contains: filters.search, mode: "insensitive" },
+    });
+  }
+
+  return andClauses.length > 0 ? { AND: andClauses } : {};
+}
+
+export async function listEvidenceRecords(filters?: EvidenceListFilters) {
   const pageSize = Math.min(Math.max(filters?.limit ?? 25, 1), 100);
   const page = Math.max(filters?.page ?? 1, 1);
   const skip = (page - 1) * pageSize;
 
-  const where: any = {
-    ...(filters?.provenanceTier ? { provenanceTier: filters.provenanceTier } : {}),
-    ...(filters?.domainScope ? { domainScope: filters.domainScope } : {}),
-    ...(filters?.sourceKey
-      ? { occurrences: { some: { source: { sourceKey: filters.sourceKey } } } }
-      : {}),
-    ...(filters?.hasClassification === true
-      ? { classifications: { some: {} } }
-      : filters?.hasClassification === false
-        ? { classifications: { none: {} } }
-        : {}),
-    ...(filters?.reviewStatus
-      ? { classifications: { some: { reviewStatus: filters.reviewStatus } } }
-      : {}),
-    ...(filters?.search
-      ? { sanitizedContent: { contains: filters.search, mode: "insensitive" } }
-      : {}),
-  };
+  const where = buildEvidenceWhere(filters);
+  const orderBy =
+    filters?.sortBy === "oldest"
+      ? ({ createdAt: "asc" } as const)
+      : ({ createdAt: "desc" } as const);
 
   return prisma.sourceRecord.findMany({
     where,
     include: {
       occurrences: {
-        include: { source: true },
+        include: {
+          source: true,
+          collectionRun: true,
+          themeCitations: {
+            include: {
+              themeVersion: { include: { theme: true } },
+            },
+          },
+          insightCitations: {
+            include: { insight: true },
+          },
+        },
         orderBy: { id: "desc" },
       },
       classifications: {
@@ -109,39 +227,14 @@ export async function listEvidenceRecords(filters?: {
       },
       evidenceSpans: true,
     },
-    orderBy: { createdAt: "desc" },
+    orderBy,
     skip,
     take: pageSize,
   });
 }
 
-export async function countEvidenceRecords(filters?: {
-  provenanceTier?: string;
-  domainScope?: string;
-  sourceKey?: string;
-  hasClassification?: boolean;
-  reviewStatus?: string;
-  search?: string;
-}) {
-  const where: any = {
-    ...(filters?.provenanceTier ? { provenanceTier: filters.provenanceTier } : {}),
-    ...(filters?.domainScope ? { domainScope: filters.domainScope } : {}),
-    ...(filters?.sourceKey
-      ? { occurrences: { some: { source: { sourceKey: filters.sourceKey } } } }
-      : {}),
-    ...(filters?.hasClassification === true
-      ? { classifications: { some: {} } }
-      : filters?.hasClassification === false
-        ? { classifications: { none: {} } }
-        : {}),
-    ...(filters?.reviewStatus
-      ? { classifications: { some: { reviewStatus: filters.reviewStatus } } }
-      : {}),
-    ...(filters?.search
-      ? { sanitizedContent: { contains: filters.search, mode: "insensitive" } }
-      : {}),
-  };
-
+export async function countEvidenceRecords(filters?: EvidenceListFilters) {
+  const where = buildEvidenceWhere(filters);
   return prisma.sourceRecord.count({ where });
 }
 

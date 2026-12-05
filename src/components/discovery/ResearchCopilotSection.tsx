@@ -4,10 +4,13 @@ import React, { useState } from "react";
 import { Send } from "lucide-react";
 
 const SUGGESTED_QUESTIONS = [
-  "What are the most common post-service support and refund complaints?",
-  "What repeat-booking or non-return signals appear in empirical records?",
-  "What do AC and appliance customers report after their first service?",
-  "What pricing or surcharge transparency issues are reported?",
+  "What are the most common complaints about cleaning services?",
+  "What issues are repeatedly mentioned after a service is completed?",
+  "What has changed over the last six months?",
+  "Which service categories have the strongest negative signals?",
+  "What are the most frequent app-related complaints?",
+  "Which customer problems have contradictory evidence?",
+  "What opportunities have the strongest supporting evidence?",
 ];
 
 export function ResearchCopilotSection() {

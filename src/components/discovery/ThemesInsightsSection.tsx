@@ -1,12 +1,16 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { Sparkles, Plus } from "lucide-react";
 
 interface ThemesInsightsSectionProps {
   themes: any[];
   questions: any[];
   insights: any[];
   loading: boolean;
+  readOnlyMode: boolean;
+  onAction: (fn: () => Promise<Response>, successMsg: string) => Promise<boolean>;
+  onRefreshThemes: () => void;
 }
 
 export function ThemesInsightsSection({
@@ -14,7 +18,48 @@ export function ThemesInsightsSection({
   questions,
   insights,
   loading,
+  readOnlyMode,
+  onAction,
+  onRefreshThemes,
 }: ThemesInsightsSectionProps) {
+  const [candidates, setCandidates] = useState<any[] | null>(null);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+
+  async function loadCandidateThemes() {
+    setSuggestLoading(true);
+    try {
+      const res = await fetch("/api/themes/suggest");
+      const data = await res.json();
+      setCandidates(data.candidates ?? []);
+    } finally {
+      setSuggestLoading(false);
+    }
+  }
+
+  async function saveCandidateAsExploratory(cand: any) {
+    if (!cand.sampleEvidenceLinks?.length) return;
+    const ok = await onAction(
+      () =>
+        fetch("/api/themes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: cand.suggestedTitle,
+            description: `Exploratory theme clustered from ${cand.uniqueRecordCount} empirical records (${cand.negativeCount} negative, ${cand.positiveCount} positive).`,
+            epistemicStatus: "EXPLORATORY_DISCOVERY",
+            evidenceLinks: cand.sampleEvidenceLinks.map((l: any) => ({
+              evidenceSpanId: l.evidenceSpanId,
+              sourceOccurrenceId: l.sourceOccurrenceId,
+              directionOrRole: "SUPPORTS_THEME",
+              note: `Linked from ${cand.frictionCategory} cluster.`,
+            })),
+          }),
+        }),
+      `Saved "${cand.suggestedTitle}" as EXPLORATORY_DISCOVERY theme.`
+    );
+    if (ok) onRefreshThemes();
+  }
+
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
@@ -26,22 +71,89 @@ export function ThemesInsightsSection({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Themes &amp; Insights
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Traceable research themes, supporting vs. contradictory evidence spans, and validation status.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Themes &amp; Insights Studio
+          </h1>
+          <p className="text-sm text-slate-600 mt-1">
+            Discover candidate friction patterns from real classified evidence, link supporting and contradictory EvidenceSpans, and separate exploratory AI clusters from researcher-validated themes.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={suggestLoading}
+          onClick={() => void loadCandidateThemes()}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 self-start"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          {suggestLoading
+            ? "Clustering Evidence..."
+            : "Discover Candidate Themes from Evidence"}
+        </button>
       </div>
 
-      {/* Themes */}
+      {/* AI-Assisted Candidate Themes (Never auto-validated) */}
+      {candidates !== null && (
+        <section className="bg-indigo-50/60 border border-indigo-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                AI/Data-Assisted Candidate Clusters (Not Validated)
+              </span>
+              <h2 className="text-sm font-bold text-slate-900 mt-0.5">
+                {candidates.length} Candidate Friction Patterns Found in 153 Classified Records
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {candidates.map((c) => (
+              <div
+                key={c.frictionCategory}
+                className="bg-white p-4 rounded-xl border border-indigo-100 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold text-sm text-slate-900">
+                    {c.suggestedTitle}
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                    EXPLORATORY CANDIDATE
+                  </span>
+                </div>
+                <div className="text-xs text-slate-600">
+                  <strong>{c.uniqueRecordCount}</strong> unique records •{" "}
+                  <span className="text-red-700">{c.negativeCount} negative</span>{" "}
+                  •{" "}
+                  <span className="text-emerald-700">
+                    {c.positiveCount} positive
+                  </span>
+                </div>
+                {c.sampleEvidenceLinks?.[0] && (
+                  <p className="text-xs text-slate-600 italic bg-slate-50 p-2 rounded">
+                    &ldquo;{c.sampleEvidenceLinks[0].exactText}&rdquo;
+                  </p>
+                )}
+                {!readOnlyMode && c.sampleEvidenceLinks?.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void saveCandidateAsExploratory(c)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Save as Exploratory Theme
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Persisted Themes */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Research Themes ({themes.length})
-          </h2>
-        </div>
+        <h2 className="text-sm font-semibold text-slate-900">
+          Persisted Research Themes ({themes.length})
+        </h2>
 
         {themes.length === 0 ? (
           <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-2">
@@ -49,7 +161,7 @@ export function ThemesInsightsSection({
               No persisted ResearchTheme records in PostgreSQL yet
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              The database currently holds <strong>5,105</strong> unique <code>SourceRecord</code>s and <strong>383</strong> <code>EvidenceSpan</code>s, while <code>ResearchTheme</code> has <strong>0</strong> rows. Valid themes require at least one linked <code>EvidenceSpan</code> + <code>SourceOccurrence</code> and an explicit epistemic status (<code>EXPLORATORY_DISCOVERY</code> vs <code>VALIDATED_RESEARCH</code>).
+              Click <strong>&ldquo;Discover Candidate Themes from Evidence&rdquo;</strong> above to inspect empirical clusters across the 153 classified records and 383 EvidenceSpans. In Local Researcher Admin mode, you can promote any candidate cluster into a persisted <code>EXPLORATORY_DISCOVERY</code> theme.
             </p>
           </div>
         ) : (
@@ -107,7 +219,7 @@ export function ThemesInsightsSection({
           </h2>
           {questions.length === 0 ? (
             <p className="text-xs text-slate-500">
-              No persisted ResearchQuestion rows yet. Questions link open hypotheses to empirical insights.
+              No persisted ResearchQuestion rows yet.
             </p>
           ) : (
             <ul className="space-y-2 text-sm">
@@ -132,7 +244,7 @@ export function ThemesInsightsSection({
           </h2>
           {insights.length === 0 ? (
             <p className="text-xs text-slate-500">
-              No persisted ResearchInsight rows yet. Each insight must reference verified EvidenceSpans.
+              No persisted ResearchInsight rows yet.
             </p>
           ) : (
             <ul className="space-y-2 text-sm">

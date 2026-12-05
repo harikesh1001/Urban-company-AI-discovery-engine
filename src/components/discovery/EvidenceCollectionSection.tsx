@@ -25,9 +25,29 @@ export function EvidenceCollectionSection({
   const [provenanceTier, setProvenanceTier] = useState(
     "UNVERIFIED_PUBLIC_CANDIDATE"
   );
+  const [runFilterSource, setRunFilterSource] = useState("");
+  const [collectStatus, setCollectStatus] = useState<{
+    redditConfigured: boolean;
+    youtubeConfigured: boolean;
+    multiMarketPreview: any;
+  } | null>(null);
+
+  React.useEffect(() => {
+    fetch("/api/collect")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setCollectStatus(d);
+      })
+      .catch(() => {});
+  }, []);
 
   const sources: any[] = analytics?.distributions?.sources ?? [];
-  const runs: any[] = analytics?.recentRuns ?? [];
+  const allRuns: any[] = analytics?.recentRuns ?? [];
+  const runs = runFilterSource
+    ? allRuns.filter((r) => r.sourceKey === runFilterSource)
+    : allRuns;
+  const geo = analytics?.reconciliation?.geographyCoverage;
+  const funnel = analytics?.funnel ?? {};
 
   return (
     <div className="space-y-6">
@@ -65,15 +85,87 @@ export function EvidenceCollectionSection({
         ))}
       </section>
 
+      {/* Collection Quality & Multi-Market Adapter Readiness */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200">
+          <div className="text-xs text-slate-500">Collection Success Rate</div>
+          <div className="text-xl font-bold text-slate-900 mt-1">
+            {funnel.collectionSuccessRatePct ?? 0}%
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">
+            {funnel.retrievalFailures ?? 0} failed runs • {funnel.duplicateRatePct ?? 0}% duplicate rate
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200">
+          <div className="text-xs text-slate-500">Metadata Completeness</div>
+          <div className="text-xl font-bold text-slate-900 mt-1">
+            {geo?.withCountryCount ?? 0} / {geo?.totalOccurrences ?? 0}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">
+            Occurrences with storefront/country metadata
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-1.5">
+          <div className="text-xs font-semibold text-slate-800">
+            API Adapter Readiness
+          </div>
+          <div className="text-xs text-slate-600">
+            Multi-Market (in, ae, sg):{" "}
+            <span className="font-semibold text-emerald-700">Ready</span>
+          </div>
+          <div className="text-xs text-slate-600">
+            Reddit OAuth:{" "}
+            <span
+              className={`font-semibold ${
+                collectStatus?.redditConfigured
+                  ? "text-emerald-700"
+                  : "text-amber-700"
+              }`}
+            >
+              {collectStatus?.redditConfigured
+                ? "Configured"
+                : "Skipped (Missing Credentials)"}
+            </span>
+          </div>
+          <div className="text-xs text-slate-600">
+            YouTube Data API v3:{" "}
+            <span
+              className={`font-semibold ${
+                collectStatus?.youtubeConfigured
+                  ? "text-emerald-700"
+                  : "text-amber-700"
+              }`}
+            >
+              {collectStatus?.youtubeConfigured
+                ? "Configured"
+                : "Skipped (Missing YOUTUBE_API_KEY)"}
+            </span>
+          </div>
+        </div>
+      </section>
+
       {/* Run History Table */}
       <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">
             Recent Collection Runs
           </h2>
-          <span className="text-xs text-slate-500">
-            Showing latest {runs.length} runs
-          </span>
+          <div className="flex items-center gap-2">
+            <select
+              value={runFilterSource}
+              onChange={(e) => setRunFilterSource(e.target.value)}
+              className="px-2.5 py-1 text-xs border border-slate-300 rounded-lg bg-white"
+            >
+              <option value="">All Sources</option>
+              <option value="GOOGLE_PLAY">GOOGLE_PLAY</option>
+              <option value="APP_STORE">APP_STORE</option>
+              <option value="REDDIT">REDDIT</option>
+              <option value="SYNTHETIC_HARNESS">SYNTHETIC_HARNESS</option>
+            </select>
+            <span className="text-xs text-slate-500">
+              Showing {runs.length} runs
+            </span>
+          </div>
         </div>
         {runs.length === 0 ? (
           <div className="p-6 text-sm text-slate-500">

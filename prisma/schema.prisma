@@ -564,3 +564,24 @@ model ProductAnalyticsEvent {
   @@index([eventName, createdAt(sort: Desc)])
   @@index([householdId, createdAt(sort: Desc)])
 }
+
+model ResearchExperiment {
+  id               String   @id @default(cuid())
+  title            String
+  hypothesis       String
+  customerProblem  String
+  targetSegment    String
+  proposedSolution String
+  successMetric    String
+  baselineValue    String?
+  targetValue      String
+  experimentType   String   // PROTOTYPE_USABILITY, CONCIERGE_MVP, LANDING_PAGE, FIELD_STUDY
+  status           String   @default("PROPOSED") // PROPOSED, IN_PROGRESS, COMPLETED, INCONCLUSIVE
+  evidenceNotes    String?
+  resultsSummary   String?
+  opportunityId    String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+}
