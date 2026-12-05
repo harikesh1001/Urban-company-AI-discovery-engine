@@ -161,3 +161,44 @@
 - `npx vitest run`: **106 / 106 tests passed** across **16 test files**
 - `npm run lint`: Passed (`No ESLint warnings or errors`)
 - `npm run build`: Passed (**28 / 28** routes built cleanly)
+
+---
+
+## Phase 2B — Final Classification Rate-Limit & Quality Validation (Verified)
+
+### 1. Root-Cause Investigation: Rate Limiting & Evidence-Span Counts
+1. **Why 126 HTTP 429 errors produced 87 retries and 39 fallbacks (`src/services/classification.ts`):**
+   - Each record ran `for (let attempt = 1; attempt <= 3; attempt++)`, calling `enforceRateLimit` before each attempt (so retries counted toward RPM and all workers shared module-level `recentRequestTimestamps` + `rateLimitChain`).
+   - Attempts 1 and 2 incremented `rateLimitErrors` and `retryCount` (`500 * 2^(attempt-1)` ms = 1.5s total backoff — too short for a 60s RPM quota reset). Attempt 3 incremented `rateLimitErrors` without retrying (`attempt < 3` false), falling back to `deterministicClassify()`. Thus `39` exhausted records (`117` errors, `78` retries) + `9` recovered retries = `126` errors and `87` retries (`126 - 87 = 39`). No record fell back on a single 429.
+2. **Why `EvidenceSpan`s dropped from 262 (`20 RPM` baseline) to 166 (`60 RPM`):**
+   - Verified directly against Supabase (`AIClassification` + `EvidenceSpan`):
+     - **Deterministic fallbacks emit 1 span:** `39` fallbacks in the 60 RPM batch produced `39` spans (`1.00` avg) vs. `5` fallbacks (`5` spans) in the 20 RPM baseline.
+     - **Shorter review text in newer batch:** Batch `403->503` averaged `256.63` chars (`aiAvgSpans: 2.08` across 61 AI records) vs. `339.98` chars (`aiAvgSpans: 2.71` across 95 AI records) in batch `303->403`. Zero persistence failures or prompt/extraction changes occurred.
+3. **Limiter & Transaction Hardening Applied (`src/services/classification.ts`):**
+   - Added minimum inter-request spacing (`floor(60_000 / effectiveRpm)`) inside `enforceRateLimit`, shared `rateLimitCooldownUntil` on `429` (`15_000 * attempt + jitter`), and `{ maxWait: 10_000, timeout: 20_000 }` on `prisma.$transaction` to prevent 5s interactive transaction timeouts on remote Supabase writes.
+
+### 2. Three-Way Controlled 100-Record Benchmark Comparison
+
+| Metric | Run 1 (`20 RPM`, sequential) | Run 2 (`60 RPM`, `concurrency=3`) | Run 3 (`20 RPM`, `concurrency=2`) |
+| --- | --- | --- | --- |
+| **Selected / Processed** | `100` / `100` (`303->403`) | `100` / `100` (`403->503`) | `100` / `97` (`503->600`) |
+| **AI Candidate Count** | `95` (95.0%) | `61` (61.0%) | `96` (**99.0%** of processed) |
+| **Deterministic Fallback Count** | `5` (5.0%) | `39` (39.0%) | `1` (**1.0%**) |
+| **Failed / Skipped Records** | `0` / `0` | `0` / `0` | `3` (DB tx timeout before 20s fix) / `0` |
+| **HTTP 429 Errors / Retries** | `N/A` | `126` / `87` | **`3` / `3`** (all recovered) |
+| **EvidenceSpans Extracted** | `262` | `166` | **`233`** |
+| **Total Duration** | ~`300,000 ms` (~5.0 min) | `190,843 ms` (`3.18 min`) | `367,722 ms` (`6.13 min`) |
+| **Effective Throughput** | ~`20.0 records/min` | `31.44 records/min` | `15.83 records/min` |
+| **Avg / P95 Latency** | `3,474 ms` / `N/A` | `5,707 ms` / `21,727 ms` | `7,177 ms` / `18,834 ms` |
+| **Prompt / Output Tokens** | `76,917` / `34,131` | `47,455` / `18,217` | `76,342` / `31,986` |
+| **Remaining Unclassified** | `4,169 / 4,572` | `4,069 / 4,572` | **`3,972 / 4,572`** (**13.12% classified**) |
+
+### 3. Human-Reviewed Classification Quality Status
+- `HumanReview`: `0` rows | `GoldenSetRecord`: `0` rows | `EvaluationRun`: `0` rows.
+- Actual classification accuracy against human ground truth remains **unverified** until human reviewers annotate Golden Set records.
+
+### 4. Verification Gates (`VERIFIED`)
+- `npx tsc --noEmit`: Passed (exit code 0)
+- `npx vitest run`: **106 / 106 tests passed** across **16 test files**
+- `npm run lint`: Passed (`No ESLint warnings or errors`)
+- `npm run build`: Passed (**28 / 28** routes built cleanly)

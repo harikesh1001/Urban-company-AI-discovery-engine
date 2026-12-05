@@ -12,12 +12,27 @@ export function getConfiguredGeminiModel(): string {
 
 const recentRequestTimestamps: number[] = [];
 let rateLimitChain: Promise<void> = Promise.resolve();
+let rateLimitCooldownUntil = 0;
+
+function registerRateLimitCooldown(waitMs: number): void {
+  const target = Date.now() + waitMs;
+  if (target > rateLimitCooldownUntil) {
+    rateLimitCooldownUntil = target;
+  }
+}
 
 async function enforceRateLimit(maxRpm: number = DEFAULT_MAX_RPM): Promise<void> {
   const effectiveRpm = Math.max(1, maxRpm);
+  const minSpacingMs = Math.max(200, Math.floor(60_000 / effectiveRpm));
   const runSlot = async () => {
     while (true) {
       const now = Date.now();
+      if (rateLimitCooldownUntil > now) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, rateLimitCooldownUntil - now + 50)
+        );
+        continue;
+      }
       const windowStart = now - 60_000;
       while (
         recentRequestTimestamps.length > 0 &&
@@ -25,14 +40,21 @@ async function enforceRateLimit(maxRpm: number = DEFAULT_MAX_RPM): Promise<void>
       ) {
         recentRequestTimestamps.shift();
       }
-      if (recentRequestTimestamps.length < effectiveRpm) {
+      const lastTs =
+        recentRequestTimestamps.length > 0
+          ? recentRequestTimestamps[recentRequestTimestamps.length - 1]
+          : 0;
+      const spacingWait = lastTs > 0 ? lastTs + minSpacingMs - now : 0;
+      if (recentRequestTimestamps.length < effectiveRpm && spacingWait <= 0) {
         recentRequestTimestamps.push(now);
         return;
       }
-      const waitMs = recentRequestTimestamps[0] + 60_000 - now + 50;
-      if (waitMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, waitMs));
-      }
+      const windowWait =
+        recentRequestTimestamps.length >= effectiveRpm
+          ? recentRequestTimestamps[0] + 60_000 - now + 50
+          : 0;
+      const waitMs = Math.max(spacingWait, windowWait, 50);
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
   };
   rateLimitChain = rateLimitChain.then(runSlot, runSlot);
@@ -299,15 +321,21 @@ Feedback:
         apiError =
           err instanceof Error ? err.message.slice(0, 300) : "Gemini API error";
         if (isRateLimitOrTransientError(err)) {
-          if (apiError.includes("429") || /RESOURCE_EXHAUSTED/i.test(apiError)) {
+          const isQuota429 =
+            apiError.includes("429") || /RESOURCE_EXHAUSTED/i.test(apiError);
+          if (isQuota429) {
             rateLimitErrors += 1;
           }
           if (attempt < 3) {
             retryCount += 1;
-            const jitter = Math.floor(Math.random() * 300);
-            await new Promise((r) =>
-              setTimeout(r, 500 * Math.pow(2, attempt - 1) + jitter)
-            );
+            const jitter = Math.floor(Math.random() * 1000);
+            const backoffMs = isQuota429
+              ? 15_000 * attempt + jitter
+              : 500 * Math.pow(2, attempt - 1) + jitter;
+            if (isQuota429) {
+              registerRateLimitCooldown(backoffMs);
+            }
+            await new Promise((r) => setTimeout(r, backoffMs));
             continue;
           }
         }
@@ -390,7 +418,7 @@ Feedback:
     });
 
     return cls;
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
   const dbWriteTimeMs = Date.now() - dbStarted;
 
   return {
