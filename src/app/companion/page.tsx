@@ -22,7 +22,7 @@ const CATEGORY_OPTIONS = [
 export default function HomeCareCompanionPage() {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [dashboard, setDashboard] = useState_<any>(null);
+  const [dashboard, setDashboard] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<CompanionTab>("dashboard");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
