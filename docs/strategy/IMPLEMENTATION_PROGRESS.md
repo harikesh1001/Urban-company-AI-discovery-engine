@@ -41,6 +41,31 @@
 - `npm run lint`: Passed (`No ESLint warnings or errors`)
 - `npm run build`: Passed (**27 / 27** routes built cleanly)
 
+---
+
+## Phase 2B — Full-Corpus Resumable Tooling, Journey Intelligence & Research Synthesis (Completed)
+
+### 1. Changed & Added Files
+- `scripts/classify_corpus.ts`: Resumable CLI runner (`--batch-size`, `--max-batches`, `--dry-run`) for controlled full-corpus classification at `20 RPM` without losing progress if interrupted.
+- `src/services/journeyIntelligence.ts` & `src/app/api/journey/route.ts`: Real DB-backed Customer Journey Intelligence aggregating unique classified `SourceRecord`s across journey stages (never double-counting occurrences), with sentiment, top frictions, repeat signals, and verbatim `EvidenceSpan`s.
+- `src/components/discovery/CustomerJourneySection.tsx`, `WorkspaceShell.tsx`, & `src/app/page.tsx`: Added **Customer Journey** section to the Research Pipeline sidebar.
+- `tests/unit/phase2b_intelligence_evaluation.test.ts`: Added 3 unit tests covering unique-record journey counting, `READ_ONLY_PUBLIC_MODE` protection on themes/opportunities, and multi-class evaluation metrics.
+
+### 2. Verified Corpus & Batch State (Phase 2B)
+- **Total Eligible Active Records:** `4,572` (`5,105` unique `SourceRecord`s)
+- **Classified Records:** `403 / 4,572` (**8.81%**) — `303` prior + `100` Phase 2B resumable batch (`95` `AI_CANDIDATE`, `5` `DETERMINISTIC_FALLBACK`, `0` failed, `0` skipped)
+- **Validated `EvidenceSpan`s:** `1,038` (`776` prior + `262` in Phase 2B batch)
+- **Phase 2B Token Consumption:** `76,917` prompt tokens + `34,131` output tokens (`avgLatencyMs: 3,474 ms`)
+- **Monetary API Cost:** `NOT AVAILABLE` (pricing depends on Google AI Studio / Vertex billing tier; not stored in `.env`)
+- **Remaining Unclassified:** `4,169` eligible records (~`209` minutes at `20 RPM` using `npx tsx scripts/classify_corpus.ts --batch-size 200 --max-batches 21`)
+- **Human Review / Golden Set / Themes / Opportunities:** `0` `HumanReview`, `0` `GoldenSetRecord`, `0` `EvaluationRun`, `0` persisted `ResearchTheme`, `0` persisted `ProductOpportunity` (no rows fabricated).
+
+### 3. Verification Gates (`VERIFIED`)
+- `npx tsc --noEmit`: Passed (exit code 0)
+- `npx vitest run`: **105 / 105 tests passed** across **16 test files**
+- `npm run lint`: Passed (`No ESLint warnings or errors`)
+- `npm run build`: Passed (**28 / 28** routes built cleanly)
+
 ### 4. Blockers & Credentials Notes (No Secrets Exposed)
 - `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` and `YOUTUBE_API_KEY` are not configured in `.env`; those collectors gracefully skip without fabricating data.
 - `vercel` CLI is not installed/linked locally; production deployment requires `vercel login && vercel link`.
@@ -70,3 +95,28 @@
 - `npx vitest run`: **102 / 102 tests passed** across **15 test files**
 - `npm run lint`: Passed (`No ESLint warnings or errors`)
 - `npm run build`: Passed (**27 / 27** routes built cleanly)
+
+---
+
+## Phase 2B — Full-Corpus Resumable Tooling, Journey Intelligence & Research Synthesis (Completed)
+
+### 1. Changed & Added Files
+- `scripts/classify_corpus.ts`: Resumable CLI runner (`--batch-size`, `--max-batches`, `--dry-run`) for controlled full-corpus classification at `20 RPM` without losing progress if interrupted.
+- `src/services/journeyIntelligence.ts` & `src/app/api/journey/route.ts`: Real DB-backed Customer Journey Intelligence aggregating unique classified `SourceRecord`s across journey stages (never double-counting occurrences), with sentiment, top frictions, repeat signals, and verbatim `EvidenceSpan`s.
+- `src/components/discovery/CustomerJourneySection.tsx`, `WorkspaceShell.tsx`, & `src/app/page.tsx`: Added **Customer Journey** section to the Research Pipeline sidebar.
+- `tests/unit/phase2b_intelligence_evaluation.test.ts`: Added 3 unit tests covering unique-record journey counting, `READ_ONLY_PUBLIC_MODE` protection on themes/opportunities, and multi-class evaluation metrics.
+
+### 2. Verified Corpus & Batch State (Phase 2B)
+- **Total Eligible Active Records:** `4,572` (`5,105` unique `SourceRecord`s)
+- **Classified Records:** `403 / 4,572` (**8.81%**) — `303` prior + `100` Phase 2B resumable batch (`95` `AI_CANDIDATE`, `5` `DETERMINISTIC_FALLBACK`, `0` failed, `0` skipped)
+- **Validated `EvidenceSpan`s:** `1,038` (`776` prior + `262` in Phase 2B batch)
+- **Phase 2B Token Consumption:** `76,917` prompt tokens + `34,131` output tokens (`avgLatencyMs: 3,474 ms`)
+- **Monetary API Cost:** `NOT AVAILABLE` (pricing depends on Google AI Studio / Vertex billing tier; not stored in `.env`)
+- **Remaining Unclassified:** `4,169` eligible records (~`209` minutes at `20 RPM` using `npx tsx scripts/classify_corpus.ts --batch-size 200 --max-batches 21`)
+- **Human Review / Golden Set / Themes / Opportunities:** `0` `HumanReview`, `0` `GoldenSetRecord`, `0` `EvaluationRun`, `0` persisted `ResearchTheme`, `0` persisted `ProductOpportunity` (no rows fabricated).
+
+### 3. Verification Gates (`VERIFIED`)
+- `npx tsc --noEmit`: Passed (exit code 0)
+- `npx vitest run`: **105 / 105 tests passed** across **16 test files**
+- `npm run lint`: Passed (`No ESLint warnings or errors`)
+- `npm run build`: Passed (**28 / 28** routes built cleanly)

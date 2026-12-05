@@ -11,6 +11,7 @@ import { EvidenceCollectionSection } from "@/components/discovery/EvidenceCollec
 import { EvidenceLibrarySection } from "@/components/discovery/EvidenceLibrarySection";
 import { ClassificationReviewSection } from "@/components/discovery/ClassificationReviewSection";
 import { ThemesInsightsSection } from "@/components/discovery/ThemesInsightsSection";
+import { CustomerJourneySection } from "@/components/discovery/CustomerJourneySection";
 import { OpportunitiesSection } from "@/components/discovery/OpportunitiesSection";
 import { ExperimentsSection } from "@/components/discovery/ExperimentsSection";
 import { ProductConceptSection } from "@/components/discovery/ProductConceptSection";
@@ -38,6 +39,9 @@ export default function UrbanCompanyDiscoveryPage() {
 
   const [evaluation, setEvaluation] = useState<any>(null);
   const [evalLoading, setEvalLoading] = useState(false);
+
+  const [journey, setJourney] = useState<any>(null);
+  const [journeyLoading, setJourneyLoading] = useState(false);
 
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -117,6 +121,14 @@ export default function UrbanCompanyDiscoveryPage() {
     if (activeSection === "experiments" && experiments === null && !expLoading) {
       loadExperiments();
     }
+    if (activeSection === "journey" && journey === null && !journeyLoading) {
+      setJourneyLoading(true);
+      fetch("/api/journey")
+        .then((r) => r.json())
+        .then((data) => setJourney(data.journey ?? null))
+        .catch(() => setErrorMessage("Failed to load customer journey data."))
+        .finally(() => setJourneyLoading(false));
+    }
     if (activeSection === "evaluation" && evaluation === null && !evalLoading) {
       setEvalLoading(true);
       fetch("/api/evaluation")
@@ -135,6 +147,8 @@ export default function UrbanCompanyDiscoveryPage() {
     experiments,
     expLoading,
     loadExperiments,
+    journey,
+    journeyLoading,
     evaluation,
     evalLoading,
   ]);
@@ -234,6 +248,10 @@ export default function UrbanCompanyDiscoveryPage() {
           analytics={analytics}
           onAction={handleAction}
         />
+      )}
+
+      {activeSection === "journey" && (
+        <CustomerJourneySection journey={journey} loading={journeyLoading} />
       )}
 
       {activeSection === "themes" && (

@@ -29,6 +29,7 @@ export type WorkspaceSection =
   | "library"
   | "ai_classification"
   | "review"
+  | "journey"
   | "themes"
   | "opportunities"
   | "experiments"
@@ -46,6 +47,7 @@ const SECTION_META: Record<
   library: { group: "Research Pipeline", label: "Evidence Explorer" },
   ai_classification: { group: "Research Pipeline", label: "AI Classification" },
   review: { group: "Research Pipeline", label: "Human Review" },
+  journey: { group: "Research Pipeline", label: "Customer Journey" },
   themes: { group: "Research Pipeline", label: "Themes & Insights" },
   opportunities: { group: "Research Pipeline", label: "Product Opportunities" },
   experiments: { group: "Research Pipeline", label: "Experiments & Validation" },
@@ -114,6 +116,11 @@ export function WorkspaceShell({
           label: "Human Review",
           icon: CheckSquare,
           badge: badges?.review,
+        },
+        {
+          id: "journey",
+          label: "Customer Journey",
+          icon: Compass,
         },
         {
           id: "themes",
