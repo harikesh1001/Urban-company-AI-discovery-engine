@@ -6,7 +6,7 @@ import {
 } from "@/services/classification";
 
 export const OFFLINE_CLASSIFIER_NAME = "uc-offline-heuristic-engine";
-export const OFFLINE_CLASSIFIER_VERSION = "offline-heuristic-v2.0.0";
+export const OFFLINE_CLASSIFIER_VERSION = "offline-heuristic-v2.1.0";
 export const OFFLINE_CLASSIFICATION_SOURCE = "OFFLINE_HEURISTIC" as const;
 
 type AspectTag = ClassificationOutput["aspectTags"][number];
@@ -145,12 +145,33 @@ const FRICTION_RULES: Array<{
 ];
 
 const POSITIVE_PATTERN =
-  /\b(great|good|excellent|awesome|polite|neat|clean|on time|punctual|professional|helpful|satisfied|smooth|best|recommend|thank\w*|courteous|hygienic|transparent)\b/i;
+  /\b(great|good|excellent|awesome|polite|neat|clean|on time|punctual|professional|helpful|satisfied|happy|smooth|best|recommend|thank\w*|courteous|hygienic|transparent)\b/i;
+
+const NEGATED_POSITIVE_PATTERN =
+  /\b(?:not|no|never|hardly|barely|neither|nor|wasn'?t|weren'?t|isn'?t|aren'?t|didn'?t|don'?t|doesn'?t|wouldn'?t|couldn'?t|shouldn'?t|won'?t|not at all)\s+(?:\w+\s+){0,2}(?:great|good|excellent|awesome|polite|neat|clean|on time|punctual|professional|helpful|satisfied|happy|smooth|best|recommend|courteous|hygienic|transparent|worth)\b|\b(?:good for nothing|far from (?:good|great|satisfied|professional|helpful)|nothing (?:good|great|helpful|professional))\b/gi;
+
+const NEGATED_NEGATIVE_PATTERN =
+  /\b(?:no|not|never|zero|without)\s+(?:\w+\s+){0,2}(?:complaint\w*|issue\w*|problem\w*|delay\w*|late|rude|damag\w*|extra charge\w*|hidden|bad|poor|disappoint\w*)\b/gi;
 
 function splitVerbatimClauses(text: string): string[] {
-  const matches = text.match(/[^.!?\n]+(?:[.!?]+|$)/g);
-  if (!matches) return text.trim() ? [text.trim()] : [];
-  return matches.map((s) => s.trim()).filter((s) => s.length >= 3);
+  const sentences = text.match(/[^.!?\n]+(?:[.!?]+|$)/g);
+  if (!sentences) return text.trim() ? [text.trim()] : [];
+  const clauses: string[] = [];
+  for (const rawSentence of sentences) {
+    const sentence = rawSentence.trim();
+    if (sentence.length < 3) continue;
+    const parts = sentence.split(/\s*(?:,\s*(?:but|however|although|yet|though)|;\s*(?:however|but|yet)|\b(?:however|although)\b)\s*/i);
+    const validParts = parts.map((p) => p.trim()).filter((p) => p.length >= 6);
+    if (
+      validParts.length > 1 &&
+      validParts.every((p) => text.indexOf(p) !== -1)
+    ) {
+      clauses.push(...validParts);
+    } else {
+      clauses.push(sentence);
+    }
+  }
+  return clauses;
 }
 
 export function classifyOfflineHeuristic(text: string): OfflineClassificationResult {
@@ -229,8 +250,35 @@ export function classifyOfflineHeuristic(text: string): OfflineClassificationRes
       matchedStages[0]?.stage ??
       "UNSPECIFIED_OR_AMBIGUOUS";
 
-    const clauseFrictions = FRICTION_RULES.filter((r) => r.pattern.test(cLower));
-    const clausePositive = POSITIVE_PATTERN.test(cLower);
+    const rawClauseFrictions = FRICTION_RULES.filter((r) => r.pattern.test(cLower));
+    const hasNegatedNegative = NEGATED_NEGATIVE_PATTERN.test(cLower);
+    const clauseFrictions = hasNegatedNegative
+      ? rawClauseFrictions.filter((r) => {
+          // Only suppress a friction match if the negative keyword is itself inside the negated-negative phrase
+          const stripped = cLower.replace(NEGATED_NEGATIVE_PATTERN, " ");
+          return r.pattern.test(stripped);
+        })
+      : rawClauseFrictions;
+
+    const hasNegatedPositive = NEGATED_POSITIVE_PATTERN.test(cLower);
+    const strippedForPositive = hasNegatedPositive
+      ? cLower.replace(NEGATED_POSITIVE_PATTERN, " ")
+      : cLower;
+    const clausePositive = POSITIVE_PATTERN.test(strippedForPositive);
+
+    if (hasNegatedPositive && clauseFrictions.length === 0) {
+      const conductNegated = /\b(?:polite|professional|courteous|helpful)\b/i.test(
+        cLower.match(NEGATED_POSITIVE_PATTERN)?.[0] ?? ""
+      );
+      clauseFrictions.push({
+        friction: conductNegated ? "PROFESSIONAL_CONDUCT" : "SERVICE_QUALITY",
+        sentiment: "NEGATIVE",
+        pattern: NEGATED_POSITIVE_PATTERN,
+        rule: conductNegated
+          ? "negated_positive:professional_conduct"
+          : "negated_positive:service_quality",
+      });
+    }
 
     if (clauseFrictions.length > 0) {
       hasNegative = true;
@@ -274,7 +322,9 @@ export function classifyOfflineHeuristic(text: string): OfflineClassificationRes
         ? "MULTI_CATEGORY"
         : matchedServices[0]?.category ?? "OTHER_OR_UNSPECIFIED";
     const fallbackStage = matchedStages[0]?.stage ?? "UNSPECIFIED_OR_AMBIGUOUS";
-    const isNeutralSignal = /\b(okay|ok|average|fine|decent|normal)\b/i.test(lower);
+    const isNeutralSignal =
+      /\b(okay|ok|average|fine|decent|normal)\b/i.test(lower) ||
+      NEGATED_NEGATIVE_PATTERN.test(lower);
     if (isNeutralSignal) matchedRules.push("signal:neutral");
     else matchedRules.push("abstain:no_explicit_signal");
 
@@ -555,6 +605,123 @@ export async function runOfflineHeuristicBatch(options?: {
     failedCount: failedRecordIds.length,
     failedRecordIds,
     remainingUnclassified: Math.max(0, totalEligible - finalClassifiedCount),
+    durationMs: Date.now() - startedAt,
+  };
+}
+
+/**
+ * Updates existing OFFLINE_HEURISTIC classifications in-place to the current
+ * OFFLINE_CLASSIFIER_VERSION without touching AI_CANDIDATE or DETERMINISTIC_FALLBACK
+ * rows and without creating duplicate AIClassification records.
+ */
+export async function reclassifyOfflineHeuristicBatch(options?: {
+  batchSize?: number;
+  concurrency?: number;
+}) {
+  const batchSize = Math.min(Math.max(options?.batchSize ?? 500, 1), 1000);
+  const concurrency = Math.min(Math.max(options?.concurrency ?? 10, 1), 12);
+  const startedAt = Date.now();
+
+  const targets = await prisma.aIClassification.findMany({
+    where: {
+      classificationSource: OFFLINE_CLASSIFICATION_SOURCE,
+      modelIdentifier: { not: OFFLINE_CLASSIFIER_VERSION },
+    },
+    orderBy: { createdAt: "desc" },
+    take: batchSize,
+    select: {
+      id: true,
+      sourceRecordId: true,
+      sourceRecord: { select: { sanitizedContent: true } },
+    },
+  });
+
+  let processedCount = 0;
+  let totalSpansExtracted = 0;
+  const failedRecordIds: string[] = [];
+  let nextIdx = 0;
+
+  const worker = async () => {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= targets.length) return;
+      const row = targets[idx];
+      try {
+        const sanitizedContent = row.sourceRecord.sanitizedContent;
+        const { output, metadata } = classifyOfflineHeuristic(sanitizedContent);
+        const verifiedSpans = extractValidatedSpans(
+          sanitizedContent,
+          output.evidenceSpans
+        );
+
+        await prisma.$transaction(
+          async (tx) => {
+            await tx.aIClassification.update({
+              where: { id: row.id },
+              data: {
+                modelIdentifier: OFFLINE_CLASSIFIER_VERSION,
+                customerRelationshipType: output.customerRelationshipType,
+                reportedRepeatBehavior: output.reportedRepeatBehavior,
+                epistemicClaimBasis: output.epistemicClaimBasis,
+                aspectTagsJson: output.aspectTags,
+                rawOutputJson: JSON.parse(
+                  JSON.stringify({ ...output, offlineMetadata: metadata })
+                ),
+                uncertaintyFlag: output.uncertaintyFlag,
+                confidenceScore: null,
+              },
+            });
+
+            await tx.evidenceSpan.deleteMany({
+              where: { classificationId: row.id },
+            });
+
+            if (verifiedSpans.length > 0) {
+              await tx.evidenceSpan.createMany({
+                data: verifiedSpans.map((span) => ({
+                  sourceRecordId: row.sourceRecordId,
+                  classificationId: row.id,
+                  exactText: span.exactText,
+                  spanType: span.spanType,
+                  startOffset: span.startOffset,
+                  endOffset: span.endOffset,
+                })),
+              });
+            }
+          },
+          { maxWait: 10_000, timeout: 20_000 }
+        );
+
+        processedCount += 1;
+        totalSpansExtracted += verifiedSpans.length;
+      } catch {
+        failedRecordIds.push(row.sourceRecordId);
+      }
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, Math.max(1, targets.length)) }, () =>
+      worker()
+    )
+  );
+
+  const remainingOutdated = await prisma.aIClassification.count({
+    where: {
+      classificationSource: OFFLINE_CLASSIFICATION_SOURCE,
+      modelIdentifier: { not: OFFLINE_CLASSIFIER_VERSION },
+    },
+  });
+
+  return {
+    mode: "RECLASSIFIED_IN_PLACE" as const,
+    classifierVersion: OFFLINE_CLASSIFIER_VERSION,
+    selectedCandidateCount: targets.length,
+    processedCount,
+    totalSpansExtracted,
+    failedCount: failedRecordIds.length,
+    failedRecordIds,
+    remainingOutdated,
     durationMs: Date.now() - startedAt,
   };
 }

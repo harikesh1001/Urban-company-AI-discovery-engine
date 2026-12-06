@@ -13,13 +13,13 @@
 - **Phase 2B Benchmark 2 (`+100` @ 60 RPM conc=3 -> `503`):** `+166` -> `1,204` spans
 - **Phase 2B Benchmark 3 (`+97` @ 20 RPM conc=2 -> `600`):** `+233` -> `1,437` spans
 - **Phase 2B Stage 1 Partial (`+129` -> `729`):** `+185` -> `1,622` spans (`1,533` `AI_CANDIDATE` + `89` `DETERMINISTIC_FALLBACK`)
-- **Zero-Cost Offline Completion (`+3,843` -> `4,572`):** `+6,579` -> **`8,201` total empirical `EvidenceSpan`s** (`100.00%` exact offset match).
+- **Zero-Cost Offline Completion (`+3,843` -> `4,572`, `v2.1.0`):** `+6,642` -> **`8,264` total empirical `EvidenceSpan`s** (`100.00%` exact offset match).
 
 ### B. Source-by-Source Occurrence Reconciliation
-- `GOOGLE_PLAY`: `4,537` occurrences
-- `APP_STORE`: `2,121` occurrences
-- `REDDIT`: `4` occurrences
-- **Total Eligible `SourceOccurrence`s:** `6,662` linking into **`4,572` unique eligible `SourceRecord`s** (`2,090` deduplicated cross-run links; never counted as `6,662` unique customers).
+- `GOOGLE_PLAY`: `4,537` eligible active (`+1,954` excluded = `6,491` Phase 0 total non-synthetic)
+- `APP_STORE`: `2,121` eligible active (`+58` excluded = `2,179` Phase 0 total non-synthetic)
+- `REDDIT`: `4` eligible active (`+0` excluded = `4` Phase 0 total non-synthetic)
+- **Total Eligible `SourceOccurrence`s:** `6,662` (`8,674` total non-synthetic minus `2,012` excluded) linking into **`4,572` unique eligible `SourceRecord`s**.
 - **Synthetic Scenarios (`SYNTHETIC_SCENARIO`):** `12` separate non-empirical scenarios, excluded from all `SourceRecord` counts.
 
 ---

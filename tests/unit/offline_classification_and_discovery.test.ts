@@ -157,6 +157,48 @@ describe("Zero-Cost Offline Heuristic Classifier", () => {
     expect(unk.output.aspectTags[0].aspectSentiment).toBe("NOT_EXPRESSED");
   });
 
+  it("handles positive negation, contrastive statements, negated-negatives, and neutral text accurately", () => {
+    const negPhrases = [
+      "Service was not good at all.",
+      "I am not happy with the AC servicing.",
+      "Honestly not satisfied with bathroom cleaning.",
+      "Technician was not professional and argued.",
+      "Good for nothing, never again.",
+    ];
+    for (const phrase of negPhrases) {
+      const res = classifyOfflineHeuristic(phrase);
+      expect(res.output.aspectTags.some((t) => t.aspectSentiment === "NEGATIVE")).toBe(true);
+      expect(res.output.aspectTags.some((t) => t.frictionCategory === "NONE_OR_PRAISE")).toBe(
+        false
+      );
+    }
+
+    const contrastive = classifyOfflineHeuristic(
+      "Technician was polite, but cleaning was incomplete."
+    );
+    expect(contrastive.output.uncertaintyFlag).toBe("CONTRADICTORY_EVIDENCE");
+    expect(contrastive.output.aspectTags.some((t) => t.aspectSentiment === "POSITIVE")).toBe(
+      true
+    );
+    expect(contrastive.output.aspectTags.some((t) => t.aspectSentiment === "NEGATIVE")).toBe(
+      true
+    );
+
+    const negatedNeg = classifyOfflineHeuristic(
+      "Not a single issue, no delay and service was great."
+    );
+    expect(negatedNeg.output.aspectTags.some((t) => t.aspectSentiment === "NEGATIVE")).toBe(
+      false
+    );
+    expect(negatedNeg.output.aspectTags.some((t) => t.aspectSentiment === "POSITIVE")).toBe(
+      true
+    );
+
+    const neutral = classifyOfflineHeuristic("Average AC service, nothing special to note.");
+    expect(neutral.output.aspectTags[0].aspectSentiment).toBe("NEUTRAL");
+    expect(neutral.output.aspectTags[0].frictionCategory).toBe("OTHER_UNCATEGORIZED");
+  });
+
   it("persists OFFLINE_HEURISTIC provenance, excludes synthetic fixtures, and prevents duplicates", async () => {
     mockStore.records.push(
       {

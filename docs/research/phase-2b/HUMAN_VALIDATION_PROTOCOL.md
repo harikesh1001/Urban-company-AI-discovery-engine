@@ -12,7 +12,7 @@
 | --- | ---: | ---: | --- |
 | `AI_CANDIDATE` (Gemini) | **50** | 640 | Stratified by `(serviceCategory, aspectSentiment, journeyStage, frictionCategory)` |
 | `DETERMINISTIC_FALLBACK` (Pre-freeze) | **25** | 89 | Stratified round-robin |
-| `OFFLINE_HEURISTIC` (`v2.0.0`) | **75** | 3,843 | Stratified round-robin |
+| `OFFLINE_HEURISTIC` (`v2.1.0`) | **75** | 3,843 | Stratified round-robin across `118` distinct strata |
 | **Total Sample** | **150** | **4,572** | Reproducible, zero synthetic records |
 
 ---

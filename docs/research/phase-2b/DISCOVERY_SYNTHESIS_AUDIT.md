@@ -5,16 +5,16 @@
 
 ---
 
-## 1. Six Largest Exploratory Themes (Full `4,572`-Record Corpus)
+## 1. Six Largest Exploratory Themes (Updated `offline-heuristic-v2.1.0`, `4,572`-Record Corpus)
 
-| Rank | Friction Category | Unique Records | `AI_CANDIDATE` | `DETERMINISTIC_FALLBACK` | `OFFLINE_HEURISTIC` | Driven >75% by Offline? | Positive / Mixed Counterevidence |
+| Rank | Friction Category | Unique Records (`v2.1.0` vs `v2.0.0`) | `AI_CANDIDATE` | `DETERMINISTIC_FALLBACK` | `OFFLINE_HEURISTIC` | Driven >75% by Offline? | Positive / Mixed Counterevidence |
 | ---: | --- | ---: | ---: | ---: | ---: | :---: | ---: |
-| 1 | `NONE_OR_PRAISE` | **1,886** | 194 | 18 | 1,674 | **Yes (88.8%)** | 1,880 |
-| 2 | `SERVICE_QUALITY` | **1,299** | 157 | 10 | 1,132 | **Yes (87.1%)** | 186 |
-| 3 | `OTHER_UNCATEGORIZED` | **1,029** | 31 | 44 | 954 | **Yes (92.7%)** | 2 |
-| 4 | `WARRANTY_SUPPORT` | **919** | 152 | 3 | 764 | **Yes (83.1%)** | 123 |
-| 5 | `TIMING_DELAYS` | **493** | 167 | 10 | 316 | No (64.1%) | 76 |
-| 6 | `PROFESSIONAL_CONDUCT` | **446** | 101 | 3 | 342 | **Yes (76.7%)** | 86 |
+| 1 | `NONE_OR_PRAISE` | **1,782** (-104) | 194 | 18 | 1,570 | **Yes (88.1%)** | 1,776 |
+| 2 | `SERVICE_QUALITY` | **1,374** (+75) | 157 | 10 | 1,207 | **Yes (87.8%)** | 172 |
+| 3 | `OTHER_UNCATEGORIZED` | **1,013** (-16) | 31 | 44 | 938 | **Yes (92.6%)** | 2 |
+| 4 | `WARRANTY_SUPPORT` | **919** (0) | 152 | 3 | 764 | **Yes (83.1%)** | 103 |
+| 5 | `TIMING_DELAYS` | **492** (-1) | 167 | 10 | 315 | No (64.0%) | 65 |
+| 6 | `PROFESSIONAL_CONDUCT` | **476** (+30) | 101 | 3 | 372 | **Yes (78.2%)** | 86 |
 
 *Note: Counts represent unique `SourceRecord`s in the collected public review sample, NOT unique Urban Company customers or population-level market prevalence.*
 
@@ -22,11 +22,11 @@
 
 ## 2. Opportunity Candidate Sensitivity Analysis (Full `4,572` vs. Excluding `OFFLINE_HEURISTIC` `729`)
 
-| Opportunity Candidate | Full Corpus (`4,572`) Support / Positive | Full Status | Excluding Offline (`729`) Support / Positive | `729`-Only Status |
+| Opportunity Candidate | Full Corpus (`4,572`, `v2.1.0`) Support / Positive | Full Status | Excluding Offline (`729`) Support / Positive | `729`-Only Status |
 | --- | :---: | --- | :---: | --- |
-| **1. Home Care & Recovery Companion** | `1,715` / `1,896` | `MIXED_CHALLENGED_BY_POSITIVE_SIGNALS` | `271` / `222` | `SUPPORTED_FOR_EXPLORATION` |
-| **2. Direct Warranty & Damage Resolution Fast-Track** | `1,026` / `1,896` | `MIXED_CHALLENGED_BY_POSITIVE_SIGNALS` | `233` / `222` | `SUPPORTED_FOR_EXPLORATION` |
-| **3. Pre-Visit Pricing & Rate-Card Transparency** | `241` / `1,896` | `MIXED_CHALLENGED_BY_POSITIVE_SIGNALS` | `117` / `222` | `MIXED_CHALLENGED_BY_POSITIVE_SIGNALS` |
+| **1. Home Care & Recovery Companion** | `1,778` (+63) / `1,792` (-104) | `MIXED_CHALLENGED_BY_POSITIVE_SIGNALS` | `271` / `222` | `SUPPORTED_FOR_EXPLORATION` |
+| **2. Direct Warranty & Damage Resolution Fast-Track** | `1,026` / `1,792` | `MIXED_CHALLENGED_BY_POSITIVE_SIGNALS` | `233` / `222` | `SUPPORTED_FOR_EXPLORATION` |
+| **3. Pre-Visit Pricing & Rate-Card Transparency** | `237` (-4) / `1,792` | `MIXED_CHALLENGED_BY_POSITIVE_SIGNALS` | `117` / `222` | `MIXED_CHALLENGED_BY_POSITIVE_SIGNALS` |
 
 ### Key Sensitivity Findings
 1. **Relative Opportunity Ordering Unchanged:** Across both denominators (`4,572` and `729`), the ordering remains `Companion > Warranty Fast-Track > Pricing Transparency`.

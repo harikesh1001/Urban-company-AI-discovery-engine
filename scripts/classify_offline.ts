@@ -1,4 +1,7 @@
-import { runOfflineHeuristicBatch } from "../src/services/offlineClassifier";
+import {
+  reclassifyOfflineHeuristicBatch,
+  runOfflineHeuristicBatch,
+} from "../src/services/offlineClassifier";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -13,9 +16,30 @@ async function main() {
       ? Math.max(1, Number(args[maxBatchesIdx + 1]))
       : 10;
   const dryRun = args.includes("--dry-run");
+  const reclassifyOffline = args.includes("--reclassify-offline");
 
   let cumulativeProcessed = 0;
   let cumulativeSpans = 0;
+
+  if (reclassifyOffline) {
+    for (let b = 1; b <= maxBatches; b++) {
+      const res = await reclassifyOfflineHeuristicBatch({ batchSize });
+      cumulativeProcessed += res.processedCount;
+      cumulativeSpans += res.totalSpansExtracted;
+      console.log(
+        JSON.stringify({
+          batch: b,
+          ...res,
+          cumulativeProcessed,
+          cumulativeSpans,
+        })
+      );
+      if (res.selectedCandidateCount === 0 || res.remainingOutdated === 0) {
+        break;
+      }
+    }
+    return;
+  }
 
   for (let b = 1; b <= maxBatches; b++) {
     const res = await runOfflineHeuristicBatch({ batchSize, dryRun });
