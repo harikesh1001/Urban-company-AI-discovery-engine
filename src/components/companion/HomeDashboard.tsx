@@ -11,7 +11,12 @@ import {
   ChevronRight,
   Home,
   Compass,
+  ListChecks,
 } from "lucide-react";
+import {
+  INTERACTIVE_SCENARIOS,
+  type ScenarioId,
+} from "./GuidedWalkthrough";
 import {
   formatCategoryLabel,
   isRecoveryChecklistItem,
@@ -29,6 +34,7 @@ interface HomeDashboardProps {
   onOpenAddService: () => void;
   onLoadDemo: () => Promise<void>;
   onStartTour: () => void;
+  onStartScenario: (id: ScenarioId) => void;
   activeTourTarget?: string | null;
 }
 
@@ -41,8 +47,10 @@ export function HomeDashboard({
   onOpenAddService,
   onLoadDemo,
   onStartTour,
+  onStartScenario,
   activeTourTarget,
 }: HomeDashboardProps) {
+  const [showScenarios, setShowScenarios] = React.useState(false);
   const recoveryItems = checklistItems
     .filter(isRecoveryChecklistItem)
     .map(parseRecoveryChecklistItem);
@@ -201,27 +209,76 @@ export function HomeDashboard({
         </div>
       </section>
 
-      {/* Guided Walkthrough Entry Point */}
-      <button
-        type="button"
-        onClick={onStartTour}
-        className="w-full text-left p-4 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-between gap-3 hover:bg-purple-100/70 transition-colors"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-            <Compass className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-purple-950">
-              Take a guided tour
+      {/* Guided Tour & Try It Yourself Scenarios */}
+      <div className="space-y-2.5">
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={onStartTour}
+            className="text-left p-3.5 rounded-2xl bg-purple-50 border border-purple-200 flex items-center gap-2.5 hover:bg-purple-100/70 transition-colors"
+          >
+            <span className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+              <Compass className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-purple-950 truncate">
+                Take a tour
+              </div>
+              <div className="text-[10px] text-purple-800 truncate">
+                7-step guide
+              </div>
             </div>
-            <div className="text-[11px] text-purple-800 truncate">
-              7-step interactive walkthrough of the Companion
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowScenarios((v) => !v)}
+            aria-expanded={showScenarios}
+            className="text-left p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center gap-2.5 hover:bg-slate-50 transition-colors"
+          >
+            <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+              <ListChecks className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-900 truncate">
+                Explore with scenarios
+              </div>
+              <div className="text-[10px] text-slate-500 truncate">
+                3 guided tasks
+              </div>
             </div>
-          </div>
+          </button>
         </div>
-        <ChevronRight className="w-4 h-4 text-purple-700 shrink-0" />
-      </button>
+
+        {showScenarios && (
+          <div className="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2 shadow-2xs">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Try It Yourself
+            </div>
+            {INTERACTIVE_SCENARIOS.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => {
+                  setShowScenarios(false);
+                  onStartScenario(sc.id);
+                }}
+                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-purple-50 border border-slate-200/80 hover:border-purple-200 flex items-center justify-between gap-2 transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900 truncate">
+                    {sc.title}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {sc.subtitle}
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Unresolved Issues Priority Banner */}
       {openRecoveryCount > 0 && (

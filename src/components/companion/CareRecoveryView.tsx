@@ -342,7 +342,14 @@ export function CareRecoveryView({
       {showCare && (
         <>
           {/* Post-Service Care Checklist */}
-          <section className="space-y-3">
+          <section
+            data-tour="care-checklist-section"
+            className={`space-y-3 rounded-2xl transition-all ${
+              activeTourTarget === "care-checklist-section"
+                ? "ring-2 ring-purple-600 ring-offset-2 p-2 -m-2"
+                : ""
+            }`}
+          >
         <div>
           <h2 className="text-sm font-bold text-slate-900">
             Care Checklist ({careTasks.length})

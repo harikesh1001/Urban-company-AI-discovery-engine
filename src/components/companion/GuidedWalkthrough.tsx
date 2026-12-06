@@ -6,73 +6,319 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  CheckCircle2,
-  ShieldCheck,
   Play,
+  Compass,
+  CheckCircle2,
+  ListChecks,
 } from "lucide-react";
 
 export const TOTAL_WALKTHROUGH_STEPS = 7;
 
+export type ScenarioId = "service_history" | "next_maintenance" | "resolve_issue";
+
+export interface ScenarioDefinition {
+  id: ScenarioId;
+  title: string;
+  subtitle: string;
+  steps: Array<{
+    title: string;
+    instruction: string;
+    hint: string;
+  }>;
+}
+
+export const INTERACTIVE_SCENARIOS: ScenarioDefinition[] = [
+  {
+    id: "service_history",
+    title: "Check your service history",
+    subtitle: "Find when your AC was last serviced",
+    steps: [
+      {
+        title: "Open My Home",
+        instruction: "Tap the My Home tab in the bottom navigation bar.",
+        hint: "My Home holds your services, care checklists, and issues.",
+      },
+      {
+        title: "Select My Services",
+        instruction: "Make sure the My Services section is selected at the top.",
+        hint: "Use category chips or search to filter your saved visits.",
+      },
+      {
+        title: "Open the AC service",
+        instruction: "Tap on an AC service card to open its full-screen details.",
+        hint: "You will see work completed, notes, and any saved warranty.",
+      },
+      {
+        title: "Find the last service date",
+        instruction:
+          "Check the service date shown under the title, then tap Back when done.",
+        hint: "The AI Companion also uses this exact saved date to answer questions.",
+      },
+    ],
+  },
+  {
+    id: "next_maintenance",
+    title: "Prepare for your next maintenance",
+    subtitle: "Inspect checklists & add a care reminder",
+    steps: [
+      {
+        title: "Open Care",
+        instruction: "In My Home, select the Care tab in the segmented control.",
+        hint: "Care shows post-service checklists, reminders, and warranty notes.",
+      },
+      {
+        title: "Inspect a care checklist",
+        instruction:
+          "Tap any Care Checklist card to toggle its completion status.",
+        hint: "Checklists help you verify key steps after a technician visit.",
+      },
+      {
+        title: "Add or review a reminder",
+        instruction:
+          "Tap + Add Reminder to schedule an upcoming maintenance check, or review existing reminders.",
+        hint: "Your scheduled reminders appear on both Home and Care.",
+      },
+    ],
+  },
+  {
+    id: "resolve_issue",
+    title: "Resolve a service issue",
+    subtitle: "Report an issue & track 5-stage progress",
+    steps: [
+      {
+        title: "Open Issues",
+        instruction: "In My Home, select the Issues tab in the segmented control.",
+        hint: "Issues keeps post-service follow-ups organized in one place.",
+      },
+      {
+        title: "Review the issue tracker",
+        instruction:
+          "Inspect the 5-stage progress timeline (Reported → Details → Action → Follow-up → Resolved).",
+        hint: "Each card shows the current stage and any follow-up updates.",
+      },
+      {
+        title: "Report or update an issue",
+        instruction:
+          "Tap Report Issue (or Add follow-up update) to see how issues are logged and tracked.",
+        hint: "Prototype note: live Urban Company support & dispatch are not connected.",
+      },
+    ],
+  },
+];
+
 interface GuidedWalkthroughProps {
-  open: boolean;
-  step: number; // 1..7
-  isDemoHousehold: boolean;
-  onNext: () => void;
-  onBack: () => void;
-  onSkip: () => void;
-  onFinish: () => void;
+  mode: "none" | "welcome" | "tour" | "scenario";
+  tourStep: number; // 1..7
+  scenarioId: ScenarioId | null;
+  scenarioStep: number; // 1..N
+  onStartTour: () => void;
+  onExploreOnOwn: () => void;
+  onNextTour: () => void;
+  onBackTour: () => void;
+  onSkipTour: () => void;
+  onFinishTour: () => void;
   onTryExampleQuestion: () => void;
+  onStartScenario: (id: ScenarioId) => void;
+  onNextScenarioStep: () => void;
+  onBackScenarioStep: () => void;
+  onExitScenario: () => void;
 }
 
 export function GuidedWalkthrough({
-  open,
-  step,
-  isDemoHousehold,
-  onNext,
-  onBack,
-  onSkip,
-  onFinish,
+  mode,
+  tourStep,
+  scenarioId,
+  scenarioStep,
+  onStartTour,
+  onExploreOnOwn,
+  onNextTour,
+  onBackTour,
+  onSkipTour,
+  onFinishTour,
   onTryExampleQuestion,
+  onNextScenarioStep,
+  onBackScenarioStep,
+  onExitScenario,
 }: GuidedWalkthroughProps) {
-  if (!open) return null;
+  if (mode === "none") return null;
 
-  const isCenteredCard = step === 1 || step === 7;
+  // Part 2A: First-time Welcome Overlay
+  if (mode === "welcome") {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Welcome to your Home Care Companion"
+        className="absolute inset-0 z-40 bg-slate-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="w-full bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4">
+          <div className="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center">
+            <Sparkles className="w-5 h-5" />
+          </div>
+
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-bold tracking-tight text-slate-900">
+              Welcome to your Home Care Companion
+            </h2>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Your home services, maintenance reminders, service history, and issue resolution — all in one place.
+            </p>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
+            This prototype uses sample household information and does not connect to live Urban Company bookings or support.
+          </div>
+
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onStartTour}
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-neutral-950 text-white text-xs font-semibold hover:bg-neutral-800 min-h-[44px]"
+            >
+              <Compass className="w-4 h-4" />
+              Start guided tour
+            </button>
+            <button
+              type="button"
+              onClick={onExploreOnOwn}
+              className="w-full py-3 px-4 rounded-2xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 min-h-[44px]"
+            >
+              Explore on my own
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Part 2C: Interactive Scenario Runner
+  if (mode === "scenario" && scenarioId) {
+    const scenario = INTERACTIVE_SCENARIOS.find((s) => s.id === scenarioId);
+    if (!scenario) return null;
+    const total = scenario.steps.length;
+    const current = scenario.steps[Math.min(scenarioStep - 1, total - 1)];
+
+    return (
+      <div
+        role="dialog"
+        aria-modal="false"
+        aria-label={`Scenario: ${scenario.title}`}
+        className="absolute inset-x-3 bottom-[76px] z-30 pointer-events-auto"
+      >
+        <div className="w-full bg-white rounded-3xl border border-purple-200 shadow-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                <ListChecks className="w-3.5 h-3.5" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-purple-700 truncate">
+                  {scenario.title}
+                </div>
+                <div className="text-[11px] font-semibold text-slate-500">
+                  Step {scenarioStep} of {total}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onExitScenario}
+              className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 px-2.5 py-1 rounded-xl border border-slate-200 shrink-0"
+            >
+              Exit scenario
+            </button>
+          </div>
+
+          <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+            {scenario.steps.map((_, idx) => (
+              <div
+                key={idx}
+                className={`h-1 rounded-full ${
+                  idx + 1 <= scenarioStep ? "bg-purple-600" : "bg-slate-200"
+                }`}
+              />
+            ))}
+          </div>
+
+          <div className="space-y-1 text-xs">
+            <div className="font-bold text-slate-900">{current.title}</div>
+            <p className="text-slate-700 leading-relaxed">{current.instruction}</p>
+            <p className="text-[11px] text-slate-500">{current.hint}</p>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <button
+              type="button"
+              onClick={onBackScenarioStep}
+              disabled={scenarioStep === 1}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 disabled:opacity-40 min-h-[36px]"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+            {scenarioStep < total ? (
+              <button
+                type="button"
+                onClick={onNextScenarioStep}
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-neutral-950 text-white text-xs font-semibold min-h-[36px]"
+              >
+                Next step
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onExitScenario}
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold min-h-[36px]"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Done
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Part 2B: Interactive 7-Step Tour
+  const isCenteredStep = tourStep === 7;
 
   return (
     <div
       role="dialog"
-      aria-modal="false"
-      aria-label={`Guided Walkthrough Step ${step} of ${TOTAL_WALKTHROUGH_STEPS}`}
+      aria-modal={isCenteredStep ? "true" : "false"}
+      aria-label={`Guided Tour Step ${tourStep} of ${TOTAL_WALKTHROUGH_STEPS}`}
       className={
-        isCenteredCard
+        isCenteredStep
           ? "absolute inset-0 z-40 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4"
-          : "absolute inset-x-3 bottom-[74px] z-40 pointer-events-auto"
+          : "absolute inset-x-3 bottom-[76px] z-30 pointer-events-auto"
       }
     >
-      <div className="w-full max-h-[82dvh] overflow-y-auto bg-white rounded-3xl border border-purple-200 shadow-2xl p-4 space-y-3">
-        {/* Top Progress & Skip Row */}
+      <div className="w-full max-h-[75dvh] overflow-y-auto bg-white rounded-3xl border border-purple-200 shadow-2xl p-4 space-y-3">
+        {/* Progress & Skip */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
               <Sparkles className="w-3.5 h-3.5" />
             </span>
             <span className="text-[11px] font-bold text-purple-800">
-              Step {step} of {TOTAL_WALKTHROUGH_STEPS}
+              Step {tourStep} of {TOTAL_WALKTHROUGH_STEPS}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={onSkip}
-              className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg"
+              onClick={onSkipTour}
+              className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg"
             >
-              Skip
+              Skip Tour
             </button>
             <button
               type="button"
-              onClick={onSkip}
-              aria-label="Close walkthrough"
+              onClick={onSkipTour}
+              aria-label="Close guided tour"
               className="p-1 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
               <X className="w-4 h-4" />
@@ -86,86 +332,90 @@ export function GuidedWalkthrough({
             <div
               key={idx}
               className={`h-1 rounded-full transition-colors ${
-                idx + 1 <= step ? "bg-purple-600" : "bg-slate-200"
+                idx + 1 <= tourStep ? "bg-purple-600" : "bg-slate-200"
               }`}
             />
           ))}
         </div>
 
         {/* Step Content */}
-        {step === 1 && (
-          <div className="space-y-2.5 text-xs">
-            <h2 className="text-base font-bold text-slate-900">
-              Welcome to Home Care Companion
-            </h2>
-            <p className="text-slate-600 leading-relaxed">
-              Urban Company is proposing this post-service Companion to help customers manage their home after a visit—keeping service history, care reminders, issue tracking, and grounded AI Q&amp;A in one calm place.
-            </p>
-            {isDemoHousehold && (
-              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
-                This prototype uses sample household and service information to demonstrate the proposed experience. Your actual Urban Company account, bookings, and support integrations are not connected.
-              </div>
-            )}
-          </div>
-        )}
-
-        {step === 2 && (
+        {tourStep === 1 && (
           <div className="space-y-1.5 text-xs">
             <h2 className="text-sm font-bold text-slate-900">
-              Home Overview
+              1. Home Overview
             </h2>
             <p className="text-slate-600 leading-relaxed">
-              This is your home overview. It helps you understand what needs attention, what services you have used, and what actions you may want to take next.
+              This is your household overview. See quick actions, upcoming care reminders, recent services, and any open issues that need attention.
             </p>
-            <div className="text-[11px] text-slate-500">
-              Includes quick actions, open issue alerts, upcoming care, and recent services.
-            </div>
+            <p className="text-[11px] font-medium text-purple-800">
+              Try: Swipe the Upcoming Care cards or tap Next to visit My Home.
+            </p>
           </div>
         )}
 
-        {step === 3 && (
+        {tourStep === 2 && (
           <div className="space-y-1.5 text-xs">
             <h2 className="text-sm font-bold text-slate-900">
-              My Home (3 Unified Sections)
+              2. My Home — 3 Unified Sections
             </h2>
             <p className="text-slate-600 leading-relaxed">
-              Your service history, maintenance activities, and service-related issues are organized in one place, so you don&apos;t need to search through old conversations or remember every service detail.
+              My Home organizes everything in one place across three tabs: <strong>My Services</strong>, <strong>Care</strong>, and <strong>Issues</strong>.
             </p>
-            <div className="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-semibold text-purple-800">
-              <span className="px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200">
-                My Services
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200">
-                Care &amp; Maintenance
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200">
-                Issue Resolution
-              </span>
-            </div>
+            <p className="text-[11px] font-medium text-purple-800">
+              Try: Tap between tabs above, or tap Next to inspect My Services.
+            </p>
           </div>
         )}
 
-        {step === 4 && (
+        {tourStep === 3 && (
           <div className="space-y-1.5 text-xs">
             <h2 className="text-sm font-bold text-slate-900">
-              Service Memory
+              3. My Services &amp; Service Memory
             </h2>
             <p className="text-slate-600 leading-relaxed">
-              The Companion can use information saved in your service history to answer relevant questions. It only knows the details that are available in your saved records.
+              Tap any saved service card to open its full-screen details—including service date, category, brand/provider, notes, and warranty info.
             </p>
-            <div className="text-[11px] text-slate-500">
-              Captures service date, category, brand/provider, notes, and warranty details when recorded.
-            </div>
+            <p className="text-[11px] font-medium text-purple-800">
+              Try: Tap the highlighted service card above to view details, then tap Back.
+            </p>
           </div>
         )}
 
-        {step === 5 && (
+        {tourStep === 4 && (
+          <div className="space-y-1.5 text-xs">
+            <h2 className="text-sm font-bold text-slate-900">
+              4. Care &amp; Maintenance
+            </h2>
+            <p className="text-slate-600 leading-relaxed">
+              View post-service care checklists, tap items to mark them complete, and add upcoming maintenance reminders with <strong>+ Add Reminder</strong>.
+            </p>
+            <p className="text-[11px] font-medium text-purple-800">
+              Try: Tap a checklist card above or tap Next to see Issue Resolution.
+            </p>
+          </div>
+        )}
+
+        {tourStep === 5 && (
+          <div className="space-y-1.5 text-xs">
+            <h2 className="text-sm font-bold text-slate-900">
+              5. Issue Resolution
+            </h2>
+            <p className="text-slate-600 leading-relaxed">
+              Report a service-related issue and track it across 5 stages. Note: live Urban Company support and professional dispatch are not connected in this prototype.
+            </p>
+            <p className="text-[11px] font-medium text-purple-800">
+              Try: Tap Report Issue or Add follow-up update, or tap Next for AI Companion.
+            </p>
+          </div>
+        )}
+
+        {tourStep === 6 && (
           <div className="space-y-2 text-xs">
             <h2 className="text-sm font-bold text-slate-900">
-              AI Companion &amp; Grounded Citations
+              6. AI Companion
             </h2>
             <p className="text-slate-600 leading-relaxed">
-              When you ask a question, the assistant interprets it, matches relevant service details, retrieves the saved record, answers, and cites its source—or says when info is unavailable.
+              Ask natural-language questions grounded strictly in your saved service records with source citations. If info isn&apos;t saved, it tells you rather than guessing.
             </p>
             <button
               type="button"
@@ -178,75 +428,39 @@ export function GuidedWalkthrough({
           </div>
         )}
 
-        {step === 6 && (
-          <div className="space-y-1.5 text-xs">
-            <h2 className="text-sm font-bold text-slate-900">
-              Issue Resolution Tracker
-            </h2>
-            <p className="text-slate-600 leading-relaxed">
-              If something goes wrong after a service, you can record the issue and follow its progress here. This prototype demonstrates the tracking experience; it does not connect to Urban Company&apos;s live support or dispatch systems.
-            </p>
-          </div>
-        )}
-
-        {step === 7 && (
-          <div className="space-y-3 text-xs">
+        {tourStep === 7 && (
+          <div className="space-y-2.5 text-xs">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-purple-700 shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
               <h2 className="text-base font-bold text-slate-900">
-                AI Transparency &amp; Guardrails
+                7. You&apos;re all set!
               </h2>
             </div>
-
-            <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
-              <div className="font-bold text-emerald-950 text-[11px]">
-                What AI is used for
-              </div>
-              <ul className="space-y-1 text-[11px] text-emerald-900">
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                  <span>Understanding natural-language questions</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                  <span>Retrieving relevant service memories &amp; summarizing records</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                  <span>Identifying missing information &amp; contextual care guidance</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div className="font-bold text-slate-900 text-[11px]">
-                What AI does not do
-              </div>
-              <ul className="space-y-1 text-[11px] text-slate-700 list-disc pl-4">
-                <li>Invent missing service records or guarantee warranty eligibility</li>
-                <li>Automatically dispatch professionals or make bookings/payments</li>
-                <li>Claim an issue is resolved without an actual recorded update</li>
-              </ul>
+            <p className="text-slate-600 leading-relaxed">
+              You can now manage saved services, track care checklists and reminders, log post-service issues, and ask your AI Companion questions grounded in your household history.
+            </p>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+              Want hands-on practice? Try <strong>Explore with scenarios</strong> on Home or restart this tour anytime from <strong>Profile &amp; Help</strong>.
             </div>
           </div>
         )}
 
-        {/* Navigation Footer */}
-        <div className="flex items-center justify-between gap-2 pt-1">
+        {/* Controls */}
+        <div className="flex items-center justify-between gap-2 pt-0.5">
           <button
             type="button"
-            onClick={onBack}
-            disabled={step === 1}
+            onClick={onBackTour}
+            disabled={tourStep === 1}
             className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 disabled:opacity-40 min-h-[38px]"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             Back
           </button>
 
-          {step < TOTAL_WALKTHROUGH_STEPS ? (
+          {tourStep < TOTAL_WALKTHROUGH_STEPS ? (
             <button
               type="button"
-              onClick={onNext}
+              onClick={onNextTour}
               className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-neutral-950 text-white text-xs font-semibold hover:bg-neutral-800 min-h-[38px]"
             >
               Next
@@ -255,10 +469,10 @@ export function GuidedWalkthrough({
           ) : (
             <button
               type="button"
-              onClick={onFinish}
+              onClick={onFinishTour}
               className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-purple-700 text-white text-xs font-semibold hover:bg-purple-800 min-h-[38px]"
             >
-              Finish Tour
+              Finish
             </button>
           )}
         </div>

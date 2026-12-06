@@ -284,7 +284,7 @@ export function CompanionShell({
                     className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-purple-50 border border-purple-200 hover:bg-purple-100 text-xs font-semibold text-purple-900 min-h-[44px]"
                   >
                     <Compass className="w-4 h-4 text-purple-700" />
-                    Take a guided tour
+                    App Tour / How to use the app
                   </button>
                 )}
                 <button

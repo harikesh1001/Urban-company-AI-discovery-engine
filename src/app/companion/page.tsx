@@ -8,7 +8,9 @@ import { MyHomeView } from "@/components/companion/MyHomeView";
 import { AICompanionView } from "@/components/companion/AICompanionView";
 import {
   GuidedWalkthrough,
+  INTERACTIVE_SCENARIOS,
   TOTAL_WALKTHROUGH_STEPS,
+  type ScenarioId,
 } from "@/components/companion/GuidedWalkthrough";
 import {
   isRecoveryChecklistItem,
@@ -46,9 +48,13 @@ export default function HomeCareCompanionPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Guided walkthrough
-  const [tourOpen, setTourOpen] = useState(false);
+  // Guided onboarding, tour & scenarios (persisted in localStorage)
+  const [onboardingMode, setOnboardingMode] = useState<
+    "none" | "welcome" | "tour" | "scenario"
+  >("none");
   const [tourStep, setTourStep] = useState(1);
+  const [scenarioId, setScenarioId] = useState<ScenarioId | null>(null);
+  const [scenarioStep, setScenarioStep] = useState(1);
   const [demoPromptRequest, setDemoPromptRequest] = useState<{
     text: string;
     seq: number;
@@ -79,6 +85,98 @@ export default function HomeCareCompanionPage() {
     setInteractions(dashboard?.interactions ?? []);
   }, []);
 
+  const ONBOARDING_STORAGE_KEY = "uc_companion_onboarding_v1";
+
+  const persistOnboarding = useCallback(
+    (next: {
+      completed: boolean;
+      activeMode: "none" | "welcome" | "tour" | "scenario";
+      tourStep: number;
+      scenarioId: ScenarioId | null;
+      scenarioStep: number;
+    }) => {
+      try {
+        localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+    },
+    []
+  );
+
+  const syncScreenForTourStep = useCallback((nextStep: number) => {
+    if (nextStep === 1 || nextStep === 7) {
+      setActiveDestination("home");
+    } else if (nextStep === 2) {
+      setActiveDestination("my_home");
+    } else if (nextStep === 3) {
+      setActiveDestination("my_home");
+      setMyHomeSection("services");
+    } else if (nextStep === 4) {
+      setActiveDestination("my_home");
+      setMyHomeSection("care");
+    } else if (nextStep === 5) {
+      setActiveDestination("my_home");
+      setMyHomeSection("issues");
+    } else if (nextStep === 6) {
+      setActiveDestination("ai_companion");
+    }
+  }, []);
+
+  const syncScreenForScenario = useCallback(
+    (id: ScenarioId, step: number) => {
+      if (id === "service_history") {
+        setActiveDestination(step === 1 ? "home" : "my_home");
+        if (step >= 2) setMyHomeSection("services");
+      } else if (id === "next_maintenance") {
+        setActiveDestination("my_home");
+        setMyHomeSection("care");
+      } else if (id === "resolve_issue") {
+        setActiveDestination("my_home");
+        setMyHomeSection("issues");
+      }
+    },
+    []
+  );
+
+  const restoreOrInitOnboarding = useCallback(() => {
+    try {
+      const raw = localStorage.getItem(ONBOARDING_STORAGE_KEY);
+      if (!raw) {
+        setOnboardingMode("welcome");
+        setTourStep(1);
+        persistOnboarding({
+          completed: false,
+          activeMode: "welcome",
+          tourStep: 1,
+          scenarioId: null,
+          scenarioStep: 1,
+        });
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (parsed?.activeMode === "tour") {
+        const s = Math.min(TOTAL_WALKTHROUGH_STEPS, Math.max(1, Number(parsed.tourStep) || 1));
+        setOnboardingMode("tour");
+        setTourStep(s);
+        syncScreenForTourStep(s);
+      } else if (parsed?.activeMode === "scenario" && parsed?.scenarioId) {
+        const sId = parsed.scenarioId as ScenarioId;
+        const sStep = Math.max(1, Number(parsed.scenarioStep) || 1);
+        setOnboardingMode("scenario");
+        setScenarioId(sId);
+        setScenarioStep(sStep);
+        syncScreenForScenario(sId, sStep);
+      } else if (parsed?.activeMode === "welcome" && !parsed?.completed) {
+        setOnboardingMode("welcome");
+      } else {
+        setOnboardingMode("none");
+      }
+    } catch {
+      setOnboardingMode("welcome");
+    }
+  }, [persistOnboarding, syncScreenForScenario, syncScreenForTourStep]);
+
   const loadSession = useCallback(async () => {
     setLoading(true);
     try {
@@ -88,6 +186,7 @@ export default function HomeCareCompanionPage() {
       setAuthenticated(Boolean(data.authenticated));
       if (data.authenticated && data.dashboard) {
         applyDashboard(data.dashboard);
+        restoreOrInitOnboarding();
       } else {
         applyDashboard(null);
       }
@@ -98,7 +197,7 @@ export default function HomeCareCompanionPage() {
     } finally {
       setLoading(false);
     }
-  }, [applyDashboard]);
+  }, [applyDashboard, restoreOrInitOnboarding]);
 
   useEffect(() => {
     void loadSession();
@@ -129,6 +228,7 @@ export default function HomeCareCompanionPage() {
       applyDashboard(data.dashboard);
       setStatusMessage("Household profile created and saved.");
       setActiveDestination("home");
+      restoreOrInitOnboarding();
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Profile creation failed."
@@ -154,17 +254,10 @@ export default function HomeCareCompanionPage() {
       setAuthenticated(true);
       applyDashboard(data.dashboard);
       setStatusMessage(
-        "This prototype uses sample household and service information to demonstrate the proposed experience. Your actual Urban Company account, bookings, and support integrations are not connected."
+        "Sample household loaded. Live Urban Company bookings and support are not connected."
       );
       setActiveDestination("home");
-      try {
-        if (!localStorage.getItem("uc_companion_tour_completed")) {
-          setTourStep(1);
-          setTourOpen(true);
-        }
-      } catch {
-        // Ignore storage errors in restricted environments
-      }
+      restoreOrInitOnboarding();
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Could not load demo household."
@@ -377,50 +470,62 @@ export default function HomeCareCompanionPage() {
     }
   }
 
-  function syncScreenForTourStep(nextStep: number) {
-    if (nextStep === 1 || nextStep === 2) {
-      setActiveDestination("home");
-    } else if (nextStep === 3 || nextStep === 4) {
-      setActiveDestination("my_home");
-      setMyHomeSection("services");
-    } else if (nextStep === 5) {
-      setActiveDestination("ai_companion");
-    } else if (nextStep === 6) {
-      setActiveDestination("my_home");
-      setMyHomeSection("issues");
-    }
-  }
-
   function startTour() {
+    setOnboardingMode("tour");
     setTourStep(1);
-    setTourOpen(true);
+    setScenarioId(null);
     syncScreenForTourStep(1);
+    persistOnboarding({
+      completed: false,
+      activeMode: "tour",
+      tourStep: 1,
+      scenarioId: null,
+      scenarioStep: 1,
+    });
   }
 
-  function closeTour(markCompleted: boolean) {
-    setTourOpen(false);
-    if (markCompleted) {
-      try {
-        localStorage.setItem("uc_companion_tour_completed", "1");
-      } catch {
-        // Ignore storage errors
-      }
-    }
+  function closeOnboarding(markCompleted: boolean) {
+    setOnboardingMode("none");
+    setScenarioId(null);
+    persistOnboarding({
+      completed: markCompleted,
+      activeMode: "none",
+      tourStep: 1,
+      scenarioId: null,
+      scenarioStep: 1,
+    });
   }
 
-  const activeTourTarget = !tourOpen
-    ? null
-    : tourStep === 2
-      ? "home-overview"
-      : tourStep === 3
-        ? "my-home-tabs"
-        : tourStep === 4
-          ? "service-memory-card"
-          : tourStep === 5
-            ? "ai-chat-area"
-            : tourStep === 6
-              ? "issue-tracker"
-              : null;
+  function startScenario(id: ScenarioId) {
+    setOnboardingMode("scenario");
+    setScenarioId(id);
+    setScenarioStep(1);
+    syncScreenForScenario(id, 1);
+    persistOnboarding({
+      completed: true,
+      activeMode: "scenario",
+      tourStep: 1,
+      scenarioId: id,
+      scenarioStep: 1,
+    });
+  }
+
+  const activeTourTarget =
+    onboardingMode !== "tour"
+      ? null
+      : tourStep === 1
+        ? "home-overview"
+        : tourStep === 2
+          ? "my-home-tabs"
+          : tourStep === 3
+            ? "service-memory-card"
+            : tourStep === 4
+              ? "care-checklist-section"
+              : tourStep === 5
+                ? "issue-tracker"
+                : tourStep === 6
+                  ? "ai-chat-area"
+                  : null;
 
   const openIssuesCount = checklistItems
     .filter(isRecoveryChecklistItem)
@@ -598,6 +703,7 @@ export default function HomeCareCompanionPage() {
               }}
               onLoadDemo={handleBootstrapDemo}
               onStartTour={startTour}
+              onStartScenario={startScenario}
               activeTourTarget={activeTourTarget}
             />
           )}
@@ -641,22 +747,39 @@ export default function HomeCareCompanionPage() {
           )}
 
           <GuidedWalkthrough
-            open={tourOpen}
-            step={tourStep}
-            isDemoHousehold={Boolean(profile?.isDemo)}
-            onNext={() => {
+            mode={onboardingMode}
+            tourStep={tourStep}
+            scenarioId={scenarioId}
+            scenarioStep={scenarioStep}
+            onStartTour={startTour}
+            onExploreOnOwn={() => closeOnboarding(true)}
+            onNextTour={() => {
               const next = Math.min(TOTAL_WALKTHROUGH_STEPS, tourStep + 1);
               setTourStep(next);
               syncScreenForTourStep(next);
+              persistOnboarding({
+                completed: false,
+                activeMode: "tour",
+                tourStep: next,
+                scenarioId: null,
+                scenarioStep: 1,
+              });
             }}
-            onBack={() => {
+            onBackTour={() => {
               const prev = Math.max(1, tourStep - 1);
               setTourStep(prev);
               syncScreenForTourStep(prev);
+              persistOnboarding({
+                completed: false,
+                activeMode: "tour",
+                tourStep: prev,
+                scenarioId: null,
+                scenarioStep: 1,
+              });
             }}
-            onSkip={() => closeTour(true)}
-            onFinish={() => {
-              closeTour(true);
+            onSkipTour={() => closeOnboarding(true)}
+            onFinishTour={() => {
+              closeOnboarding(true);
               setActiveDestination("home");
             }}
             onTryExampleQuestion={() => {
@@ -664,6 +787,38 @@ export default function HomeCareCompanionPage() {
                 text: "When was my AC last serviced?",
                 seq: (prev?.seq ?? 0) + 1,
               }));
+            }}
+            onStartScenario={startScenario}
+            onNextScenarioStep={() => {
+              if (!scenarioId) return;
+              const def = INTERACTIVE_SCENARIOS.find((s) => s.id === scenarioId);
+              const maxSteps = def?.steps.length ?? 1;
+              const next = Math.min(maxSteps, scenarioStep + 1);
+              setScenarioStep(next);
+              syncScreenForScenario(scenarioId, next);
+              persistOnboarding({
+                completed: true,
+                activeMode: "scenario",
+                tourStep: 1,
+                scenarioId,
+                scenarioStep: next,
+              });
+            }}
+            onBackScenarioStep={() => {
+              if (!scenarioId) return;
+              const prev = Math.max(1, scenarioStep - 1);
+              setScenarioStep(prev);
+              syncScreenForScenario(scenarioId, prev);
+              persistOnboarding({
+                completed: true,
+                activeMode: "scenario",
+                tourStep: 1,
+                scenarioId,
+                scenarioStep: prev,
+              });
+            }}
+            onExitScenario={() => {
+              closeOnboarding(true);
             }}
           />
         </>
