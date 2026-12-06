@@ -23,6 +23,10 @@ export function ThemesInsightsSection({
   onRefreshThemes,
 }: ThemesInsightsSectionProps) {
   const [candidates, setCandidates] = useState<any[] | null>(null);
+  const [denominatorUsed, setDenominatorUsed] = useState<number>(0);
+  const [opportunityEvals, setOpportunityEvals] = useState<any[]>([]);
+  const [syntheticScenarios, setSyntheticScenarios] = useState<any[]>([]);
+  const [syntheticDisclaimer, setSyntheticDisclaimer] = useState<string>("");
   const [suggestLoading, setSuggestLoading] = useState(false);
 
   async function loadCandidateThemes() {
@@ -31,6 +35,10 @@ export function ThemesInsightsSection({
       const res = await fetch("/api/themes/suggest");
       const data = await res.json();
       setCandidates(data.candidates ?? []);
+      setDenominatorUsed(data.denominatorUsed ?? 0);
+      setOpportunityEvals(data.opportunityEvaluations ?? []);
+      setSyntheticScenarios(data.syntheticScenarios ?? []);
+      setSyntheticDisclaimer(data.syntheticDisclaimer ?? "");
     } finally {
       setSuggestLoading(false);
     }
@@ -102,7 +110,7 @@ export function ThemesInsightsSection({
                 AI/Data-Assisted Candidate Clusters (Not Validated)
               </span>
               <h2 className="text-sm font-bold text-slate-900 mt-0.5">
-                {candidates.length} Candidate Friction Patterns Found in 153 Classified Records
+                {candidates.length} Candidate Friction Patterns Found in {denominatorUsed} Empirical Records
               </h2>
             </div>
           </div>
@@ -122,16 +130,29 @@ export function ThemesInsightsSection({
                   </span>
                 </div>
                 <div className="text-xs text-slate-600">
-                  <strong>{c.uniqueRecordCount}</strong> unique records •{" "}
-                  <span className="text-red-700">{c.negativeCount} negative</span>{" "}
+                  <strong>{c.uniqueRecordCount}</strong> / {c.denominatorUsed ?? denominatorUsed} unique records •{" "}
+                  <span className="text-red-700">{c.negativeCount} negative/mixed</span>{" "}
                   •{" "}
                   <span className="text-emerald-700">
-                    {c.positiveCount} positive
+                    {c.positiveCount} positive/counterevidence
                   </span>
                 </div>
+                {c.observationStatement && (
+                  <p className="text-[11px] text-slate-600">{c.observationStatement}</p>
+                )}
+                {c.hypothesisStatement && (
+                  <p className="text-[11px] text-indigo-800 bg-indigo-50/60 p-2 rounded">
+                    {c.hypothesisStatement}
+                  </p>
+                )}
                 {c.sampleEvidenceLinks?.[0] && (
                   <p className="text-xs text-slate-600 italic bg-slate-50 p-2 rounded">
                     &ldquo;{c.sampleEvidenceLinks[0].exactText}&rdquo;
+                  </p>
+                )}
+                {c.contradictoryOrPositiveQuotes?.[0] && (
+                  <p className="text-[11px] text-emerald-800 italic bg-emerald-50/70 p-2 rounded">
+                    Counterevidence / Praise: &ldquo;{c.contradictoryOrPositiveQuotes[0].exactText}&rdquo;
                   </p>
                 )}
                 {!readOnlyMode && c.sampleEvidenceLinks?.length > 0 && (
@@ -143,6 +164,58 @@ export function ThemesInsightsSection({
                     <Plus className="w-3.5 h-3.5" /> Save as Exploratory Theme
                   </button>
                 )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {opportunityEvals.length > 0 && (
+        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <h2 className="text-sm font-bold text-slate-900">
+            Evidence-Led Opportunity Candidate Evaluation (Empirical Only)
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {opportunityEvals.map((opp) => (
+              <div key={opp.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                <div className="font-semibold text-slate-900">{opp.title}</div>
+                <div className="text-[11px] font-medium text-indigo-700">
+                  {opp.assessmentStatus.replace(/_/g, " ")}
+                </div>
+                <p className="text-slate-700">{opp.observation}</p>
+                <p className="text-amber-800 bg-amber-50 p-2 rounded text-[11px]">
+                  <strong>Challenge:</strong> {opp.challengeOrCounterevidence}
+                </p>
+                <div className="text-[10px] text-slate-500">
+                  {opp.syntheticScenariosLinked} linked synthetic scenario(s) — {opp.validationDisclaimer}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {syntheticScenarios.length > 0 && (
+        <section className="bg-purple-50/50 border border-purple-200 rounded-xl p-5 space-y-3">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-wide text-purple-800">
+              Separate Synthetic Scenario Library ({syntheticScenarios.length} Non-Empirical Probes)
+            </span>
+            <p className="text-xs text-purple-900 mt-0.5">{syntheticDisclaimer}</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {syntheticScenarios.map((s) => (
+              <div key={s.id} className="bg-white p-3 rounded-lg border border-purple-100 text-xs space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">{s.title}</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold shrink-0">
+                    SYNTHETIC
+                  </span>
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  {s.domain.replace(/_/g, " ")} · {s.intendedUse.replace(/_/g, " ")}
+                </div>
+                <p className="text-slate-600 text-[11px]">{s.scenarioText}</p>
               </div>
             ))}
           </div>

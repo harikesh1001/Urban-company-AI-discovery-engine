@@ -265,3 +265,31 @@
 ### 5. Recommended Cost & Safety Controls
 - **Hard Spend Cap:** **\$8.00 USD** (~₹745 INR) project budget alert/limit in Google Cloud Billing + script-level `--max-spend-usd 8.00` cutoff.
 - **No Silent Fallback on Quota:** Add `--fail-on-quota` guard so `429` / `RESOURCE_EXHAUSTED` leaves records unclassified for retry instead of persisting `DETERMINISTIC_FALLBACK`.
+
+---
+
+## Phase 2B — Zero-Cost Corpus Completion & Evidence-Led Discovery (Completed)
+
+### 1. Groww Reference Architecture Adaptations (`groww-sip-discovery-main`)
+- Adapted explicit per-record model/version provenance (`classificationSource`, `modelIdentifier`), resumable idempotency (`classifications: { none: ... }`), abstention (`UNKNOWN` / `INSUFFICIENT_EVIDENCE` when text lacks signals), verbatim quote grounding (`extractValidatedSpans`), and paced execution without adding paid services or Groww-specific taxonomy.
+
+### 2. Zero-Cost Offline Heuristic Classification (`src/services/offlineClassifier.ts`, `scripts/classify_offline.ts`)
+- Frozen Gemini execution at `640` `AI_CANDIDATE` and `89` `DETERMINISTIC_FALLBACK` (`729` total unchanged).
+- Processed all remaining **`3,843`** eligible empirical records in 8 concurrent batches (`879,159 ms` / `14.65 min`, `0` failures, `0` skipped, `6,579` new verbatim `EvidenceSpan`s, **\$0.00 API cost**) under distinct provenance `OFFLINE_HEURISTIC` (`offline-heuristic-v2.0.0`).
+- **Final Corpus Integrity (Verified in Supabase):**
+  - **Total Eligible Empirical Records:** `4,572`
+  - **Gemini AI (`AI_CANDIDATE`):** `640` (**14.00%**)
+  - **Prior Fallback (`DETERMINISTIC_FALLBACK`):** `89` (**1.95%**)
+  - **Offline Heuristic (`OFFLINE_HEURISTIC`):** `3,843` (**84.05%**)
+  - **Remaining Unclassified:** `0` | **Duplicate Classifications:** `0` | **Total Empirical `EvidenceSpan`s:** `8,201`
+  - **Human Ground Truth:** `HumanReview = 0`, `GoldenSetRecord = 0`, `EvaluationRun = 0` (human-reviewed accuracy remains unverified).
+
+### 3. Separate Synthetic Scenario Library & Evidence-Led Discovery (`src/services/syntheticScenarios.ts`, `src/services/discoverySynthesis.ts`, Dashboard UI)
+- Created `SYNTHETIC_SCENARIO_LIBRARY` (`12` scenarios across all 12 Urban Company domains) with `provenance: "SYNTHETIC_SCENARIO"`, `isEmpirical: false`, and `excludedFromEmpiricalDenominator: true`.
+- Updated `/api/analytics`, `/api/themes/suggest`, `OverviewSection.tsx`, `ClassificationReviewSection.tsx`, and `ThemesInsightsSection.tsx` to separate processing modes (`640` Gemini, `89` prior fallback, `3,843` offline heuristic, `12` synthetic scenarios) and evaluate exploratory themes + the 3 opportunity candidates honestly against `1,896` positive counterevidence records (`MIXED_CHALLENGED_BY_POSITIVE_SIGNALS`).
+
+### 4. Verification Gates (`VERIFIED`)
+- `npx tsc --noEmit`: Passed (exit code 0)
+- `npx vitest run`: **110 / 110 tests passed** across **17 test files**
+- `npm run lint`: Passed (`No ESLint warnings or errors`)
+- `npm run build`: Passed (**28 / 28** routes built cleanly)

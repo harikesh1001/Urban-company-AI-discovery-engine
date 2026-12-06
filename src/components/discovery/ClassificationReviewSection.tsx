@@ -119,7 +119,7 @@ export function ClassificationReviewSection({
             Corpus Classification Coverage: {classifiedCount} / {totalEligible} eligible records ({coveragePct}%)
           </span>
           <span className="text-slate-500">
-            {unclassifiedCount} unclassified eligible records remaining
+            Gemini AI: {funnel.aiCandidateCount ?? 0} · Offline Heuristic: {funnel.offlineHeuristicCount ?? 0} · Prior Fallback: {funnel.deterministicFallbackCount ?? 0} · Unclassified: {unclassifiedCount}
           </span>
         </div>
         <div className="h-2 bg-slate-100 rounded-full overflow-hidden">

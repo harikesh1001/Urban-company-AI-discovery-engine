@@ -56,7 +56,7 @@ export function OverviewSection({
     { label: "Occurrences", value: funnel.totalOccurrences ?? 0, target: "coverage" as WorkspaceSection },
     { label: "Unique Records", value: funnel.uniqueSourceRecords ?? 0, target: "library" as WorkspaceSection },
     { label: "Eligible Active", value: funnel.eligibleActiveRecords ?? 0, target: "library" as WorkspaceSection },
-    { label: "AI Classified", value: funnel.classifiedCount ?? 0, target: "ai_classification" as WorkspaceSection },
+    { label: "Total Classified", value: funnel.classifiedCount ?? 0, target: "ai_classification" as WorkspaceSection },
     { label: "Human Reviewed", value: funnel.humanReviewedCount ?? 0, target: "review" as WorkspaceSection },
     { label: "Themes", value: funnel.themesCount ?? 0, target: "themes" as WorkspaceSection },
     { label: "Opportunities", value: funnel.opportunitiesCount ?? 0, target: "opportunities" as WorkspaceSection },
@@ -135,7 +135,7 @@ export function OverviewSection({
           ["Unique SourceRecords", funnel.uniqueSourceRecords ?? qc?.totalRecords ?? 0, `${funnel.totalOccurrences ?? 0} total occurrences`],
           ["Duplicate Links", funnel.persistedDuplicateLinks ?? 0, `${funnel.duplicatesRemoved ?? 0} run-logged duplicates`],
           ["Eligible Active", funnel.eligibleActiveRecords ?? 0, `${funnel.shortOrExcludedTotal ?? 0} excluded`],
-          ["AI Classified", funnel.classifiedCount ?? 0, `${funnel.humanReviewedCount ?? 0} human reviewed`],
+          ["Total Classified", funnel.classifiedCount ?? 0, `${funnel.aiCandidateCount ?? 0} Gemini · ${funnel.offlineHeuristicCount ?? 0} Offline · ${funnel.deterministicFallbackCount ?? 0} Fallback`],
         ].map(([title, value, sub]) => (
           <div
             key={String(title)}
@@ -146,6 +146,39 @@ export function OverviewSection({
             <div className="text-[11px] text-slate-500 mt-1">{sub}</div>
           </div>
         ))}
+      </section>
+
+      {/* Processing Provenance & Synthetic Separation */}
+      <section className="bg-white p-4 rounded-xl border border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              Classification Provenance &amp; Synthetic Scenario Separation
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Processing modes are tracked separately; synthetic scenarios are never mixed into the empirical {funnel.eligibleActiveRecords ?? 0}-record denominator.
+            </p>
+          </div>
+          <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+            {funnel.evidenceSpanCount ?? 0} verified EvidenceSpans
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+          {[
+            ["Eligible Empirical", funnel.eligibleActiveRecords ?? 0, "Empirical denominator", "text-slate-900"],
+            ["Gemini AI", funnel.aiCandidateCount ?? 0, "AI_CANDIDATE (frozen)", "text-indigo-700"],
+            ["Prior Fallback", funnel.deterministicFallbackCount ?? 0, "DETERMINISTIC_FALLBACK", "text-amber-700"],
+            ["Offline Heuristic", funnel.offlineHeuristicCount ?? 0, "OFFLINE_HEURISTIC", "text-emerald-700"],
+            ["Unclassified", funnel.unclassifiedEligibleRecords ?? 0, "Remaining empirical", "text-slate-700"],
+            ["Synthetic Scenarios", funnel.syntheticScenarioCount ?? 0, "Separate design library", "text-purple-700"],
+          ].map(([label, val, note, cls]) => (
+            <div key={String(label)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="text-[11px] text-slate-500">{label}</div>
+              <div className={`text-lg font-bold mt-0.5 ${cls}`}>{val}</div>
+              <div className="text-[10px] text-slate-500 truncate">{note}</div>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* C. 8-Stage Pipeline Visualization */}
@@ -274,7 +307,7 @@ export function OverviewSection({
             Service Coverage (Classified Subset)
           </h2>
           <p className="text-[11px] text-slate-500">
-            Aspect tags across {funnel.classifiedCount ?? 0} AI-classified records ({(funnel.eligibleActiveRecords ?? 0) - (funnel.classifiedCount ?? 0)} eligible records remain unclassified).
+            Aspect tags across {funnel.classifiedCount ?? 0} classified records ({funnel.aiCandidateCount ?? 0} Gemini AI, {funnel.offlineHeuristicCount ?? 0} Offline Heuristic, {funnel.deterministicFallbackCount ?? 0} Fallback; {funnel.unclassifiedEligibleRecords ?? 0} unclassified).
           </p>
           <div className="space-y-2 text-xs">
             {serviceCats.length === 0 ? (
@@ -327,7 +360,7 @@ export function OverviewSection({
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                <strong>{funnel.classifiedCount ?? 0}</strong> records deeply classified with <strong>383</strong> exact EvidenceSpans; top friction signals include service quality, support, and pricing.
+                <strong>{funnel.classifiedCount ?? 0}</strong> empirical records classified ({funnel.aiCandidateCount ?? 0} Gemini AI, {funnel.offlineHeuristicCount ?? 0} Offline Heuristic, {funnel.deterministicFallbackCount ?? 0} Fallback) with <strong>{funnel.evidenceSpanCount ?? 0}</strong> exact EvidenceSpans.
               </span>
             </li>
             <li className="flex items-start gap-2">

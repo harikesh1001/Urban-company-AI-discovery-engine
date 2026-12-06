@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { SYNTHETIC_SCENARIO_LIBRARY } from "@/services/syntheticScenarios";
 
 export async function getEvidenceFunnelAnalytics() {
   const [
@@ -21,6 +22,7 @@ export async function getEvidenceFunnelAnalytics() {
     goldenCount,
     evalRuns,
     occurrenceTimestamps,
+    evidenceSpanCount,
   ] = await Promise.all([
     prisma.sourceCollectionRun.findMany({
       include: { source: true },
@@ -98,6 +100,11 @@ export async function getEvidenceFunnelAnalytics() {
         publishedAt: true,
         collectedAt: true,
         platformMetadataJson: true,
+      },
+    }),
+    prisma.evidenceSpan.count({
+      where: {
+        sourceRecord: { provenanceTier: { not: "SYNTHETIC_TEST_FIXTURE" } },
       },
     }),
   ]);
@@ -227,6 +234,15 @@ export async function getEvidenceFunnelAnalytics() {
     (reviewStatusCounts["PENDING_REVIEW"] ?? 0) +
     (reviewStatusCounts["REQUIRES_HUMAN_REVIEW"] ?? 0);
 
+  let aiCandidateCount = 0;
+  let deterministicFallbackCount = 0;
+  let offlineHeuristicCount = 0;
+  for (const c of classifications) {
+    if (c.classificationSource === "AI_CANDIDATE") aiCandidateCount += 1;
+    else if (c.classificationSource === "OFFLINE_HEURISTIC") offlineHeuristicCount += 1;
+    else deterministicFallbackCount += 1;
+  }
+
   return {
     funnel: {
       rawAttempted,
@@ -245,6 +261,11 @@ export async function getEvidenceFunnelAnalytics() {
       ucSpecificCount,
       contextualCount,
       classifiedCount: classifications.length,
+      aiCandidateCount,
+      deterministicFallbackCount,
+      offlineHeuristicCount,
+      syntheticScenarioCount: SYNTHETIC_SCENARIO_LIBRARY.length,
+      evidenceSpanCount,
       unclassifiedEligibleRecords: Math.max(
         0,
         eligibleActiveRecords - classifications.length
