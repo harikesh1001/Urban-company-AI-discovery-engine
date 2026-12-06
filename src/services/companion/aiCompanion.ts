@@ -12,7 +12,7 @@ export interface SavedFactCitation {
   category: string;
   serviceDate: string;
   excerpt: string;
-  contentOrigin: "CUSTOMER_ENTERED";
+  contentOrigin: "CUSTOMER_ENTERED" | "DEMO_DATA";
 }
 
 export interface SourcedGuidanceItem {
@@ -170,7 +170,10 @@ export async function askHomeCareCompanion(params: {
     ]
       .filter(Boolean)
       .join(" | "),
-    contentOrigin: "CUSTOMER_ENTERED",
+    contentOrigin:
+      record.isDemo || record.contentOrigin === "DEMO_DATA"
+        ? "DEMO_DATA"
+        : "CUSTOMER_ENTERED",
   }));
 
   // 1. Safety-critical non-diagnosis escalation takes highest priority

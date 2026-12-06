@@ -15,6 +15,7 @@ import {
   formatCategoryLabel,
   isRecoveryChecklistItem,
   parseRecoveryChecklistItem,
+  resolveRecordProvenance,
   type CompanionDestination,
 } from "./types";
 
@@ -316,8 +317,14 @@ export function HomeDashboard({
                     <span className="text-xs font-semibold text-slate-900 truncate">
                       {rec.title}
                     </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">
-                      {rec.contentOrigin || "CUSTOMER_ENTERED"}
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded shrink-0 ${
+                        resolveRecordProvenance(rec) === "DEMO_DATA"
+                          ? "bg-amber-100 text-amber-900"
+                          : "bg-emerald-100 text-emerald-800"
+                      }`}
+                    >
+                      {resolveRecordProvenance(rec)}
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-600">

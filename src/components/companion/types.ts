@@ -101,6 +101,16 @@ export function formatRecoveryTitle(
   return `[RECOVERY | ${stage} | ${issueType}] ${summary}`.slice(0, 155);
 }
 
+export function resolveRecordProvenance(record: {
+  isDemo?: boolean;
+  contentOrigin?: string | null;
+}): string {
+  if (record?.contentOrigin === "DEMO_DATA" || record?.isDemo) {
+    return "DEMO_DATA";
+  }
+  return record?.contentOrigin || "CUSTOMER_ENTERED";
+}
+
 export function formatCategoryLabel(category: string): string {
   const found = SERVICE_CATEGORIES.find((c) => c.value === category);
   return found ? found.label : category.replace(/_/g, " ");

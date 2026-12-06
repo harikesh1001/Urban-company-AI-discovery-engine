@@ -4,6 +4,7 @@ import {
   formatRecoveryTitle,
   parseRecoveryChecklistItem,
   RECOVERY_STAGES,
+  resolveRecordProvenance,
 } from "@/components/companion/types";
 
 describe("Home Care Companion Upgrade — Recovery Lifecycle & Category Helpers", () => {
@@ -45,5 +46,23 @@ describe("Home Care Companion Upgrade — Recovery Lifecycle & Category Helpers"
     expect(formatCategoryLabel("HOME_CLEANING")).toBe("Cleaning");
     expect(formatCategoryLabel("REPAIR_MAINTENANCE")).toBe("Repairs");
     expect(formatCategoryLabel("SALON_SPA")).toBe("Salon & Spa");
+  });
+
+  it("resolves DEMO_DATA, CUSTOMER_ENTERED, and AI_SUGGESTED provenance consistently without inferring from household names", () => {
+    expect(
+      resolveRecordProvenance({ isDemo: true, contentOrigin: "CUSTOMER_ENTERED" })
+    ).toBe("DEMO_DATA");
+    expect(
+      resolveRecordProvenance({ isDemo: true, contentOrigin: "DEMO_DATA" })
+    ).toBe("DEMO_DATA");
+    expect(
+      resolveRecordProvenance({ isDemo: false, contentOrigin: "CUSTOMER_ENTERED" })
+    ).toBe("CUSTOMER_ENTERED");
+    expect(
+      resolveRecordProvenance({ isDemo: false, contentOrigin: "AI_SUGGESTED" })
+    ).toBe("AI_SUGGESTED");
+    expect(resolveRecordProvenance({ isDemo: false, contentOrigin: null })).toBe(
+      "CUSTOMER_ENTERED"
+    );
   });
 });

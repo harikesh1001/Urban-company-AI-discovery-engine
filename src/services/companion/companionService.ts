@@ -165,7 +165,7 @@ export async function createServiceMemoryRecord(input: {
         parsedWarrantyDate && !Number.isNaN(parsedWarrantyDate.getTime())
           ? parsedWarrantyDate
           : null,
-      contentOrigin: "CUSTOMER_ENTERED",
+      contentOrigin: input.isDemo ? "DEMO_DATA" : "CUSTOMER_ENTERED",
       isDemo: Boolean(input.isDemo),
     },
   });
@@ -182,7 +182,7 @@ export async function createServiceMemoryRecord(input: {
           guidanceText: tpl.guidanceText,
           sourceCitation: tpl.sourceCitation,
           warrantyDisclaimer: tpl.warrantyDisclaimer,
-          contentOrigin: tpl.contentOrigin,
+          contentOrigin: input.isDemo ? "DEMO_DATA" : tpl.contentOrigin,
           isDemo: Boolean(input.isDemo),
         },
       })

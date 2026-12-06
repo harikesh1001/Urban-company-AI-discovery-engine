@@ -270,9 +270,9 @@ describe("Phase 9 Home Care Companion MVP — Synthetic Scenarios", () => {
       isDemo: true,
     });
 
-    expect(record.contentOrigin).toBe("CUSTOMER_ENTERED");
+    expect(record.contentOrigin).toBe("DEMO_DATA");
     expect(createdChecklists.length).toBeGreaterThanOrEqual(2);
-    expect(createdChecklists[0].contentOrigin).toBe("SOURCED_GUIDANCE");
+    expect(createdChecklists[0].contentOrigin).toBe("DEMO_DATA");
     expect(createdChecklists[0].warrantyDisclaimer).toContain(
       "actual service provider"
     );

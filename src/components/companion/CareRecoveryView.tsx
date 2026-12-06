@@ -16,6 +16,7 @@ import {
   isRecoveryChecklistItem,
   parseRecoveryChecklistItem,
   RECOVERY_STAGES,
+  resolveRecordProvenance,
   SERVICE_CATEGORIES,
   type RecoveryStageKey,
 } from "./types";
@@ -470,7 +471,7 @@ export function CareRecoveryView({
                         {linkedService
                           ? `${linkedService.title} • `
                           : ""}
-                        {task.contentOrigin || "GENERATED_FROM_SERVICE"}
+                        {resolveRecordProvenance(task)}
                       </div>
                     </div>
                   </button>

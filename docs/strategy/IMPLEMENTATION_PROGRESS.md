@@ -327,4 +327,6 @@
 2. **Demo Household & Data Hygiene (`src/services/companion/companionService.ts`, `src/app/api/companion/checklists/route.ts`):**
    - Removed 6 empty malformed test profiles (`dg/vcv/ffgh`, `est/test`) from Supabase and seeded `1` open (`AWAITING_ACTION`) + `1` resolved (`RESOLVED`) `DEMO_DATA` recovery issues.
 3. **Browser & Engineering QA (`VERIFIED`):**
-   - `npx tsc --noEmit`, `npx vitest run` (**119 / 119** across **20 files**), `npm run lint`, and `npm run build` (**29 / 29** routes) all passed; browser verified at `1440px`, `768px`, `390px`, and `375px` with zero console/HTTP errors and zero horizontal overflow.
+   - `npx tsc --noEmit`, `npx vitest run` (**120 / 120** across **20 files**), `npm run lint`, and `npm run build` (**29 / 29** routes) all passed; browser verified at `1440px`, `768px`, `390px`, and `375px` with zero console/HTTP errors and zero horizontal overflow.
+4. **Provenance Consistency Fix (`companionService.ts`, `aiCompanion.ts`, `src/components/companion/*`):**
+   - Fixed `createServiceMemoryRecord` and `SavedFactCitation` so `isDemo: true` records persist and render `DEMO_DATA` consistently across Recent Service Activity, My Services cards, Service Details, Care & Recovery, and AI Companion citations, while preserving `CUSTOMER_ENTERED` and `AI_SUGGESTED` separately.

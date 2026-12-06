@@ -57,6 +57,9 @@ export function AICompanionView({
               : {
                   title: c.title ?? c.label ?? String(c),
                   serviceDate: c.serviceDate,
+                  contentOrigin: c.isDemo
+                    ? "DEMO_DATA"
+                    : c.contentOrigin ?? undefined,
                 }
           )
         : [];
@@ -157,7 +160,7 @@ export function AICompanionView({
                   <p className="leading-relaxed whitespace-pre-wrap">{item.answer}</p>
                   {item.citations && item.citations.length > 0 && (
                     <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
-                      {item.citations.map((c: { title: string; serviceDate?: string }, idx: number) => (
+                      {item.citations.map((c: { title: string; serviceDate?: string; contentOrigin?: string }, idx: number) => (
                         <span
                           key={idx}
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium"
@@ -165,6 +168,7 @@ export function AICompanionView({
                           <BookOpen className="w-3 h-3" />
                           {c.title}
                           {c.serviceDate ? ` (${String(c.serviceDate).slice(0, 10)})` : ""}
+                          {c.contentOrigin ? ` • ${c.contentOrigin}` : ""}
                         </span>
                       ))}
                     </div>
