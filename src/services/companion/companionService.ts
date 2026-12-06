@@ -632,5 +632,40 @@ export async function seedSyntheticDemoHousehold(
     isDemo: true,
   });
 
+  // Seed 1 open recovery issue and 1 resolved recovery issue (DEMO_DATA)
+  await db.careChecklistItem.createMany({
+    data: [
+      {
+        householdId: profile.id,
+        serviceRecordId: ac.record.id,
+        title:
+          "[RECOVERY | AWAITING_ACTION | Recurring Fault / Leak] Split AC Foam-Jet Service: Mild water drip near drain bend",
+        guidanceText:
+          "Observed 48h after visit. Prototype household tracker only — not connected to live Urban Company support.",
+        sourceCitation: "DEMO_DATA: Sample Post-Service Recovery Scenario",
+        warrantyDisclaimer: STANDARD_WARRANTY_DISCLAIMER,
+        category: "AC_APPLIANCE",
+        isCompleted: false,
+        contentOrigin: "DEMO_DATA",
+        isDemo: true,
+      },
+      {
+        householdId: profile.id,
+        serviceRecordId: ac.record.id,
+        title:
+          "[RECOVERY | RESOLVED | Conduct / Cleanup] Bathroom & Kitchen Grout Deep Clean: Exhaust fan cover re-aligned",
+        guidanceText:
+          "Follow-up completed and verified by household. Prototype demonstration record.",
+        sourceCitation: "DEMO_DATA: Sample Resolved Recovery Scenario",
+        warrantyDisclaimer: STANDARD_WARRANTY_DISCLAIMER,
+        category: "HOME_CLEANING",
+        isCompleted: true,
+        completedAt: new Date("2026-11-07T10:00:00Z"),
+        contentOrigin: "DEMO_DATA",
+        isDemo: true,
+      },
+    ],
+  });
+
   return { profile, rawToken };
 }

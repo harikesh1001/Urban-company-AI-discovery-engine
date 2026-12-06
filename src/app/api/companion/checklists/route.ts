@@ -14,7 +14,9 @@ import {
 
 const ToggleSchema = z.object({
   id: z.string().min(1).max(80),
-  isCompleted: z.boolean(),
+  isCompleted: z.boolean().optional(),
+  title: z.string().min(2).max(160).optional(),
+  guidanceText: z.string().min(3).max(1000).optional(),
 });
 
 const CreateChecklistSchema = z.object({
@@ -88,10 +90,38 @@ export async function PATCH(req: NextRequest) {
       { status: 400 }
     );
   }
+  if (parsed.data.title !== undefined || parsed.data.guidanceText !== undefined) {
+    const existing = await db.careChecklistItem.findFirst({
+      where: { id: parsed.data.id, householdId: household.id },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Checklist item not found for this household" },
+        { status: 404 }
+      );
+    }
+    const updated = await db.careChecklistItem.update({
+      where: { id: existing.id },
+      data: {
+        ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
+        ...(parsed.data.guidanceText !== undefined
+          ? { guidanceText: parsed.data.guidanceText }
+          : {}),
+        ...(parsed.data.isCompleted !== undefined
+          ? {
+              isCompleted: parsed.data.isCompleted,
+              completedAt: parsed.data.isCompleted ? new Date() : null,
+            }
+          : {}),
+      },
+    });
+    return NextResponse.json({ item: updated });
+  }
+
   const updated = await toggleCareChecklistItem({
     householdId: household.id,
     checklistId: parsed.data.id,
-    isCompleted: parsed.data.isCompleted,
+    isCompleted: Boolean(parsed.data.isCompleted),
   });
   if (!updated) {
     return NextResponse.json(

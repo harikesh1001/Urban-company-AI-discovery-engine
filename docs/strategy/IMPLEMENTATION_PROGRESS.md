@@ -317,3 +317,14 @@
    - Selected **Home Care & Recovery Companion** (`52/55` rubric score; #1 across all 4 sensitivity views).
 4. **Consumer MVP Enhancement (`src/app/companion/page.tsx`, `docs/product/MVP_IMPLEMENTATION_REPORT.md`, `docs/research/phase-2b/FINAL_QA_REPORT.md`):**
    - Added interactive **Post-Service Issue & Warranty Recovery Tracker** (demo workflow) to `/companion`.
+
+---
+
+## Consumer Product Experience Upgrade (`/companion` Redesign) (Completed)
+
+1. **4-Destination Consumer Architecture (`src/components/companion/{CompanionShell,HomeDashboard,MyServicesView,CareRecoveryView,AICompanionView,types}.tsx`, `src/app/companion/page.tsx`):**
+   - Replaced cramped 430px mockup with a responsive consumer web & mobile layout (`Home`, `My Services`, `Care & Recovery`, `AI Companion`), modal Add/Edit Service flow, 5-stage Recovery Tracker, and conversational AI Companion.
+2. **Demo Household & Data Hygiene (`src/services/companion/companionService.ts`, `src/app/api/companion/checklists/route.ts`):**
+   - Removed 6 empty malformed test profiles (`dg/vcv/ffgh`, `est/test`) from Supabase and seeded `1` open (`AWAITING_ACTION`) + `1` resolved (`RESOLVED`) `DEMO_DATA` recovery issues.
+3. **Browser & Engineering QA (`VERIFIED`):**
+   - `npx tsc --noEmit`, `npx vitest run` (**119 / 119** across **20 files**), `npm run lint`, and `npm run build` (**29 / 29** routes) all passed; browser verified at `1440px`, `768px`, `390px`, and `375px` with zero console/HTTP errors and zero horizontal overflow.
