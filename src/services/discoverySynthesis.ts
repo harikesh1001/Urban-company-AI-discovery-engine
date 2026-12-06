@@ -12,6 +12,7 @@ export interface ExploratoryTheme {
     deterministicFallback: number;
     offlineHeuristic: number;
   };
+  drivenByOfflineHeuristic: boolean;
   topServices: Array<{ serviceCategory: string; count: number }>;
   observationStatement: string;
   hypothesisStatement: string;
@@ -91,9 +92,14 @@ const THEME_LABELS: Record<string, { title: string; hypothesis: string }> = {
   },
 };
 
-export async function getEvidenceLedDiscoverySynthesis() {
+export async function getEvidenceLedDiscoverySynthesis(options?: {
+  excludeOfflineHeuristic?: boolean;
+}) {
   const classifications = await prisma.aIClassification.findMany({
     where: {
+      ...(options?.excludeOfflineHeuristic
+        ? { classificationSource: { not: "OFFLINE_HEURISTIC" } }
+        : {}),
       sourceRecord: {
         provenanceTier: { not: "SYNTHETIC_TEST_FIXTURE" },
         isExcludedFromAnalysis: false,
@@ -226,6 +232,8 @@ export async function getEvidenceLedDiscoverySynthesis() {
           deterministicFallback: b.fbIds.size,
           offlineHeuristic: b.offlineIds.size,
         },
+        drivenByOfflineHeuristic:
+          b.recordIds.size > 0 && b.offlineIds.size / b.recordIds.size > 0.75,
         topServices,
         observationStatement: `Observed in ${b.recordIds.size} of ${denominatorUsed} processed empirical records (AI: ${b.aiIds.size}, Offline Heuristic: ${b.offlineIds.size}, Prior Fallback: ${b.fbIds.size}). Not a population-level prevalence estimate.`,
         hypothesisStatement: meta.hypothesis,

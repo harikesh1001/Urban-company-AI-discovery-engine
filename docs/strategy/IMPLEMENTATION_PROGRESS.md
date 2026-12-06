@@ -293,3 +293,13 @@
 - `npx vitest run`: **110 / 110 tests passed** across **17 test files**
 - `npm run lint`: Passed (`No ESLint warnings or errors`)
 - `npm run build`: Passed (**28 / 28** routes built cleanly)
+
+---
+
+## Phase 2B — Final Corpus Quality Validation & Discovery Audit (Completed)
+
+### 1. Audit Artifacts Created (`docs/research/phase-2b/`)
+- `FINAL_CORPUS_QUALITY_AUDIT.md`: Provenance-split integrity (`8,201 / 8,201` = `100.00%` exact `EvidenceSpan` offset grounding), abstention rates (`24.12%` offline vs `0.47%` Gemini), `OTHER_UNCATEGORIZED` (`24.82%` offline), and `NONE_OR_PRAISE` negation false-positive risk (`43.56%` offline vs `30.31%` Gemini).
+- `HUMAN_VALIDATION_PROTOCOL.md`: Reproducible `150`-record stratified sample (`50` Gemini / `25` Fallback / `75` Offline) via `GET /api/evaluation/sample` and `ClassificationReviewSection.tsx`, with `computeProvenanceSplitEvaluation()` suppressing accuracy when `humanLabeledCount === 0`.
+- `DISCOVERY_SYNTHESIS_AUDIT.md`: Six largest themes, source-linked `EvidenceSpan` traceability, and sensitivity comparison (`4,572` full corpus vs `729` excluding `OFFLINE_HEURISTIC` — opportunity ordering unchanged, `TIMING_DELAYS` #1 negative friction in Gemini-only).
+- `PHASE_2B_EXIT_CRITERIA.md`: Complete `EvidenceSpan` (`8,201`) & `SourceOccurrence` (`6,662 -> 4,572` unique) reconciliation and Phase 2B exit checklist.

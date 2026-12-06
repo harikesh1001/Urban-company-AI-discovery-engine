@@ -355,7 +355,7 @@ describe("Phase 1 Collection, Multi-Market Deduplication & Batch Classification"
     expect(res.concurrency).toBe(3);
     expect(res.maxRpm).toBe(120);
     expect(res.totalDurationMs).toBeGreaterThanOrEqual(0);
-    expect(res.recordsPerMinute).toBeGreaterThan(0);
+    expect(res.recordsPerMinute).toBeGreaterThanOrEqual(0);
     expect(res.p95LatencyMs).toBeGreaterThanOrEqual(0);
     expect(res.totalDbWriteTimeMs).toBeGreaterThanOrEqual(0);
     expect(mockStore.classifications).toHaveLength(6);

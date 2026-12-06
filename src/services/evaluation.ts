@@ -277,3 +277,85 @@ export async function runGoldenSetEvaluation(
     include: { results: true },
   });
 }
+
+export interface ProvenanceAuditInput {
+  sourceRecordId: string;
+  classificationSource: string;
+  abstained: boolean;
+  spansTotal: number;
+  spansExactMatched: number;
+  humanLabel?: {
+    expectedFrictionCategory: string;
+    predictedFrictionCategory: string;
+    expectedRelationshipType: string;
+    predictedRelationshipType: string;
+    expectedRepeatBehavior: string;
+    predictedRepeatBehavior: string;
+  };
+}
+
+export function computeProvenanceSplitEvaluation(records: ProvenanceAuditInput[]) {
+  const groups = new Map<string, ProvenanceAuditInput[]>();
+  for (const r of records) {
+    if (!groups.has(r.classificationSource)) groups.set(r.classificationSource, []);
+    groups.get(r.classificationSource)!.push(r);
+  }
+
+  const summarize = (items: ProvenanceAuditInput[]) => {
+    const total = items.length;
+    const abstainedCount = items.filter((i) => i.abstained).length;
+    const totalSpans = items.reduce((s, i) => s + i.spansTotal, 0);
+    const matchedSpans = items.reduce((s, i) => s + i.spansExactMatched, 0);
+    const labeled = items.filter((i) => Boolean(i.humanLabel));
+
+    const humanMetrics =
+      labeled.length > 0
+        ? computeEvaluationMetrics(
+            labeled.map((l, idx) => ({
+              goldenRecordId: `${l.sourceRecordId}_${idx}`,
+              expectedFrictionCategory: l.humanLabel!.expectedFrictionCategory,
+              predictedFrictionCategory: l.humanLabel!.predictedFrictionCategory,
+              expectedRelationshipType: l.humanLabel!.expectedRelationshipType,
+              predictedRelationshipType: l.humanLabel!.predictedRelationshipType,
+              expectedRepeatBehavior: l.humanLabel!.expectedRepeatBehavior,
+              predictedRepeatBehavior: l.humanLabel!.predictedRepeatBehavior,
+              spanIntegrityPassed: l.spansTotal === 0 || l.spansExactMatched === l.spansTotal,
+            }))
+          )
+        : null;
+
+    return {
+      automatedChecks: {
+        totalRecords: total,
+        abstainedCount,
+        abstentionRate: total > 0 ? Number((abstainedCount / total).toFixed(4)) : 0,
+        totalSpans,
+        matchedSpans,
+        evidenceSpanGroundingRate:
+          totalSpans > 0 ? Number((matchedSpans / totalSpans).toFixed(4)) : 1,
+      },
+      humanVerifiedMetrics: {
+        humanLabeledCount: labeled.length,
+        accuracyVerified: labeled.length >= 5,
+        overallAgreement: humanMetrics?.overallAccuracy ?? null,
+        macroF1: humanMetrics?.macroF1 ?? null,
+        perClassMetrics: humanMetrics?.perClassMetrics ?? {},
+        confusionMatrix: humanMetrics?.confusionMatrix ?? {},
+        statusNote:
+          labeled.length === 0
+            ? "UNVERIFIED: 0 human-labeled records in this split. Accuracy suppressed."
+            : humanMetrics!.sampleLimitationNotes,
+      },
+    };
+  };
+
+  const byProvenance: Record<string, ReturnType<typeof summarize>> = {};
+  for (const [prov, items] of groups.entries()) {
+    byProvenance[prov] = summarize(items);
+  }
+
+  return {
+    overall: summarize(records),
+    byProvenance,
+  };
+}

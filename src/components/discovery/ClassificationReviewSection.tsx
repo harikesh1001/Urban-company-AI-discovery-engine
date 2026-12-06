@@ -28,6 +28,39 @@ export function ClassificationReviewSection({
   const [reviewNotes, setReviewNotes] = useState("");
   const [skippedIds, setSkippedIds] = useState<Set<string>>(new Set());
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [stratifiedMode, setStratifiedMode] = useState(false);
+  const [stratifiedRecords, setStratifiedRecords] = useState<any[]>([]);
+  const [provenanceFilter, setProvenanceFilter] = useState<string>("ALL");
+
+  async function loadStratifiedSample() {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/evaluation/sample");
+      const data = await res.json();
+      const mapped = (data.sample ?? []).map((s: any) => ({
+        id: s.sourceRecordId,
+        sanitizedContent: s.sanitizedContent,
+        evidenceSpans: s.evidenceSpans ?? [],
+        occurrences: [],
+        stratumKey: s.stratumKey,
+        classifications: [
+          {
+            id: s.classificationId,
+            classificationSource: s.classificationSource,
+            modelIdentifier: s.modelIdentifier,
+            reviewStatus: s.reviewStatus,
+            aspectTagsJson: s.aspectTags ?? [],
+            reportedRepeatBehavior: s.reportedRepeatBehavior,
+            uncertaintyFlag: s.uncertaintyFlag,
+          },
+        ],
+      }));
+      setStratifiedRecords(mapped);
+      setStratifiedMode(true);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const fetchQueue = useCallback(
     async (targetPage: number) => {
@@ -95,7 +128,14 @@ export function ClassificationReviewSection({
     },
   ];
 
-  const visibleRecords = records.filter((r) => !skippedIds.has(r.id));
+  const activeList = stratifiedMode
+    ? stratifiedRecords.filter(
+        (r) =>
+          provenanceFilter === "ALL" ||
+          r.classifications?.[0]?.classificationSource === provenanceFilter
+      )
+    : records;
+  const visibleRecords = activeList.filter((r) => !skippedIds.has(r.id));
 
   return (
     <div className="space-y-5">
@@ -127,6 +167,45 @@ export function ClassificationReviewSection({
             className="h-full bg-indigo-600 rounded-full"
             style={{ width: `${Math.min(100, Math.max(1, coveragePct))}%` }}
           />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                stratifiedMode ? setStratifiedMode(false) : void loadStratifiedSample()
+              }
+              className={`px-3 py-1.5 rounded-lg font-semibold border ${
+                stratifiedMode
+                  ? "bg-indigo-600 text-white border-indigo-600"
+                  : "bg-slate-50 text-slate-800 border-slate-300 hover:bg-slate-100"
+              }`}
+            >
+              {stratifiedMode
+                ? "Exit Stratified Sample (Back to Full Queue)"
+                : "Load 150-Record Stratified Validation Sample (50 Gemini / 25 Fallback / 75 Offline)"}
+            </button>
+          </div>
+          {stratifiedMode && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {["ALL", "AI_CANDIDATE", "DETERMINISTIC_FALLBACK", "OFFLINE_HEURISTIC"].map(
+                (prov) => (
+                  <button
+                    key={prov}
+                    type="button"
+                    onClick={() => setProvenanceFilter(prov)}
+                    className={`px-2.5 py-1 rounded text-[11px] font-semibold border ${
+                      provenanceFilter === prov
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    {prov}
+                  </button>
+                )
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -304,7 +383,7 @@ export function ClassificationReviewSection({
                         key={idx}
                         className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-medium"
                       >
-                        {t.serviceCategory} • {t.frictionCategory} •{" "}
+                        {t.serviceCategory} • {t.journeyStage} • {t.frictionCategory} •{" "}
                         {t.aspectSentiment}
                       </span>
                     ))}
@@ -319,7 +398,10 @@ export function ClassificationReviewSection({
                         key={sp.id}
                         className="px-2 py-1 rounded bg-indigo-50 text-indigo-900 text-xs border border-indigo-100"
                       >
-                        &ldquo;{sp.exactText}&rdquo;
+                        &ldquo;{sp.exactText}&rdquo;{" "}
+                        <span className="text-[10px] text-indigo-600">
+                          [{sp.startOffset}:{sp.endOffset}]
+                        </span>
                       </span>
                     ))}
                   </div>
