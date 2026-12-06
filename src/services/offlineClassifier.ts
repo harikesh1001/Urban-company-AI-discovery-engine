@@ -6,7 +6,7 @@ import {
 } from "@/services/classification";
 
 export const OFFLINE_CLASSIFIER_NAME = "uc-offline-heuristic-engine";
-export const OFFLINE_CLASSIFIER_VERSION = "offline-heuristic-v2.1.0";
+export const OFFLINE_CLASSIFIER_VERSION = "offline-heuristic-v2.2.0";
 export const OFFLINE_CLASSIFICATION_SOURCE = "OFFLINE_HEURISTIC" as const;
 
 type AspectTag = ClassificationOutput["aspectTags"][number];
@@ -104,42 +104,42 @@ const FRICTION_RULES: Array<{
     friction: "PRICING_SURCHARGES",
     sentiment: "NEGATIVE",
     pattern:
-      /\b(extra charge\w*|overcharg\w*|hidden|surcharge|spare part\w*|expensive|costly|demanded extra|inflated bill|unnecessary parts)\b/i,
+      /\b(extra charge\w*|over\s?charg\w*|hidden|surcharge|spare part\w*|expensive|costly|demanded extra|inflated bill|unnecessary parts|looted|extra money|extra commission|discount not|double charge|scam|fraud|quoted\s+\d+)\b/i,
     rule: "friction:pricing_surcharges",
   },
   {
     friction: "TIMING_DELAYS",
     sentiment: "NEGATIVE",
     pattern:
-      /\b(late|delay|delayed|waiting|no[\s-]?show|didn'?t turn up|last[\s-]?minute cancel\w*|hours late|rescheduled)\b/i,
+      /\b(late|delay|delayed|waiting|no[\s-]?show|didn'?t turn up|last[\s-]?minute cancel\w*|hours late|rescheduled|unreliable|cancelled)\b/i,
     rule: "friction:timing_delays",
   },
   {
     friction: "PROFESSIONAL_CONDUCT",
     sentiment: "NEGATIVE",
     pattern:
-      /\b(rude|unprofessional|behaviour|behavior|argued|misbehav\w*|impolite|attitude|arrogant)\b/i,
+      /\b(rude|unprofessional|behaviour|behavior|argued|misbehav\w*|impolite|attitude|arrogant|mislead\w*|defraud)\b/i,
     rule: "friction:professional_conduct",
   },
   {
     friction: "APP_UX",
     sentiment: "NEGATIVE",
     pattern:
-      /\b(app crash\w*|bug\w*|glitch\w*|chatbot|bot loop\w*|payment fail\w*|unable to login|otp issue|frozen)\b/i,
+      /\b(app crash\w*|bug\w*|glitch\w*|chatbot|bot loop\w*|payment fail\w*|payment gateway|unable to login|otp issue|frozen|lack of humans)\b/i,
     rule: "friction:app_ux",
   },
   {
     friction: "WARRANTY_SUPPORT",
     sentiment: "NEGATIVE",
     pattern:
-      /\b(warranty|refund|customer care|support|ticket|no response|unresolved|denied|ignored|claim rejected)\b/i,
+      /\b(warranty|refund|customer care|support|ticket|no response|unresolved|denied|ignored|claim rejected|no direct contact|zero customer support|no return|no refund|leakage)\b/i,
     rule: "friction:warranty_support",
   },
   {
     friction: "SERVICE_QUALITY",
     sentiment: "NEGATIVE",
     pattern:
-      /\b(poor|bad|dirty|incomplete|broken|damag\w*|worst|waste|horrible|pathetic|leaking|didn'?t fix|not working|missed|rush\w*|messy)\b/i,
+      /\b(poor|bad|dirty|incomplete|broken|damag\w*|worst|waste|horrible|pathetic|leaking|didn'?t fix|not working|missed|rush\w*|messy|faulty|partial install\w*|inexperienced)\b/i,
     rule: "friction:service_quality",
   },
 ];
