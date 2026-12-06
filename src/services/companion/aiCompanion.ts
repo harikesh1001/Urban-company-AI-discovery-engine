@@ -69,17 +69,47 @@ const STOPWORDS = new Set([
   "time",
   "check",
   "under",
+  "serviced",
+  "visit",
 ]);
 
-function extractSearchKeywords(question: string): string[] {
-  return question
+const SHORT_APPLIANCE_ABBREVIATIONS = new Set(["ac", "ro", "tv", "pc"]);
+
+const APPLIANCE_SYNONYMS: Record<string, string[]> = {
+  ac: ["air conditioner", "air conditioning", "split ac", "window ac", "ac appliance"],
+  ro: ["water purifier", "reverse osmosis"],
+  tv: ["television", "smart tv", "led tv"],
+  pc: ["computer", "desktop", "laptop"],
+};
+
+export function extractSearchKeywords(question: string): string[] {
+  const tokens = question
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
-    .filter((token) => token.length >= 3 && !STOPWORDS.has(token));
+    .filter(Boolean);
+
+  const keywords: string[] = [];
+  for (const token of tokens) {
+    if (STOPWORDS.has(token)) continue;
+    if (SHORT_APPLIANCE_ABBREVIATIONS.has(token) || token.length >= 3) {
+      keywords.push(token);
+    }
+  }
+  return Array.from(new Set(keywords));
 }
 
-function scoreRecordRelevance(
+function matchesKeyword(haystack: string, kw: string): boolean {
+  if (SHORT_APPLIANCE_ABBREVIATIONS.has(kw) || kw.length <= 3) {
+    const boundaryRe = new RegExp(`\\b${kw}\\b`, "i");
+    if (boundaryRe.test(haystack)) return true;
+    const aliases = APPLIANCE_SYNONYMS[kw];
+    return Boolean(aliases?.some((alias) => haystack.includes(alias)));
+  }
+  return haystack.includes(kw);
+}
+
+export function scoreRecordRelevance(
   record: {
     title: string;
     category: string;
@@ -104,7 +134,7 @@ function scoreRecordRelevance(
 
   let hits = 0;
   for (const kw of keywords) {
-    if (haystack.includes(kw)) hits += 1;
+    if (matchesKeyword(haystack, kw)) hits += 1;
   }
   return hits;
 }

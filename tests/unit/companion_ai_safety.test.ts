@@ -272,4 +272,73 @@ describe("Phase 10 AI Quality & Safety Audit (10 Mandatory Cases)", () => {
     expect(res.answerClassification).toBe("INSUFFICIENT_INFO");
     expect(res.answerText.toLowerCase()).toContain("cannot assume");
   });
+
+  it("Case 11: Short abbreviation queries (AC, RO, TV) match corresponding records and abstain on unrelated short tokens", async () => {
+    await createServiceMemoryRecord({
+      householdId,
+      category: "AC_APPLIANCE",
+      title: "AC Filter Wash",
+      serviceDate: "2026-12-06",
+      providerOrBrand: "Daikin Split 1.5T",
+      description: "Cleaned indoor filters and drain tray.",
+      isDemo: false,
+    });
+    await createServiceMemoryRecord({
+      householdId,
+      category: "REPAIR_MAINTENANCE",
+      title: "Water Purifier Membrane Check",
+      serviceDate: "2026-11-12",
+      providerOrBrand: "Aquaguard",
+      description: "Replaced sediment filter and checked TDS.",
+      isDemo: false,
+    });
+    await createServiceMemoryRecord({
+      householdId,
+      category: "REPAIR_MAINTENANCE",
+      title: "Living Room Television Wall Mount",
+      serviceDate: "2026-10-05",
+      providerOrBrand: "Sony Bravia 55-inch",
+      description: "Leveled wall bracket and concealed cables.",
+      isDemo: false,
+    });
+
+    const acRes = await askHomeCareCompanion({
+      householdId,
+      question: "When was my AC last serviced?",
+      eventOrigin: "SYNTHETIC_TEST",
+      disableRemoteAi: true,
+    });
+    expect(acRes.insufficientInfo).toBe(false);
+    expect(acRes.answerClassification).toBe("SAVED_FACT");
+    expect(acRes.savedFacts[0].title).toBe("AC Filter Wash");
+    expect(acRes.answerText).toContain("2026-12-06");
+
+    const roRes = await askHomeCareCompanion({
+      householdId,
+      question: "When was my RO last serviced?",
+      eventOrigin: "SYNTHETIC_TEST",
+      disableRemoteAi: true,
+    });
+    expect(roRes.insufficientInfo).toBe(false);
+    expect(roRes.savedFacts[0].title).toBe("Water Purifier Membrane Check");
+
+    const tvRes = await askHomeCareCompanion({
+      householdId,
+      question: "When was my TV mounted?",
+      eventOrigin: "SYNTHETIC_TEST",
+      disableRemoteAi: true,
+    });
+    expect(tvRes.insufficientInfo).toBe(false);
+    expect(tvRes.savedFacts[0].title).toBe("Living Room Television Wall Mount");
+
+    // Unrelated short-token query must abstain (PC is not in household records, and "pc" must not match substrings)
+    const pcRes = await askHomeCareCompanion({
+      householdId,
+      question: "When was my PC last repaired?",
+      eventOrigin: "SYNTHETIC_TEST",
+      disableRemoteAi: true,
+    });
+    expect(pcRes.insufficientInfo).toBe(true);
+    expect(pcRes.answerClassification).toBe("INSUFFICIENT_INFO");
+  });
 });
