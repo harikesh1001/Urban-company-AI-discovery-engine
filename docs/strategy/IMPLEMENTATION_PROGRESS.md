@@ -304,3 +304,16 @@
 - `DISCOVERY_SYNTHESIS_AUDIT.md`: Six largest themes, source-linked `EvidenceSpan` traceability, and sensitivity comparison (`4,572` full corpus vs `729` excluding `OFFLINE_HEURISTIC` — opportunity ordering unchanged, `TIMING_DELAYS` #1 negative friction in Gemini-only).
 - `PHASE_2B_EXIT_CRITERIA.md`: Complete `EvidenceSpan` (`8,264`) & `SourceOccurrence` (`8,674` total = `6,662` eligible + `2,012` excluded -> `4,572` unique) reconciliation and Phase 2B exit checklist.
 - `CORRECTION_AND_OCCURRENCE_RECONCILIATION.md`: Negation-aware sentiment fix (`offline-heuristic-v2.1.0`, `-104` false-positive `NONE_OR_PRAISE`, `+99` `NEGATIVE`) and exact `SourceOccurrence` reconciliation.
+
+---
+
+## Phase 2B -> Phase 3 — Autonomous AI Adjudication, Corpus v2.2.0, PM Handoff & Companion MVP (Completed)
+
+1. **Autonomous AI Adjudication (`prisma/schema.prisma` `AIReview`, `src/services/aiAdjudication.ts`, `scripts/adjudicate_150.ts`):**
+   - Adjudicated all `150` stratified sample records (`50` `AI_CANDIDATE`, `25` `DETERMINISTIC_FALLBACK`, `75` `OFFLINE_HEURISTIC`) with `reviewerProvenance: "AI_REVIEWED"` (`75` ACCEPT `50.0%`, `73` CORRECT `48.67%`, `2` REJECT `1.33%`, `0` fake `HumanReview`s).
+2. **Corpus Improvement (`offline-heuristic-v2.2.0`):**
+   - Added adjudicated pricing, warranty/support, timing, conduct, and quality patterns; re-classified `3,843` offline rows in-place (`0` failures, `0` duplicates, `8,489` total empirical spans).
+3. **CX Intelligence, Opportunity Decision & PRD (`docs/research/phase-2b/CUSTOMER_EXPERIENCE_INTELLIGENCE.md`, `docs/product/OPPORTUNITY_DECISION_REPORT.md`, `docs/product/PRODUCT_REQUIREMENTS_DOCUMENT.md`):**
+   - Selected **Home Care & Recovery Companion** (`52/55` rubric score; #1 across all 4 sensitivity views).
+4. **Consumer MVP Enhancement (`src/app/companion/page.tsx`, `docs/product/MVP_IMPLEMENTATION_REPORT.md`, `docs/research/phase-2b/FINAL_QA_REPORT.md`):**
+   - Added interactive **Post-Service Issue & Warranty Recovery Tracker** (demo workflow) to `/companion`.

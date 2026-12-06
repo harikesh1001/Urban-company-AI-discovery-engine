@@ -125,6 +125,49 @@ export default function HomeCareCompanionPage() {
   const [bookAddress, setBookAddress] = useState("Flat 402, Indiranagar 2BHK");
   const [bookingStep, setBookingStep] = useState<"select" | "summary" | "confirmed">("select");
 
+  // Post-Service Issue & Recovery Tracker (Demo Workflow)
+  const [issueTargetRecord, setIssueTargetRecord] = useState<any>(null);
+  const [issueType, setIssueType] = useState("Recurring Fault / Leak");
+  const [issueDetails, setIssueDetails] = useState("");
+  const [submittingIssue, setSubmittingIssue] = useState(false);
+
+  async function handleSubmitRecoveryIssue(e: React.FormEvent) {
+    e.preventDefault();
+    if (!issueTargetRecord || !issueDetails.trim()) return;
+    setSubmittingIssue(true);
+    setErrorMessage(null);
+    try {
+      const res = await fetchWithTimeout("/api/companion/checklists", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `[RECOVERY: REPORTED] ${issueTargetRecord.title} — ${issueType}: ${issueDetails.trim()}`,
+          category: issueTargetRecord.category ?? "OTHER_OR_UNSPECIFIED",
+          checklistType: "POST_SERVICE_RECOVERY",
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to log recovery issue");
+      }
+      const created = await res.json();
+      if (created?.item) {
+        setChecklistItems((prev) => [created.item, ...prev]);
+      }
+      setStatusMessage(
+        "Recovery case logged in household tracker (Demo workflow — not synced to live Urban Company CRM)."
+      );
+      setIssueTargetRecord(null);
+      setIssueDetails("");
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Could not submit recovery issue"
+      );
+    } finally {
+      setSubmittingIssue(false);
+    }
+  }
+
   // AI Companion
   const [question, setQuestion] = useState("");
   const [askingAi, setAskingAi] = useState(false);
@@ -997,6 +1040,16 @@ export default function HomeCareCompanionPage() {
                               <div className="flex gap-2 text-[11px]">
                                 <button
                                   type="button"
+                                  onClick={() => {
+                                    setIssueTargetRecord(rec);
+                                    setIssueDetails("");
+                                  }}
+                                  className="text-amber-700 font-semibold"
+                                >
+                                  Report Issue
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => startEditRecord(rec)}
                                   className="text-indigo-600 font-semibold"
                                 >
@@ -1022,6 +1075,57 @@ export default function HomeCareCompanionPage() {
                           </div>
                         ))}
                       </div>
+
+                      {issueTargetRecord && (
+                        <form
+                          onSubmit={handleSubmitRecoveryIssue}
+                          className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="text-xs font-bold text-slate-900">
+                                Post-Service Issue &amp; Warranty Recovery
+                              </h3>
+                              <p className="text-[11px] text-amber-900">
+                                Service: {issueTargetRecord.title} (Demo workflow — not connected to live UC CRM)
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setIssueTargetRecord(null)}
+                              aria-label="Close issue form"
+                              className="text-slate-500 hover:text-slate-800"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                          <select
+                            value={issueType}
+                            onChange={(e) => setIssueType(e.target.value)}
+                            className="w-full px-3 py-2 text-xs border border-amber-300 rounded-xl bg-white"
+                          >
+                            <option value="Recurring Fault / Leak">Recurring Fault / Leak</option>
+                            <option value="Incomplete Work">Incomplete Work</option>
+                            <option value="Pricing / Add-on Dispute">Pricing / Add-on Dispute</option>
+                            <option value="Conduct / Cleanup">Conduct / Cleanup</option>
+                          </select>
+                          <textarea
+                            required
+                            rows={2}
+                            value={issueDetails}
+                            onChange={(e) => setIssueDetails(e.target.value)}
+                            placeholder="Describe what went wrong after the visit..."
+                            className="w-full px-3 py-2 text-xs border border-amber-300 rounded-xl bg-white"
+                          />
+                          <button
+                            type="submit"
+                            disabled={submittingIssue}
+                            className="w-full py-2 rounded-xl text-xs font-semibold bg-neutral-950 text-white disabled:opacity-50"
+                          >
+                            {submittingIssue ? "Logging Recovery Case..." : "Log Warranty / Recovery Case"}
+                          </button>
+                        </form>
+                      )}
                     </div>
                   )}
 
