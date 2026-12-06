@@ -1,8 +1,6 @@
-export type CompanionDestination =
-  | "home"
-  | "my_services"
-  | "care_recovery"
-  | "ai_companion";
+export type CompanionDestination = "home" | "my_home" | "ai_companion";
+
+export type MyHomeSection = "services" | "care" | "issues";
 
 export const SERVICE_CATEGORIES = [
   { value: "AC_APPLIANCE", label: "AC & Appliances" },

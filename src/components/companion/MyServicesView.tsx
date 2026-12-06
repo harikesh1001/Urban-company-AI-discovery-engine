@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import {
   formatCategoryLabel,
-  resolveRecordProvenance,
   SERVICE_CATEGORIES,
 } from "./types";
 
@@ -37,6 +36,7 @@ interface MyServicesViewProps {
   setModalOpen: (open: boolean) => void;
   editingRecord: any | null;
   setEditingRecord: (rec: any | null) => void;
+  activeTourTarget?: string | null;
 }
 
 const FILTER_TABS = [
@@ -56,6 +56,7 @@ export function MyServicesView({
   setModalOpen,
   editingRecord,
   setEditingRecord,
+  activeTourTarget,
 }: MyServicesViewProps) {
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
@@ -172,16 +173,11 @@ export function MyServicesView({
 
   return (
     <div className="space-y-4">
-      {/* Header */}
+      {/* Section Action Row */}
       <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold tracking-tight text-slate-900">
-            My Services
-          </h1>
-          <p className="text-[11px] text-slate-500">
-            {serviceRecords.length} saved household{" "}
-            {serviceRecords.length === 1 ? "record" : "records"}
-          </p>
+        <div className="text-xs text-slate-500">
+          {serviceRecords.length} saved{" "}
+          {serviceRecords.length === 1 ? "service" : "services"}
         </div>
         <button
           type="button"
@@ -253,10 +249,15 @@ export function MyServicesView({
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((rec) => (
+          {filtered.map((rec, idx) => (
             <article
               key={rec.id}
-              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3"
+              data-tour={idx === 0 ? "service-memory-card" : undefined}
+              className={`bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3 transition-all ${
+                idx === 0 && activeTourTarget === "service-memory-card"
+                  ? "ring-2 ring-purple-600 ring-offset-2"
+                  : ""
+              }`}
             >
               <button
                 type="button"
@@ -266,15 +267,6 @@ export function MyServicesView({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-purple-700">
                     {formatCategoryLabel(rec.category)}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                      resolveRecordProvenance(rec) === "DEMO_DATA"
-                        ? "bg-amber-100 text-amber-900"
-                        : "bg-emerald-100 text-emerald-800"
-                    }`}
-                  >
-                    {resolveRecordProvenance(rec)}
                   </span>
                 </div>
 
@@ -375,19 +367,10 @@ export function MyServicesView({
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 space-y-3 shadow-2xs">
+            <div className="bg-white rounded-3xl border border-slate-200 p-5 space-y-2.5 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold text-purple-700">
                   {formatCategoryLabel(detailRecord.category)}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    resolveRecordProvenance(detailRecord) === "DEMO_DATA"
-                      ? "bg-amber-100 text-amber-900"
-                      : "bg-emerald-100 text-emerald-800"
-                  }`}
-                >
-                  {resolveRecordProvenance(detailRecord)}
                 </span>
               </div>
               <h2 className="text-lg font-bold text-slate-900">
@@ -495,7 +478,7 @@ export function MyServicesView({
                     {editingRecord ? "Edit Service Record" : "Add Service Record"}
                   </h2>
                   <p className="text-[11px] text-slate-500">
-                    Saved as CUSTOMER_ENTERED household memory.
+                    Saved to your household service history.
                   </p>
                 </div>
                 <button

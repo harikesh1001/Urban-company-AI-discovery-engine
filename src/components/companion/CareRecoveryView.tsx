@@ -17,13 +17,13 @@ import {
   isRecoveryChecklistItem,
   parseRecoveryChecklistItem,
   RECOVERY_STAGES,
-  resolveRecordProvenance,
   SERVICE_CATEGORIES,
   type ParsedRecoveryItem,
   type RecoveryStageKey,
 } from "./types";
 
 interface CareRecoveryViewProps {
+  mode?: "all" | "care" | "issues";
   serviceRecords: any[];
   checklistItems: any[];
   nextNeeds: any[];
@@ -45,6 +45,7 @@ interface CareRecoveryViewProps {
   }) => Promise<boolean>;
   onCompletePlan: (id: string) => Promise<void>;
   preselectedServiceId?: string | null;
+  activeTourTarget?: string | null;
 }
 
 const SHORT_STAGE_LABELS: Record<RecoveryStageKey, string> = {
@@ -56,6 +57,7 @@ const SHORT_STAGE_LABELS: Record<RecoveryStageKey, string> = {
 };
 
 export function CareRecoveryView({
+  mode = "all",
   serviceRecords,
   checklistItems,
   nextNeeds,
@@ -65,7 +67,10 @@ export function CareRecoveryView({
   onCreatePlan,
   onCompletePlan,
   preselectedServiceId,
+  activeTourTarget,
 }: CareRecoveryViewProps) {
+  const showIssues = mode === "all" || mode === "issues";
+  const showCare = mode === "all" || mode === "care";
   const careTasks = checklistItems.filter((c) => !isRecoveryChecklistItem(c));
   const recoveryItems = checklistItems
     .filter(isRecoveryChecklistItem)
@@ -186,74 +191,67 @@ export function CareRecoveryView({
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold tracking-tight text-slate-900">
-            Care &amp; Recovery
-          </h1>
-          <p className="text-[11px] text-slate-500">
-            Issues, checklists, warranties &amp; reminders
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowIssueSheet(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 shrink-0 min-h-[40px]"
+      {/* Issue Resolution Section */}
+      {showIssues && (
+        <section
+          data-tour="issue-tracker"
+          className={`space-y-3 rounded-2xl transition-all ${
+            activeTourTarget === "issue-tracker"
+              ? "ring-2 ring-purple-600 ring-offset-2 p-2 -m-2"
+              : ""
+          }`}
         >
-          <Plus className="w-4 h-4" />
-          Report Issue
-        </button>
-      </div>
-
-      {/* Recovery Tracker */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-            <ShieldAlert className="w-4 h-4 text-amber-600" />
-            Recovery Tracker ({recoveryItems.length})
-          </h2>
-          <span className="text-[10px] font-medium text-slate-500">
-            5-stage progress
-          </span>
-        </div>
-
-        {recoveryItems.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-500">
-            No post-service recovery issues logged for this household.
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-amber-600" />
+                Issue Resolution ({recoveryItems.length})
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                5-stage post-service recovery tracker
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowIssueSheet(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 shrink-0 min-h-[40px]"
+            >
+              <Plus className="w-4 h-4" />
+              Report Issue
+            </button>
           </div>
-        ) : (
-          <div className="space-y-3">
-            {recoveryItems.map((item) => {
-              const activeIdx = RECOVERY_STAGES.findIndex(
-                (s) => s.key === item.stage
-              );
-              return (
-                <div
-                  key={item.id}
-                  className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+
+          {recoveryItems.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-500">
+              No post-service recovery issues logged for this household.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {recoveryItems.map((item) => {
+                const activeIdx = RECOVERY_STAGES.findIndex(
+                  (s) => s.key === item.stage
+                );
+                return (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
                         {item.issueType}
                       </span>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                        {item.contentOrigin}
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          item.isCompleted
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-purple-100 text-purple-800"
+                        }`}
+                      >
+                        {item.isCompleted
+                          ? "Resolved"
+                          : SHORT_STAGE_LABELS[item.stage]}
                       </span>
                     </div>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                        item.isCompleted
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-purple-100 text-purple-800"
-                      }`}
-                    >
-                      {item.isCompleted
-                        ? "RESOLVED"
-                        : SHORT_STAGE_LABELS[item.stage]}
-                    </span>
-                  </div>
 
                   <p className="text-xs font-medium text-slate-900 leading-relaxed">
                     {item.summary}
@@ -338,9 +336,13 @@ export function CareRecoveryView({
           </div>
         )}
       </section>
+      )}
 
-      {/* Post-Service Care Checklist */}
-      <section className="space-y-2.5">
+      {/* Care & Maintenance Sections */}
+      {showCare && (
+        <>
+          {/* Post-Service Care Checklist */}
+          <section className="space-y-3">
         <div>
           <h2 className="text-sm font-bold text-slate-900">
             Care Checklist ({careTasks.length})
@@ -385,8 +387,9 @@ export function CareRecoveryView({
                       {task.title}
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      {linkedService ? `${linkedService.title} • ` : ""}
-                      {resolveRecordProvenance(task)}
+                      {linkedService
+                        ? linkedService.title
+                        : formatCategoryLabel(task.category)}
                     </div>
                   </div>
                 </button>
@@ -487,6 +490,8 @@ export function CareRecoveryView({
           </div>
         )}
       </section>
+        </>
+      )}
 
       {/* Bottom Sheet: Report Post-Service Issue */}
       {showIssueSheet && (

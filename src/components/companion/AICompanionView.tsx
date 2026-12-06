@@ -14,6 +14,8 @@ interface AICompanionViewProps {
   interactions: any[];
   serviceRecords: any[];
   onAskQuestion: (question: string) => Promise<any>;
+  activeTourTarget?: string | null;
+  demoPromptRequest?: { text: string; seq: number } | null;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -34,6 +36,8 @@ export function AICompanionView({
   interactions,
   serviceRecords,
   onAskQuestion,
+  activeTourTarget,
+  demoPromptRequest,
 }: AICompanionViewProps) {
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
@@ -85,6 +89,13 @@ export function AICompanionView({
       threadRef.current.scrollTop = threadRef.current.scrollHeight;
     }
   }, [combinedHistory.length, asking]);
+
+  useEffect(() => {
+    if (demoPromptRequest?.text && demoPromptRequest.seq > 0) {
+      void submitPrompt(demoPromptRequest.text);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoPromptRequest?.seq]);
 
   async function submitPrompt(promptText: string) {
     const trimmed = promptText.trim();
@@ -142,7 +153,14 @@ export function AICompanionView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-slate-50">
+    <div
+      data-tour="ai-chat-area"
+      className={`flex-1 min-h-0 flex flex-col bg-slate-50 ${
+        activeTourTarget === "ai-chat-area"
+          ? "ring-2 ring-inset ring-purple-600"
+          : ""
+      }`}
+    >
       {/* Compact Chat Header */}
       <div className="shrink-0 bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -207,10 +225,8 @@ export function AICompanionView({
               <div className="flex justify-start">
                 <div className="bg-white border border-slate-200 text-slate-800 text-xs px-3.5 py-3 rounded-2xl rounded-bl-xs max-w-[92%] space-y-2.5 shadow-2xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-100">
-                      {item.source === "GEMINI_MODEL"
-                        ? "AI_SYNTHESIS_FROM_SAVED_RECORDS"
-                        : "DETERMINISTIC_SERVICE_MEMORY_RETRIEVAL"}
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-100">
+                      From your service history
                     </span>
                   </div>
 
@@ -239,9 +255,6 @@ export function AICompanionView({
                             {firstCitation?.serviceDate
                               ? ` (${String(firstCitation.serviceDate).slice(0, 10)})`
                               : ""}
-                            {firstCitation?.contentOrigin
-                              ? ` • ${firstCitation.contentOrigin}`
-                              : ""}
                             {item.citations.length > 1
                               ? ` +${item.citations.length - 1} more`
                               : ""}
@@ -267,15 +280,10 @@ export function AICompanionView({
                                 </div>
                                 {c.serviceDate && (
                                   <div className="text-slate-500">
-                                    Date: {String(c.serviceDate).slice(0, 10)}
+                                    Service date: {String(c.serviceDate).slice(0, 10)}
                                   </div>
                                 )}
                               </div>
-                              {c.contentOrigin && (
-                                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold shrink-0">
-                                  {c.contentOrigin}
-                                </span>
-                              )}
                             </div>
                           ))}
                         </div>

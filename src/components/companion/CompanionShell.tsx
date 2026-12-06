@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Home,
   Wrench,
-  ShieldCheck,
   Sparkles,
   User,
   RotateCcw,
@@ -15,6 +14,7 @@ import {
   Wifi,
   Battery,
   Signal,
+  Compass,
 } from "lucide-react";
 import type { CompanionDestination } from "./types";
 
@@ -26,6 +26,7 @@ interface CompanionShellProps {
   openIssuesCount: number;
   onResetDemo: () => Promise<void>;
   onSignOut: () => Promise<void>;
+  onStartTour?: () => void;
   statusMessage: string | null;
   errorMessage: string | null;
   onClearMessages: () => void;
@@ -35,28 +36,11 @@ interface CompanionShellProps {
 const NAV_ITEMS: Array<{
   id: CompanionDestination;
   label: string;
-  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "home", label: "Home", shortLabel: "Home", icon: Home },
-  {
-    id: "my_services",
-    label: "My Services",
-    shortLabel: "My Services",
-    icon: Wrench,
-  },
-  {
-    id: "care_recovery",
-    label: "Care & Recovery",
-    shortLabel: "Care",
-    icon: ShieldCheck,
-  },
-  {
-    id: "ai_companion",
-    label: "AI Companion",
-    shortLabel: "AI",
-    icon: Sparkles,
-  },
+  { id: "home", label: "Home", icon: Home },
+  { id: "my_home", label: "My Home", icon: Wrench },
+  { id: "ai_companion", label: "AI Companion", icon: Sparkles },
 ];
 
 export function CompanionShell({
@@ -67,6 +51,7 @@ export function CompanionShell({
   openIssuesCount,
   onResetDemo,
   onSignOut,
+  onStartTour,
   statusMessage,
   errorMessage,
   onClearMessages,
@@ -112,7 +97,7 @@ export function CompanionShell({
         </div>
 
         {/* Mobile App Header */}
-        <header className="shrink-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 h-14 flex items-center justify-between gap-2">
+        <header className="shrink-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-neutral-950 text-white flex items-center justify-center text-xs font-extrabold shrink-0 shadow-xs">
               UC
@@ -127,23 +112,18 @@ export function CompanionShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {profile?.isDemo && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
-                DEMO_DATA
-              </span>
-            )}
+          <div className="flex items-center gap-2 shrink-0">
             {authenticated ? (
               <button
                 type="button"
                 onClick={() => setProfileOpen(true)}
-                aria-label="Household Profile and Settings"
+                aria-label="Household Profile and Help"
                 className="inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-800 min-h-[36px]"
               >
                 <span className="w-5 h-5 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
                   <User className="w-3 h-3" />
                 </span>
-                <span className="max-w-[92px] truncate">
+                <span className="max-w-[100px] truncate">
                   {profile?.displayName || "Household"}
                 </span>
               </button>
@@ -161,10 +141,10 @@ export function CompanionShell({
 
         {/* Inline Toast / Status Banner */}
         {(statusMessage || errorMessage) && (
-          <div className="shrink-0 px-3 pt-2.5 bg-slate-50">
+          <div className="shrink-0 px-4 pt-3 bg-slate-50">
             <div
               role="status"
-              className={`px-3 py-2.5 rounded-2xl border text-xs flex items-center justify-between gap-2 shadow-2xs ${
+              className={`px-3.5 py-2.5 rounded-2xl border text-xs flex items-center justify-between gap-2 shadow-2xs ${
                 errorMessage
                   ? "bg-red-50 border-red-200 text-red-900"
                   : "bg-emerald-50 border-emerald-200 text-emerald-900"
@@ -189,12 +169,12 @@ export function CompanionShell({
             {children}
           </main>
         ) : (
-          <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-6 space-y-4">
+          <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-6 space-y-5">
             {children}
 
             <footer className="pt-4 pb-2 text-[10px] leading-relaxed text-slate-400 text-center space-y-1">
               <p>
-                Urban Company Consumer Prototype • Saved in PostgreSQL (Supabase) per session cookie.
+                Urban Company Consumer Prototype • Saved per household session.
               </p>
               <Link
                 href="/"
@@ -206,11 +186,11 @@ export function CompanionShell({
           </main>
         )}
 
-        {/* Mobile Bottom Navigation Bar */}
+        {/* Consolidated 3-Destination Mobile Bottom Navigation Bar */}
         {authenticated && (
           <nav
             aria-label="Primary navigation"
-            className="shrink-0 z-20 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-4 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            className="shrink-0 z-20 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-3 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
           >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -222,24 +202,22 @@ export function CompanionShell({
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
                   onClick={() => onNavigate(item.id)}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl text-[10px] font-semibold transition-colors ${
+                  className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[50px] rounded-xl text-[11px] font-semibold transition-colors ${
                     active
                       ? "text-purple-700"
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
                   <span
-                    className={`px-3 py-1 rounded-full transition-colors ${
+                    className={`px-4 py-1 rounded-full transition-colors ${
                       active ? "bg-purple-100/90 text-purple-700" : ""
                     }`}
                   >
                     <Icon className="w-4 h-4" />
                   </span>
-                  <span className="truncate max-w-full px-1">
-                    {item.shortLabel}
-                  </span>
-                  {item.id === "care_recovery" && openIssuesCount > 0 && (
-                    <span className="absolute top-1 right-4 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="truncate max-w-full px-1">{item.label}</span>
+                  {item.id === "my_home" && openIssuesCount > 0 && (
+                    <span className="absolute top-1 right-6 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
                       {openIssuesCount}
                     </span>
                   )}
@@ -249,12 +227,12 @@ export function CompanionShell({
           </nav>
         )}
 
-        {/* Household Profile & Settings Bottom Sheet (contained inside phone frame) */}
+        {/* Household Profile & Help Bottom Sheet (contained inside phone frame) */}
         {profileOpen && authenticated && (
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Household Profile and Settings"
+            aria-label="Household Profile and Help"
             className="absolute inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-end justify-center"
             onClick={(e) => {
               if (e.target === e.currentTarget) setProfileOpen(false);
@@ -265,7 +243,7 @@ export function CompanionShell({
 
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900">
-                  Household Profile
+                  Household Profile &amp; Help
                 </h2>
                 <button
                   type="button"
@@ -277,37 +255,50 @@ export function CompanionShell({
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900 truncate">
                     {profile?.displayName}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800 shrink-0">
-                    {profile?.isDemo ? "DEMO_DATA" : "CUSTOMER_PROFILE"}
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-800 shrink-0">
+                    {profile?.isDemo ? "Sample Household" : "My Household"}
                   </span>
                 </div>
                 <div className="text-slate-600">
                   {profile?.city} • {profile?.homeSize || "Home size not set"} •{" "}
                   {profile?.householdType || "Household"}
                 </div>
-                <div className="text-[11px] text-slate-500 pt-1">
-                  Data stored in PostgreSQL (Supabase) isolated to your household cookie.
+                <div className="text-[11px] text-slate-500 pt-1 leading-relaxed">
+                  Records are saved in PostgreSQL (Supabase) and isolated to your session cookie.
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
+                {onStartTour && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onStartTour();
+                    }}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-purple-50 border border-purple-200 hover:bg-purple-100 text-xs font-semibold text-purple-900 min-h-[44px]"
+                  >
+                    <Compass className="w-4 h-4 text-purple-700" />
+                    Take a guided tour
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={async () => {
                     setProfileOpen(false);
                     await onResetDemo();
                   }}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 min-h-[44px]"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   {profile?.isDemo
-                    ? "Reset Demonstration Household"
-                    : "Switch to Demonstration Household (DEMO_DATA)"}
+                    ? "Reset Sample Household"
+                    : "Explore Sample Household"}
                 </button>
                 <button
                   type="button"
@@ -315,7 +306,7 @@ export function CompanionShell({
                     setProfileOpen(false);
                     await onSignOut();
                   }}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-neutral-950 hover:bg-neutral-800 text-xs font-semibold text-white"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-neutral-950 hover:bg-neutral-800 text-xs font-semibold text-white min-h-[44px]"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Switch / Create Another Household

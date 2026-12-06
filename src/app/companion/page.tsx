@@ -4,13 +4,17 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Sparkles, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { CompanionShell } from "@/components/companion/CompanionShell";
 import { HomeDashboard } from "@/components/companion/HomeDashboard";
-import { MyServicesView } from "@/components/companion/MyServicesView";
-import { CareRecoveryView } from "@/components/companion/CareRecoveryView";
+import { MyHomeView } from "@/components/companion/MyHomeView";
 import { AICompanionView } from "@/components/companion/AICompanionView";
+import {
+  GuidedWalkthrough,
+  TOTAL_WALKTHROUGH_STEPS,
+} from "@/components/companion/GuidedWalkthrough";
 import {
   isRecoveryChecklistItem,
   parseRecoveryChecklistItem,
   type CompanionDestination,
+  type MyHomeSection,
 } from "@/components/companion/types";
 
 async function fetchWithTimeout(
@@ -38,8 +42,17 @@ export default function HomeCareCompanionPage() {
 
   const [activeDestination, setActiveDestination] =
     useState<CompanionDestination>("home");
+  const [myHomeSection, setMyHomeSection] = useState<MyHomeSection>("services");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Guided walkthrough
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(1);
+  const [demoPromptRequest, setDemoPromptRequest] = useState<{
+    text: string;
+    seq: number;
+  } | null>(null);
 
   // Onboarding
   const [displayName, setDisplayName] = useState("");
@@ -141,9 +154,17 @@ export default function HomeCareCompanionPage() {
       setAuthenticated(true);
       applyDashboard(data.dashboard);
       setStatusMessage(
-        "Loaded Demonstration Household (DEMO_DATA). Sample records are kept separate from real customer data."
+        "This prototype uses sample household and service information to demonstrate the proposed experience. Your actual Urban Company account, bookings, and support integrations are not connected."
       );
       setActiveDestination("home");
+      try {
+        if (!localStorage.getItem("uc_companion_tour_completed")) {
+          setTourStep(1);
+          setTourOpen(true);
+        }
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Could not load demo household."
@@ -349,6 +370,58 @@ export default function HomeCareCompanionPage() {
     return data;
   }
 
+  function handleNavigate(dest: CompanionDestination, section?: MyHomeSection) {
+    setActiveDestination(dest);
+    if (dest === "my_home" && section) {
+      setMyHomeSection(section);
+    }
+  }
+
+  function syncScreenForTourStep(nextStep: number) {
+    if (nextStep === 1 || nextStep === 2) {
+      setActiveDestination("home");
+    } else if (nextStep === 3 || nextStep === 4) {
+      setActiveDestination("my_home");
+      setMyHomeSection("services");
+    } else if (nextStep === 5) {
+      setActiveDestination("ai_companion");
+    } else if (nextStep === 6) {
+      setActiveDestination("my_home");
+      setMyHomeSection("issues");
+    }
+  }
+
+  function startTour() {
+    setTourStep(1);
+    setTourOpen(true);
+    syncScreenForTourStep(1);
+  }
+
+  function closeTour(markCompleted: boolean) {
+    setTourOpen(false);
+    if (markCompleted) {
+      try {
+        localStorage.setItem("uc_companion_tour_completed", "1");
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  const activeTourTarget = !tourOpen
+    ? null
+    : tourStep === 2
+      ? "home-overview"
+      : tourStep === 3
+        ? "my-home-tabs"
+        : tourStep === 4
+          ? "service-memory-card"
+          : tourStep === 5
+            ? "ai-chat-area"
+            : tourStep === 6
+              ? "issue-tracker"
+              : null;
+
   const openIssuesCount = checklistItems
     .filter(isRecoveryChecklistItem)
     .map(parseRecoveryChecklistItem)
@@ -357,12 +430,13 @@ export default function HomeCareCompanionPage() {
   return (
     <CompanionShell
       activeDestination={activeDestination}
-      onNavigate={setActiveDestination}
+      onNavigate={(dest) => handleNavigate(dest)}
       authenticated={authenticated}
       profile={profile}
       openIssuesCount={openIssuesCount}
       onResetDemo={handleBootstrapDemo}
       onSignOut={handleSignOut}
+      onStartTour={startTour}
       statusMessage={statusMessage}
       errorMessage={errorMessage}
       onClearMessages={() => {
@@ -410,8 +484,8 @@ export default function HomeCareCompanionPage() {
             >
               <Sparkles className="w-4 h-4 text-purple-700" />
               {onboardingBusy === "demo"
-                ? "Loading Demo Household..."
-                : "Explore Demo Household (DEMO_DATA)"}
+                ? "Loading Sample Household..."
+                : "Explore Sample Household"}
             </button>
           </section>
 
@@ -515,43 +589,44 @@ export default function HomeCareCompanionPage() {
               serviceRecords={serviceRecords}
               checklistItems={checklistItems}
               nextNeeds={nextNeeds}
-              onNavigate={setActiveDestination}
+              onNavigate={handleNavigate}
               onOpenAddService={() => {
                 setEditingRecord(null);
                 setServiceModalOpen(true);
-                setActiveDestination("my_services");
+                setActiveDestination("my_home");
+                setMyHomeSection("services");
               }}
               onLoadDemo={handleBootstrapDemo}
+              onStartTour={startTour}
+              activeTourTarget={activeTourTarget}
             />
           )}
 
-          {activeDestination === "my_services" && (
-            <MyServicesView
+          {activeDestination === "my_home" && (
+            <MyHomeView
+              activeSection={myHomeSection}
+              onSelectSection={setMyHomeSection}
               serviceRecords={serviceRecords}
+              checklistItems={checklistItems}
+              nextNeeds={nextNeeds}
               onSaveService={handleSaveService}
               onDeleteService={handleDeleteService}
               onReportIssue={(rec) => {
                 setIssueTargetServiceId(rec.id);
-                setActiveDestination("care_recovery");
+                setActiveDestination("my_home");
+                setMyHomeSection("issues");
               }}
               modalOpen={serviceModalOpen}
               setModalOpen={setServiceModalOpen}
               editingRecord={editingRecord}
               setEditingRecord={setEditingRecord}
-            />
-          )}
-
-          {activeDestination === "care_recovery" && (
-            <CareRecoveryView
-              serviceRecords={serviceRecords}
-              checklistItems={checklistItems}
-              nextNeeds={nextNeeds}
               onToggleChecklist={handleToggleChecklist}
               onCreateRecoveryIssue={handleCreateRecoveryIssue}
               onUpdateRecoveryItem={handleUpdateRecoveryItem}
               onCreatePlan={handleCreatePlan}
               onCompletePlan={handleCompletePlan}
               preselectedServiceId={issueTargetServiceId}
+              activeTourTarget={activeTourTarget}
             />
           )}
 
@@ -560,8 +635,37 @@ export default function HomeCareCompanionPage() {
               interactions={interactions}
               serviceRecords={serviceRecords}
               onAskQuestion={handleAskQuestion}
+              activeTourTarget={activeTourTarget}
+              demoPromptRequest={demoPromptRequest}
             />
           )}
+
+          <GuidedWalkthrough
+            open={tourOpen}
+            step={tourStep}
+            isDemoHousehold={Boolean(profile?.isDemo)}
+            onNext={() => {
+              const next = Math.min(TOTAL_WALKTHROUGH_STEPS, tourStep + 1);
+              setTourStep(next);
+              syncScreenForTourStep(next);
+            }}
+            onBack={() => {
+              const prev = Math.max(1, tourStep - 1);
+              setTourStep(prev);
+              syncScreenForTourStep(prev);
+            }}
+            onSkip={() => closeTour(true)}
+            onFinish={() => {
+              closeTour(true);
+              setActiveDestination("home");
+            }}
+            onTryExampleQuestion={() => {
+              setDemoPromptRequest((prev) => ({
+                text: "When was my AC last serviced?",
+                seq: (prev?.seq ?? 0) + 1,
+              }));
+            }}
+          />
         </>
       )}
     </CompanionShell>

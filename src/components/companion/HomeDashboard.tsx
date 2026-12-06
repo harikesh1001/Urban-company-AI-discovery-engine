@@ -10,13 +10,14 @@ import {
   CheckCircle2,
   ChevronRight,
   Home,
+  Compass,
 } from "lucide-react";
 import {
   formatCategoryLabel,
   isRecoveryChecklistItem,
   parseRecoveryChecklistItem,
-  resolveRecordProvenance,
   type CompanionDestination,
+  type MyHomeSection,
 } from "./types";
 
 interface HomeDashboardProps {
@@ -24,9 +25,11 @@ interface HomeDashboardProps {
   serviceRecords: any[];
   checklistItems: any[];
   nextNeeds: any[];
-  onNavigate: (dest: CompanionDestination) => void;
+  onNavigate: (dest: CompanionDestination, section?: MyHomeSection) => void;
   onOpenAddService: () => void;
   onLoadDemo: () => Promise<void>;
+  onStartTour: () => void;
+  activeTourTarget?: string | null;
 }
 
 export function HomeDashboard({
@@ -37,6 +40,8 @@ export function HomeDashboard({
   onNavigate,
   onOpenAddService,
   onLoadDemo,
+  onStartTour,
+  activeTourTarget,
 }: HomeDashboardProps) {
   const recoveryItems = checklistItems
     .filter(isRecoveryChecklistItem)
@@ -59,31 +64,29 @@ export function HomeDashboard({
     interval: r.warrantyExpiresAt
       ? `Warranty until ${String(r.warrantyExpiresAt).slice(0, 10)}`
       : "Based on saved visit",
-    explanation: `Logged "${r.title}" on ${String(r.serviceDate).slice(0, 10)}.`,
-    source: "AI_SUGGESTED" as const,
   }));
 
   if (serviceRecords.length === 0) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-800 border border-purple-200">
             <Home className="w-3 h-3" />
             {profile?.displayName} • {profile?.city}
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-lg font-bold tracking-tight text-slate-900">
               Welcome to Home Care
             </h1>
             <p className="text-xs text-slate-600 leading-relaxed">
               Keep a verified memory of every AC service, appliance repair, and home clean—so warranties and follow-ups stay organized.
             </p>
           </div>
-          <div className="space-y-2 pt-1">
+          <div className="space-y-2.5 pt-1">
             <button
               type="button"
               onClick={onOpenAddService}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               Add Your First Service
@@ -91,32 +94,40 @@ export function HomeDashboard({
             <button
               type="button"
               onClick={() => void onLoadDemo()}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 min-h-[44px]"
             >
               <Sparkles className="w-4 h-4 text-purple-700" />
-              Explore Demo Household (DEMO_DATA)
+              Explore Sample Household
+            </button>
+            <button
+              type="button"
+              onClick={onStartTour}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-semibold bg-purple-50 border border-purple-200 text-purple-900 hover:bg-purple-100 min-h-[44px]"
+            >
+              <Compass className="w-4 h-4 text-purple-700" />
+              Take a guided tour
             </button>
           </div>
         </section>
 
-        <section className="bg-white rounded-3xl border border-slate-200 p-4 space-y-3 shadow-xs">
+        <section className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
             How it works
           </h2>
           <div className="space-y-2.5 text-xs">
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
               <div className="font-semibold text-slate-900">1. Save Service Memory</div>
               <p className="text-slate-600 text-[11px] mt-0.5">
                 Log appliances, dates, technician notes, and warranty expiry.
               </p>
             </div>
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-              <div className="font-semibold text-slate-900">2. Track Care &amp; Recovery</div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="font-semibold text-slate-900">2. Manage Care &amp; Issues</div>
               <p className="text-slate-600 text-[11px] mt-0.5">
-                Complete checklists or log follow-up issues across 5 stages.
+                Complete checklists or track follow-up issues across 5 stages.
               </p>
             </div>
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
               <div className="font-semibold text-slate-900">3. Ask Your AI Companion</div>
               <p className="text-slate-600 text-[11px] mt-0.5">
                 Get answers grounded strictly in your saved household history.
@@ -130,8 +141,15 @@ export function HomeDashboard({
 
   return (
     <div className="space-y-5">
-      {/* Greeting & Compact Home Status */}
-      <section className="bg-gradient-to-br from-neutral-950 via-neutral-900 to-purple-950 text-white rounded-3xl p-5 shadow-md space-y-3.5">
+      {/* Household Overview Hero */}
+      <section
+        data-tour="home-overview"
+        className={`bg-gradient-to-br from-neutral-950 via-neutral-900 to-purple-950 text-white rounded-3xl p-5 shadow-md space-y-4 transition-all ${
+          activeTourTarget === "home-overview"
+            ? "ring-2 ring-purple-400 ring-offset-2"
+            : ""
+        }`}
+      >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[11px] font-medium text-purple-200 truncate">
@@ -150,32 +168,32 @@ export function HomeDashboard({
 
         <p className="text-xs text-slate-200 leading-relaxed">
           {openRecoveryCount > 0
-            ? `${openRecoveryCount} unresolved issue${openRecoveryCount === 1 ? "" : "s"} need attention and ${activeReminders.length} care reminder${activeReminders.length === 1 ? "" : "s"} upcoming.`
-            : `All ${serviceRecords.length} saved service records are healthy with ${activeReminders.length} upcoming reminder${activeReminders.length === 1 ? "" : "s"}.`}
+            ? `${openRecoveryCount} open ${openRecoveryCount === 1 ? "issue needs" : "issues need"} attention and ${activeReminders.length} care ${activeReminders.length === 1 ? "reminder" : "reminders"} upcoming.`
+            : `All ${serviceRecords.length} saved service records are up to date with ${activeReminders.length} upcoming ${activeReminders.length === 1 ? "reminder" : "reminders"}.`}
         </p>
 
         {/* One-Thumb Quick Actions */}
-        <div className="grid grid-cols-3 gap-2 pt-1">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={onOpenAddService}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-white text-neutral-950 text-[11px] font-semibold hover:bg-slate-100"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-white text-neutral-950 text-[11px] font-semibold hover:bg-slate-100 min-h-[56px]"
           >
             <Plus className="w-4 h-4" />
             <span>Add Service</span>
           </button>
           <button
             type="button"
-            onClick={() => onNavigate("care_recovery")}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-white/10 border border-white/15 text-white text-[11px] font-semibold hover:bg-white/15"
+            onClick={() => onNavigate("my_home", "issues")}
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-white/10 border border-white/15 text-white text-[11px] font-semibold hover:bg-white/15 min-h-[56px]"
           >
             <ShieldAlert className="w-4 h-4 text-amber-300" />
-            <span>Care &amp; Issues</span>
+            <span>Issues</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigate("ai_companion")}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-white/10 border border-white/15 text-white text-[11px] font-semibold hover:bg-white/15"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-white/10 border border-white/15 text-white text-[11px] font-semibold hover:bg-white/15 min-h-[56px]"
           >
             <Sparkles className="w-4 h-4 text-purple-300" />
             <span>Ask AI</span>
@@ -183,11 +201,33 @@ export function HomeDashboard({
         </div>
       </section>
 
+      {/* Guided Walkthrough Entry Point */}
+      <button
+        type="button"
+        onClick={onStartTour}
+        className="w-full text-left p-4 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-between gap-3 hover:bg-purple-100/70 transition-colors"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+            <Compass className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-purple-950">
+              Take a guided tour
+            </div>
+            <div className="text-[11px] text-purple-800 truncate">
+              7-step interactive walkthrough of the Companion
+            </div>
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-purple-700 shrink-0" />
+      </button>
+
       {/* Unresolved Issues Priority Banner */}
       {openRecoveryCount > 0 && (
         <button
           type="button"
-          onClick={() => onNavigate("care_recovery")}
+          onClick={() => onNavigate("my_home", "issues")}
           className="w-full text-left p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 shadow-2xs hover:bg-amber-100/70 transition-colors"
         >
           <div className="flex items-start gap-3 min-w-0">
@@ -196,7 +236,7 @@ export function HomeDashboard({
             </div>
             <div className="min-w-0">
               <div className="text-xs font-bold text-amber-950">
-                {openRecoveryCount} Unresolved Recovery{" "}
+                {openRecoveryCount} Open{" "}
                 {openRecoveryCount === 1 ? "Issue" : "Issues"}
               </div>
               <div className="text-[11px] text-amber-900 truncate mt-0.5">
@@ -208,20 +248,18 @@ export function HomeDashboard({
         </button>
       )}
 
-      {/* Horizontal Scrollable Upcoming Maintenance & AI Suggestions */}
-      <section className="space-y-2.5">
+      {/* Horizontal Scrollable Upcoming Care & Suggestions */}
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              Upcoming Care
-            </h2>
+            <h2 className="text-sm font-bold text-slate-900">Upcoming Care</h2>
             <p className="text-[11px] text-slate-500">
-              Scheduled reminders &amp; AI checks
+              Reminders &amp; suggested follow-ups
             </p>
           </div>
           <button
             type="button"
-            onClick={() => onNavigate("care_recovery")}
+            onClick={() => onNavigate("my_home", "care")}
             className="inline-flex items-center gap-0.5 text-xs font-semibold text-purple-700"
           >
             Manage <ChevronRight className="w-3.5 h-3.5" />
@@ -235,15 +273,16 @@ export function HomeDashboard({
         ) : (
           <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x -mx-4 px-4 pb-1">
             {activeReminders.map((plan) => (
-              <div
+              <button
                 key={plan.id}
-                onClick={() => onNavigate("care_recovery")}
-                className="w-[255px] shrink-0 snap-start p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2 cursor-pointer"
+                type="button"
+                onClick={() => onNavigate("my_home", "care")}
+                className="w-[252px] shrink-0 snap-start text-left p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                     <CalendarClock className="w-3 h-3" />
-                    USER_SCHEDULED
+                    Reminder
                   </span>
                   <span className="text-[10px] font-medium text-slate-500">
                     {String(plan.plannedDate).slice(0, 10)}
@@ -256,19 +295,20 @@ export function HomeDashboard({
                   {formatCategoryLabel(plan.category)}
                   {plan.reminderNote ? ` • ${plan.reminderNote}` : ""}
                 </div>
-              </div>
+              </button>
             ))}
 
             {aiSuggestions.map((sug) => (
-              <div
+              <button
                 key={sug.id}
-                onClick={() => onNavigate("care_recovery")}
-                className="w-[255px] shrink-0 snap-start p-4 rounded-2xl bg-purple-50/70 border border-purple-200/80 shadow-2xs space-y-2 cursor-pointer"
+                type="button"
+                onClick={() => onNavigate("my_home", "care")}
+                className="w-[252px] shrink-0 snap-start text-left p-4 rounded-2xl bg-purple-50/70 border border-purple-200/80 shadow-2xs space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
                     <Sparkles className="w-3 h-3" />
-                    AI_SUGGESTED
+                    Suggested
                   </span>
                   <span className="text-[10px] font-medium text-purple-700 truncate">
                     {sug.interval}
@@ -280,26 +320,26 @@ export function HomeDashboard({
                 <div className="text-[11px] text-slate-700 line-clamp-2">
                   {sug.action}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}
       </section>
 
       {/* Recent Services List */}
-      <section className="space-y-2.5">
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
               Recent Services
             </h2>
             <p className="text-[11px] text-slate-500">
-              Verified household service history
+              Saved household service history
             </p>
           </div>
           <button
             type="button"
-            onClick={() => onNavigate("my_services")}
+            onClick={() => onNavigate("my_home", "services")}
             className="inline-flex items-center gap-0.5 text-xs font-semibold text-purple-700"
           >
             View All <ChevronRight className="w-3.5 h-3.5" />
@@ -311,26 +351,15 @@ export function HomeDashboard({
             <button
               key={rec.id}
               type="button"
-              onClick={() => onNavigate("my_services")}
-              className="w-full text-left flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 bg-white shadow-2xs hover:border-slate-300 transition-colors"
+              onClick={() => onNavigate("my_home", "services")}
+              className="w-full text-left flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs hover:border-slate-300 transition-colors"
             >
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                 <Wrench className="w-4 h-4" />
               </div>
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-900 truncate">
-                    {rec.title}
-                  </span>
-                  <span
-                    className={`text-[9px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                      resolveRecordProvenance(rec) === "DEMO_DATA"
-                        ? "bg-amber-100 text-amber-900"
-                        : "bg-emerald-100 text-emerald-800"
-                    }`}
-                  >
-                    {resolveRecordProvenance(rec)}
-                  </span>
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="text-xs font-bold text-slate-900 truncate">
+                  {rec.title}
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">
                   {formatCategoryLabel(rec.category)} •{" "}
@@ -338,7 +367,7 @@ export function HomeDashboard({
                   {rec.providerOrBrand ? ` • ${rec.providerOrBrand}` : ""}
                 </div>
               </div>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-2.5" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             </button>
           ))}
         </div>
