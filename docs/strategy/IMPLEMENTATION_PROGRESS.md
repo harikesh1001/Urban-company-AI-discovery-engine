@@ -224,3 +224,44 @@
 
 ### 3. Next Action Required to Resume Stages 2–5
 - Upgrade the Gemini API project/key from Free Tier (`500` RPD) to a paid/Tier-1 billing tier (or wait ~12h 16m per 500-request daily window), then resume `scripts/classify_corpus.ts` at `--concurrency 2 --max-rpm 20`.
+
+---
+
+## Phase 2B — Gemini API Billing, Model & Batch Processing Assessment (Verified)
+
+### 1. Model Verification (`gemini-3.5-flash-lite`)
+- **Live Model Metadata (`ai.models.get`):**
+  - `name`: `models/gemini-3.5-flash-lite` | `version`: `3.5-flash-lite-07-2026` | `thinking`: `true`
+  - **Context Limits:** `1,048,576` input tokens / `65,536` output tokens
+  - **Supported Actions:** `generateContent`, `countTokens`, `createCachedContent`, `batchGenerateContent`
+- **Official Pricing (per 1M tokens):**
+  - **Free Tier:** \$0 (observed `500` RPD cap on `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, ~20–30 RPM sustained ceiling)
+  - **Paid Tier (Standard Online):** **\$0.30 / 1M input**, **\$2.50 / 1M output** (includes thinking tokens)
+  - **Paid Tier (Batch API — 50% discount):** **\$0.15 / 1M input**, **\$1.25 / 1M output**
+- **API Key Project Status:** Verified via live `429` error that `GEMINI_API_KEY` is currently on a **Free Tier** Google AI Studio project. Exact Cloud Project ID/number should be confirmed in Google AI Studio (`aistudio.google.com`) before enabling billing.
+
+### 2. Remaining Classification Cost Estimate (`3,843` Unclassified Records)
+*(Computed from `301` verified `AI_CANDIDATE` runs: `239,741` input tokens, `102,490` output tokens; FX rate `₹93.10 / USD`. Estimates only — not actual billed invoices.)*
+
+- **Observed Averages:** `796.48` input tokens/request | `340.50` output tokens/request (`avgRemainingChars = 306.76` chars/record)
+- **Projected Totals (`3,843` requests):** **`3,060,879` input tokens** (~3.06M) | **`1,308,535` output tokens** (~1.31M)
+
+| Pricing Mode | Base Estimate (USD / INR) | With +20% Contingency (USD / INR) |
+| --- | --- | --- |
+| **Standard Paid Online** (\$0.30 in / \$2.50 out) | **\$4.19** / **₹390.05** | **\$5.03** / **₹468.06** |
+| **Batch API** (\$0.15 in / \$1.25 out) | **\$2.09** / **₹195.03** | **\$2.51** / **₹234.03** |
+
+### 3. Gemini Batch API Architecture Evaluation
+- **Model & SDK Support:** `gemini-3.5-flash-lite` supports `batchGenerateContent` and `@google/genai` exposes `ai.batches` (`InlinedRequest` / JSONL) with `GenerateContentConfig` (`responseMimeType: "application/json"`, `temperature: 0.1`).
+- **Record Mapping & Idempotency:** `InlinedRequest.metadata: { sourceRecordId }` (or JSONL `key`) maps responses back to `SourceRecord.id`. Per-item `InlinedResponse.error` allows failed items to remain unclassified for safe retry without writing fallback rows.
+- **Span Validation & DB Persistence:** Requires a lightweight batch-adapter (~100–150 LOC) reusing `ClassificationOutputSchema`, `extractValidatedSpans()`, and `prisma.$transaction(..., { maxWait: 10_000, timeout: 20_000 })`.
+- **Quota Ceiling:** Tier 1 Batch API allows up to **10,000,000 enqueued tokens** (~3.06M estimated input fits in 1–2 jobs) without per-minute RPM contention.
+
+### 4. Execution Options Comparison
+- **Option A (Wait for Free Tier 500 RPD Resets):** \$0 cost, **~8–10 days** (accounting for retries), high operational friction, high risk of fallback spikes if quota resets are hit mid-batch.
+- **Option B (Upgrade to Paid Tier + Controlled Online `20–40 RPM`):** **\$4.19–\$5.03** (₹390–₹468), **~1.5–3.2 hours** (at 20–40 RPM), zero new code needed (just add budget/no-fallback guard), high reliability.
+- **Option C (Upgrade to Paid Tier + Gemini Batch API):** **\$2.09–\$2.51** (₹195–₹234), **~2–24 hours async SLA**, requires ~100–150 LOC batch adapter, highest quota headroom (10M enqueued tokens, zero RPM throttling).
+
+### 5. Recommended Cost & Safety Controls
+- **Hard Spend Cap:** **\$8.00 USD** (~₹745 INR) project budget alert/limit in Google Cloud Billing + script-level `--max-spend-usd 8.00` cutoff.
+- **No Silent Fallback on Quota:** Add `--fail-on-quota` guard so `429` / `RESOURCE_EXHAUSTED` leaves records unclassified for retry instead of persisting `DETERMINISTIC_FALLBACK`.
