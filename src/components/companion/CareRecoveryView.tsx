@@ -104,7 +104,7 @@ export function CareRecoveryView({
       const fullSummary = [
         target ? `${target.title}:` : "",
         issueSummary.trim(),
-        supportingNote.trim() ? `(Ref: ${supportingNote.trim()})` : "",
+        supportingNote.trim() ? `Ref ${supportingNote.trim()}` : "",
       ]
         .filter(Boolean)
         .join(" ");

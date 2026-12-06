@@ -582,90 +582,91 @@ export async function seedSyntheticDemoHousehold(
     demoScenarioKey: scenarioKey,
   });
 
-  const ac = await createServiceMemoryRecord({
-    householdId: profile.id,
-    category: "AC_APPLIANCE",
-    title: "Split AC Foam-Jet Service (Master Bedroom)",
-    serviceDate: "2026-10-18",
-    providerOrBrand: "LG Dual Inverter 1.5T (Serviced via home care booking)",
-    description:
-      "Indoor coil foam-jet cleaning, drain line flush, and outdoor condenser wash.",
-    customerNotes:
-      "Technician noted drain pipe bend behind curtain should stay clear. Saved invoice in personal email.",
-    warrantyTerms:
-      "30-day service callback note entered by customer — verify against actual booking receipt.",
-    warrantyExpiresAt: "2026-11-17",
-    isDemo: true,
-  });
+  const [ac] = await Promise.all([
+    createServiceMemoryRecord({
+      householdId: profile.id,
+      category: "AC_APPLIANCE",
+      title: "Split AC Foam-Jet Service (Master Bedroom)",
+      serviceDate: "2026-10-18",
+      providerOrBrand: "LG Dual Inverter 1.5T (Serviced via home care booking)",
+      description:
+        "Indoor coil foam-jet cleaning, drain line flush, and outdoor condenser wash.",
+      customerNotes:
+        "Technician noted drain pipe bend behind curtain should stay clear. Saved invoice in personal email.",
+      warrantyTerms:
+        "30-day service callback note entered by customer — verify against actual booking receipt.",
+      warrantyExpiresAt: "2026-11-17",
+      isDemo: true,
+    }),
+    createServiceMemoryRecord({
+      householdId: profile.id,
+      category: "HOME_CLEANING",
+      title: "Bathroom & Kitchen Grout Deep Clean",
+      serviceDate: "2026-11-05",
+      providerOrBrand: "Household Deep Cleaning Visit",
+      description:
+        "Steam sanitization of kitchen tiles, exhaust degreasing, and bathroom hard-water scale removal.",
+      customerNotes:
+        "Avoid acidic cleaners on the matte black shower mixer.",
+      isDemo: true,
+    }),
+    createServiceMemoryRecord({
+      householdId: profile.id,
+      category: "REPAIR_MAINTENANCE",
+      title: "RO Water Purifier Filter & Membrane Check",
+      serviceDate: "2026-09-22",
+      providerOrBrand: "Aquaguard RO Unit",
+      description: "Sediment and carbon pre-filter replaced; TDS measured at 58 ppm.",
+      customerNotes: "Keep spare sediment cartridge box in utility cabinet.",
+      isDemo: true,
+    }),
+  ]);
 
-  await createServiceMemoryRecord({
-    householdId: profile.id,
-    category: "HOME_CLEANING",
-    title: "Bathroom & Kitchen Grout Deep Clean",
-    serviceDate: "2026-11-05",
-    providerOrBrand: "Household Deep Cleaning Visit",
-    description:
-      "Steam sanitization of kitchen tiles, exhaust degreasing, and bathroom hard-water scale removal.",
-    customerNotes:
-      "Avoid acidic cleaners on the matte black shower mixer.",
-    isDemo: true,
-  });
-
-  await createServiceMemoryRecord({
-    householdId: profile.id,
-    category: "REPAIR_MAINTENANCE",
-    title: "RO Water Purifier Filter & Membrane Check",
-    serviceDate: "2026-09-22",
-    providerOrBrand: "Aquaguard RO Unit",
-    description: "Sediment and carbon pre-filter replaced; TDS measured at 58 ppm.",
-    customerNotes: "Keep spare sediment cartridge box in utility cabinet.",
-    isDemo: true,
-  });
-
-  await createNextNeedPlan({
-    householdId: profile.id,
-    serviceRecordId: ac.record.id,
-    category: "AC_APPLIANCE",
-    title: "Check AC filter mesh before summer peak (Customer-Chosen Date)",
-    plannedDate: "2027-03-01",
-    reminderNote: "User-set reminder only; not an automatic booking.",
-    isDemo: true,
-  });
-
-  // Seed 1 open recovery issue and 1 resolved recovery issue (DEMO_DATA)
-  await db.careChecklistItem.createMany({
-    data: [
-      {
-        householdId: profile.id,
-        serviceRecordId: ac.record.id,
-        title:
-          "[RECOVERY | AWAITING_ACTION | Recurring Fault / Leak] Split AC Foam-Jet Service: Mild water drip near drain bend",
-        guidanceText:
-          "Observed 48h after visit. Prototype household tracker only — not connected to live Urban Company support.",
-        sourceCitation: "DEMO_DATA: Sample Post-Service Recovery Scenario",
-        warrantyDisclaimer: STANDARD_WARRANTY_DISCLAIMER,
-        category: "AC_APPLIANCE",
-        isCompleted: false,
-        contentOrigin: "DEMO_DATA",
-        isDemo: true,
-      },
-      {
-        householdId: profile.id,
-        serviceRecordId: ac.record.id,
-        title:
-          "[RECOVERY | RESOLVED | Conduct / Cleanup] Bathroom & Kitchen Grout Deep Clean: Exhaust fan cover re-aligned",
-        guidanceText:
-          "Follow-up completed and verified by household. Prototype demonstration record.",
-        sourceCitation: "DEMO_DATA: Sample Resolved Recovery Scenario",
-        warrantyDisclaimer: STANDARD_WARRANTY_DISCLAIMER,
-        category: "HOME_CLEANING",
-        isCompleted: true,
-        completedAt: new Date("2026-11-07T10:00:00Z"),
-        contentOrigin: "DEMO_DATA",
-        isDemo: true,
-      },
-    ],
-  });
+  await Promise.all([
+    createNextNeedPlan({
+      householdId: profile.id,
+      serviceRecordId: ac.record.id,
+      category: "AC_APPLIANCE",
+      title: "Check AC filter mesh before summer peak (Customer-Chosen Date)",
+      plannedDate: "2027-03-01",
+      reminderNote: "User-set reminder only; not an automatic booking.",
+      isDemo: true,
+    }),
+    // Seed 1 open recovery issue and 1 resolved recovery issue (DEMO_DATA)
+    db.careChecklistItem.createMany({
+      data: [
+        {
+          householdId: profile.id,
+          serviceRecordId: ac.record.id,
+          title:
+            "[RECOVERY | AWAITING_ACTION | Recurring Fault / Leak] Split AC Foam-Jet Service: Mild water drip near drain bend",
+          guidanceText:
+            "Observed 48h after visit. Prototype household tracker only — not connected to live Urban Company support.",
+          sourceCitation: "DEMO_DATA: Sample Post-Service Recovery Scenario",
+          warrantyDisclaimer: STANDARD_WARRANTY_DISCLAIMER,
+          category: "AC_APPLIANCE",
+          isCompleted: false,
+          contentOrigin: "DEMO_DATA",
+          isDemo: true,
+        },
+        {
+          householdId: profile.id,
+          serviceRecordId: ac.record.id,
+          title:
+            "[RECOVERY | RESOLVED | Conduct / Cleanup] Bathroom & Kitchen Grout Deep Clean: Exhaust fan cover re-aligned",
+          guidanceText:
+            "Follow-up completed and verified by household. Prototype demonstration record.",
+          sourceCitation: "DEMO_DATA: Sample Resolved Recovery Scenario",
+          warrantyDisclaimer: STANDARD_WARRANTY_DISCLAIMER,
+          category: "HOME_CLEANING",
+          isCompleted: true,
+          completedAt: new Date("2026-11-07T10:00:00Z"),
+          contentOrigin: "DEMO_DATA",
+          isDemo: true,
+        },
+      ],
+    }),
+  ]);
 
   return { profile, rawToken };
 }
