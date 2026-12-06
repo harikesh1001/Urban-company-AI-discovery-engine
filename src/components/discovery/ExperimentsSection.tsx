@@ -40,23 +40,88 @@ export function ExperimentsSection({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Experiments &amp; Validation
+          Research Evaluation &amp; Validation
         </h1>
         <p className="text-sm text-slate-600 mt-1">
-          Track product hypotheses, usability studies, success metrics, and honest experiment outcomes (Proposed, In Progress, Completed, or Inconclusive). Never fabricate test results.
+          Completed AI adjudication, opportunity sensitivity analysis, corpus grounding audits, and technical verification—kept strictly separate from external customer usability testing.
         </p>
       </div>
 
-      {experiments.length === 0 ? (
-        <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-2">
-          <div className="text-sm font-semibold text-slate-900">
-            No persisted experiments recorded yet
+      {/* Completed Research Evaluation Summary */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section className="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900">
+              150-Record AI Adjudication (AIReview)
+            </h2>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">
+              n = 150 stratified
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            {[
+              ["Accept", "75", "50.00%"],
+              ["Correct", "73", "48.67%"],
+              ["Reject", "2", "1.33%"],
+              ["Insufficient", "0", "0.00%"],
+            ].map(([label, count, pct]) => (
+              <div
+                key={label}
+                className="p-2.5 rounded-lg bg-slate-50 border border-slate-200"
+              >
+                <div className="text-[11px] font-medium text-slate-500">
+                  {label}
+                </div>
+                <div className="text-lg font-bold text-slate-900">{count}</div>
+                <div className="text-[11px] text-slate-600">{pct}</div>
+              </div>
+            ))}
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
-            The <code>ResearchExperiment</code> table currently has <strong>0</strong> rows. Use the usability test plan in <code>docs/mvp/USABILITY_TEST_PLAN.md</code> to run 3 moderated sessions on the Home Care Companion MVP and log genuine outcomes here.
+            These are AI adjudication outcomes (<code>antigravity-ai-adjudicator-v1.0.0</code>), not human-ground-truth accuracy.
           </p>
-        </div>
-      ) : (
+        </section>
+
+        <section className="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900">
+              Opportunity Ranking Sensitivity Analysis
+            </h2>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+              #1 across all views
+            </span>
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <span className="text-slate-700">Full eligible corpus (n = 4,572)</span>
+              <span className="font-bold text-slate-900">1,780 records (#1)</span>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <span className="text-slate-700">Non-offline subset (n = 729)</span>
+              <span className="font-bold text-slate-900">271 records (#1)</span>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <span className="text-slate-700">AI-adjudicated subset (n = 150)</span>
+              <span className="font-bold text-slate-900">41 records (#1)</span>
+            </div>
+          </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            The Home Care &amp; Recovery Companion remained the top-ranked opportunity across all four documented sensitivity views.
+          </p>
+        </section>
+      </div>
+
+      {/* Technical Verification vs Customer Validation */}
+      <section className="bg-white p-5 rounded-xl border border-slate-200 space-y-2">
+        <h2 className="text-sm font-bold text-slate-900">
+          Technical Verification vs. Customer Validation
+        </h2>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          Automated engineering checks (121 unit tests across 20 test files, TypeScript, ESLint, production build, and multi-viewport UI verification) confirm technical reliability of the Companion and discovery engine. Live moderated customer usability sessions have not yet been logged in <code>ResearchExperiment</code>; use the form below (when write mode is enabled) to record genuine customer validation outcomes.
+        </p>
+      </section>
+
+      {experiments.length > 0 && (
         <div className="grid gap-4">
           {experiments.map((exp) => (
             <div

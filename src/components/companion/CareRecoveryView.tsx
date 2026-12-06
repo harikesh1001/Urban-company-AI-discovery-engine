@@ -523,7 +523,7 @@ export function CareRecoveryView({
                     Report Post-Service Issue
                   </h2>
                   <p className="text-[11px] text-amber-800">
-                    Prototype household tracker — not synced to live UC CRM.
+                    Household issue tracker — not connected to live UC support or dispatch.
                   </p>
                 </div>
                 <button

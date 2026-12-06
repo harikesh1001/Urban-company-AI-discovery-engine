@@ -75,11 +75,14 @@ export function CompanionShell({
 
       <div className="hidden lg:flex fixed bottom-4 right-5 z-10 items-center gap-2 text-[11px] text-slate-400">
         <span className="w-2 h-2 rounded-full bg-emerald-400" />
-        <span>Mobile Prototype • 390 × 844</span>
+        <span>Mobile View • 390 × 844</span>
       </div>
 
       {/* Smartphone Frame on Desktop / Full-Screen App on Mobile */}
-      <div className="w-full h-[100dvh] md:w-[390px] md:h-[min(844px,calc(100dvh-2.5rem))] md:rounded-[44px] md:border-[10px] md:border-neutral-900 md:shadow-[0_28px_75px_-15px_rgba(0,0,0,0.8)] md:ring-1 md:ring-white/15 bg-slate-50 text-slate-900 flex flex-col relative overflow-hidden">
+      <div
+        data-phone-frame="true"
+        className="w-full h-[100dvh] md:w-[390px] md:h-[min(844px,calc(100dvh-2.5rem))] md:rounded-[44px] md:border-[10px] md:border-neutral-900 md:shadow-[0_28px_75px_-15px_rgba(0,0,0,0.8)] md:ring-1 md:ring-white/15 bg-slate-50 text-slate-900 flex flex-col relative overflow-hidden"
+      >
         {/* Realistic Mobile Status Bar */}
         <div
           aria-hidden="true"
@@ -174,7 +177,7 @@ export function CompanionShell({
 
             <footer className="pt-4 pb-2 text-[10px] leading-relaxed text-slate-400 text-center space-y-1">
               <p>
-                Urban Company Consumer Prototype • Saved per household session.
+                Urban Company Home Care • Saved per household session.
               </p>
               <Link
                 href="/"
@@ -269,7 +272,9 @@ export function CompanionShell({
                   {profile?.householdType || "Household"}
                 </div>
                 <div className="text-[11px] text-slate-500 pt-1 leading-relaxed">
-                  Records are saved in PostgreSQL (Supabase) and isolated to your session cookie.
+                  {profile?.isDemo
+                    ? "Includes sample household data for exploration. Live Urban Company booking, payment, dispatch, and support systems are not connected."
+                    : "Records are saved in PostgreSQL (Supabase) and isolated to your session cookie. Live Urban Company booking, payment, dispatch, and support systems are not connected."}
                 </div>
               </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Sparkles,
   X,
@@ -100,7 +100,7 @@ export const INTERACTIVE_SCENARIOS: ScenarioDefinition[] = [
         title: "Report or update an issue",
         instruction:
           "Tap Report Issue (or Add follow-up update) to see how issues are logged and tracked.",
-        hint: "Prototype note: live Urban Company support & dispatch are not connected.",
+        hint: "Note: live Urban Company support & dispatch are not connected.",
       },
     ],
   },
@@ -109,6 +109,7 @@ export const INTERACTIVE_SCENARIOS: ScenarioDefinition[] = [
 interface GuidedWalkthroughProps {
   mode: "none" | "welcome" | "tour" | "scenario";
   tourStep: number; // 1..7
+  activeTarget?: string | null;
   scenarioId: ScenarioId | null;
   scenarioStep: number; // 1..N
   onStartTour: () => void;
@@ -127,6 +128,7 @@ interface GuidedWalkthroughProps {
 export function GuidedWalkthrough({
   mode,
   tourStep,
+  activeTarget,
   scenarioId,
   scenarioStep,
   onStartTour,
@@ -140,16 +142,76 @@ export function GuidedWalkthrough({
   onBackScenarioStep,
   onExitScenario,
 }: GuidedWalkthroughProps) {
+  const [spotlight, setSpotlight] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    placeCardTop: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (mode !== "tour" || !activeTarget) {
+      setSpotlight(null);
+      return;
+    }
+
+    const measure = () => {
+      const frame = document.querySelector('[data-phone-frame="true"]');
+      const target = document.querySelector(`[data-tour="${activeTarget}"]`);
+      if (!frame || !target) {
+        setSpotlight(null);
+        return;
+      }
+      const frameRect = frame.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const pad = 6;
+      const x = Math.max(8, targetRect.left - frameRect.left - pad);
+      const y = Math.max(8, targetRect.top - frameRect.top - pad);
+      const maxWidth = Math.max(40, frameRect.width - x - 8);
+      const width = Math.min(targetRect.width + pad * 2, maxWidth);
+      const height = Math.min(targetRect.height + pad * 2, frameRect.height - y - 78);
+      const centerY = y + height / 2;
+      setSpotlight({
+        x,
+        y,
+        width: Math.max(40, width),
+        height: Math.max(36, height),
+        placeCardTop: centerY > frameRect.height * 0.52,
+      });
+    };
+
+    const targetEl = document.querySelector(`[data-tour="${activeTarget}"]`);
+    if (targetEl && typeof (targetEl as HTMLElement).scrollIntoView === "function") {
+      (targetEl as HTMLElement).scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+
+    measure();
+    const t1 = window.setTimeout(measure, 120);
+    const t2 = window.setTimeout(measure, 300);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+    };
+  }, [mode, tourStep, activeTarget]);
+
   if (mode === "none") return null;
 
-  // Part 2A: First-time Welcome Overlay
+  // Part 2: Simplified First-Time Welcome Overlay
   if (mode === "welcome") {
     return (
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Welcome to your Home Care Companion"
-        className="absolute inset-0 z-40 bg-slate-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="absolute inset-0 z-40 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <div className="w-full bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4">
           <div className="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center">
@@ -161,12 +223,8 @@ export function GuidedWalkthrough({
               Welcome to your Home Care Companion
             </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Your home services, maintenance reminders, service history, and issue resolution — all in one place.
+              Manage your home services, maintenance, and service-related issues in one place, with AI-powered assistance.
             </p>
-          </div>
-
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
-            This prototype uses sample household information and does not connect to live Urban Company bookings or support.
           </div>
 
           <div className="space-y-2.5 pt-1">
@@ -281,20 +339,44 @@ export function GuidedWalkthrough({
     );
   }
 
-  // Part 2B: Interactive 7-Step Tour
+  // Part 3: Dark Spotlight Interactive 7-Step Tour
   const isCenteredStep = tourStep === 7;
+  const cardPlacementClass = isCenteredStep
+    ? "absolute inset-0 z-40 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+    : spotlight?.placeCardTop
+      ? "absolute inset-x-3 top-[92px] z-40 pointer-events-auto"
+      : "absolute inset-x-3 bottom-[76px] z-40 pointer-events-auto";
 
   return (
-    <div
-      role="dialog"
-      aria-modal={isCenteredStep ? "true" : "false"}
-      aria-label={`Guided Tour Step ${tourStep} of ${TOTAL_WALKTHROUGH_STEPS}`}
-      className={
-        isCenteredStep
-          ? "absolute inset-0 z-40 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4"
-          : "absolute inset-x-3 bottom-[76px] z-30 pointer-events-auto"
-      }
-    >
+    <>
+      {!isCenteredStep && spotlight && (
+        <div
+          aria-hidden="true"
+          className="absolute z-30 pointer-events-none rounded-2xl border-2 border-purple-400 transition-all duration-200"
+          style={{
+            left: spotlight.x,
+            top: spotlight.y,
+            width: spotlight.width,
+            height: spotlight.height,
+            boxShadow:
+              "0 0 0 4px rgba(168, 85, 247, 0.32), 0 0 0 9999px rgba(2, 6, 23, 0.72)",
+          }}
+        />
+      )}
+
+      {!isCenteredStep && !spotlight && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-30 pointer-events-none bg-slate-950/65"
+        />
+      )}
+
+      <div
+        role="dialog"
+        aria-modal={isCenteredStep ? "true" : "false"}
+        aria-label={`Guided Tour Step ${tourStep} of ${TOTAL_WALKTHROUGH_STEPS}`}
+        className={cardPlacementClass}
+      >
       <div className="w-full max-h-[75dvh] overflow-y-auto bg-white rounded-3xl border border-purple-200 shadow-2xl p-4 space-y-3">
         {/* Progress & Skip */}
         <div className="flex items-center justify-between gap-2">
@@ -401,7 +483,7 @@ export function GuidedWalkthrough({
               5. Issue Resolution
             </h2>
             <p className="text-slate-600 leading-relaxed">
-              Report a service-related issue and track it across 5 stages. Note: live Urban Company support and professional dispatch are not connected in this prototype.
+              Report a service-related issue and track it across 5 stages. Note: live Urban Company support and professional dispatch are not connected.
             </p>
             <p className="text-[11px] font-medium text-purple-800">
               Try: Tap Report Issue or Add follow-up update, or tap Next for AI Companion.
@@ -477,6 +559,7 @@ export function GuidedWalkthrough({
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Sparkles, Plus } from "lucide-react";
 
 interface ThemesInsightsSectionProps {
@@ -29,7 +29,7 @@ export function ThemesInsightsSection({
   const [syntheticDisclaimer, setSyntheticDisclaimer] = useState<string>("");
   const [suggestLoading, setSuggestLoading] = useState(false);
 
-  async function loadCandidateThemes() {
+  const loadCandidateThemes = useCallback(async () => {
     setSuggestLoading(true);
     try {
       const res = await fetch("/api/themes/suggest");
@@ -42,7 +42,11 @@ export function ThemesInsightsSection({
     } finally {
       setSuggestLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    void loadCandidateThemes();
+  }, [loadCandidateThemes]);
 
   async function saveCandidateAsExploratory(cand: any) {
     if (!cand.sampleEvidenceLinks?.length) return;
@@ -96,8 +100,8 @@ export function ThemesInsightsSection({
         >
           <Sparkles className="w-3.5 h-3.5" />
           {suggestLoading
-            ? "Clustering Evidence..."
-            : "Discover Candidate Themes from Evidence"}
+            ? "Refreshing Evidence Clusters..."
+            : "Refresh Evidence Clusters"}
         </button>
       </div>
 
@@ -130,7 +134,8 @@ export function ThemesInsightsSection({
                   </span>
                 </div>
                 <div className="text-xs text-slate-600">
-                  <strong>{c.uniqueRecordCount}</strong> / {c.denominatorUsed ?? denominatorUsed} unique records •{" "}
+                  <strong>{c.uniqueRecordCount}</strong> / {c.denominatorUsed ?? denominatorUsed} eligible records (
+                  {(((c.uniqueRecordCount ?? 0) / Math.max(1, c.denominatorUsed ?? denominatorUsed)) * 100).toFixed(1)}%) •{" "}
                   <span className="text-red-700">{c.negativeCount} negative/mixed</span>{" "}
                   •{" "}
                   <span className="text-emerald-700">

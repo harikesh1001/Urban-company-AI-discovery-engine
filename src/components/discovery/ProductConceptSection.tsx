@@ -40,14 +40,14 @@ export function ProductConceptSection() {
             Product Concept &amp; Features — Home Care Companion
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            How Phase 8 research synthesis translates into the interactive Urban Company-style Home Care &amp; Recovery Companion prototype.
+            How research synthesis translates into the Urban Company Home Care &amp; Recovery Companion: Research finding → Customer problem → Product opportunity → Companion feature.
           </p>
         </div>
         <Link
           href="/companion"
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 self-start"
         >
-          Launch Companion Prototype <ArrowRight className="w-3.5 h-3.5" />
+          Open Home Care Companion <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 

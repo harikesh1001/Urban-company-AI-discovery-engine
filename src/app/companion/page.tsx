@@ -183,11 +183,33 @@ export default function HomeCareCompanionPage() {
       const res = await fetchWithTimeout("/api/companion/profile");
       if (!res.ok) throw new Error("Failed to load household session.");
       const data = await res.json();
-      setAuthenticated(Boolean(data.authenticated));
       if (data.authenticated && data.dashboard) {
+        setAuthenticated(true);
         applyDashboard(data.dashboard);
         restoreOrInitOnboarding();
       } else {
+        let explicitlySignedOut = false;
+        try {
+          explicitlySignedOut =
+            sessionStorage.getItem("uc_companion_signed_out") === "1";
+        } catch {
+          explicitlySignedOut = false;
+        }
+        if (!explicitlySignedOut) {
+          const demoRes = await fetchWithTimeout("/api/companion/profile", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: "demo" }),
+          });
+          const demoData = await demoRes.json();
+          if (demoRes.ok && demoData?.dashboard) {
+            setAuthenticated(true);
+            applyDashboard(demoData.dashboard);
+            restoreOrInitOnboarding();
+            return;
+          }
+        }
+        setAuthenticated(false);
         applyDashboard(null);
       }
     } catch (err) {
@@ -224,6 +246,11 @@ export default function HomeCareCompanionPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not create profile.");
+      try {
+        sessionStorage.removeItem("uc_companion_signed_out");
+      } catch {
+        // Ignore storage errors
+      }
       setAuthenticated(true);
       applyDashboard(data.dashboard);
       setStatusMessage("Household profile created and saved.");
@@ -250,12 +277,14 @@ export default function HomeCareCompanionPage() {
         body: JSON.stringify({ mode: "demo" }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not load demo household.");
+      if (!res.ok) throw new Error(data.error || "Could not load household.");
+      try {
+        sessionStorage.removeItem("uc_companion_signed_out");
+      } catch {
+        // Ignore storage errors
+      }
       setAuthenticated(true);
       applyDashboard(data.dashboard);
-      setStatusMessage(
-        "Sample household loaded. Live Urban Company bookings and support are not connected."
-      );
       setActiveDestination("home");
       restoreOrInitOnboarding();
     } catch (err) {
@@ -268,6 +297,11 @@ export default function HomeCareCompanionPage() {
   }
 
   async function handleSignOut() {
+    try {
+      sessionStorage.setItem("uc_companion_signed_out", "1");
+    } catch {
+      // Ignore storage errors
+    }
     try {
       await fetchWithTimeout("/api/companion/profile", {
         method: "DELETE",
@@ -365,14 +399,14 @@ export default function HomeCareCompanionPage() {
           category: payload.category,
           serviceRecordId: payload.serviceRecordId || undefined,
           guidanceText:
-            "Customer-logged post-service recovery issue (Prototype tracker — not synced to live Urban Company CRM).",
+            "Customer-logged post-service recovery issue (Household tracker — not connected to live Urban Company CRM).",
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to log recovery issue.");
       if (data?.item) setChecklistItems((prev) => [data.item, ...prev]);
       setStatusMessage(
-        "Recovery issue saved (Prototype workflow — not synced to live UC support)."
+        "Recovery issue saved (not connected to live Urban Company support)."
       );
       setIssueTargetServiceId(null);
       return true;
@@ -749,6 +783,7 @@ export default function HomeCareCompanionPage() {
           <GuidedWalkthrough
             mode={onboardingMode}
             tourStep={tourStep}
+            activeTarget={activeTourTarget}
             scenarioId={scenarioId}
             scenarioStep={scenarioStep}
             onStartTour={startTour}

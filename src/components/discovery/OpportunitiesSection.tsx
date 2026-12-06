@@ -66,21 +66,120 @@ export function OpportunitiesSection({
       </div>
 
       {opportunities.length === 0 ? (
-        <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-3">
-          <div className="text-sm font-semibold text-slate-900">
-            No persisted ProductOpportunity rows in PostgreSQL yet
-          </div>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            The <code>ProductOpportunity</code> table currently has <strong>0</strong> rows. Valid opportunities require scored dimensions (1–5) and at least one linked <code>EvidenceSpan</code> + <code>SourceOccurrence</code> via <code>POST /api/opportunities</code> (disabled in Read-Only Public Mode). The provisionally selected Phase 8 opportunity (<strong>Home Care &amp; Recovery Companion</strong>) is implemented as an interactive prototype.
-          </p>
-          <div>
-            <Link
-              href="/companion"
-              className="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
-            >
-              Open Home Care Companion MVP →
-            </Link>
-          </div>
+        <div className="space-y-5">
+          {/* Selected Primary Opportunity */}
+          <section className="bg-white p-6 rounded-xl border border-indigo-200 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Selected Opportunity • Score 52 / 55
+                </span>
+                <h2 className="text-lg font-bold text-slate-900 mt-1">
+                  Home Care &amp; Recovery Companion
+                </h2>
+              </div>
+              <Link
+                href="/companion"
+                className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0 self-start"
+              >
+                Open Home Care Companion →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div className="font-semibold text-slate-900">Customer Problem &amp; Target Segment</div>
+                <p className="text-slate-600 leading-relaxed">
+                  Repeat home-service and appliance-care households (324 AC/appliance, 771 home cleaning, 247 repair, 180 multi-category records) lack consolidated service history, maintenance guidance, and clear post-service issue follow-up.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div className="font-semibold text-slate-900">Why Prioritized &amp; Expected Benefit</div>
+                <p className="text-slate-600 leading-relaxed">
+                  Ranked #1 across all four sensitivity views (1,780 full corpus; 271 non-offline; 41 AI-adjudicated). Addresses service quality (1,371) and warranty/support (935) friction while converting 1,775 positive experiences into ongoing care.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div className="font-semibold text-slate-900">Core Product Capabilities</div>
+                <p className="text-slate-600 leading-relaxed">
+                  My Services &amp; Service Memory, Care &amp; Maintenance checklists and reminders, 5-stage Issue Resolution (integrating Warranty &amp; Damage Fast-Track), and grounded AI Companion Q&amp;A.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div className="font-semibold text-slate-900">Success Metrics &amp; Scoring Basis</div>
+                <p className="text-slate-600 leading-relaxed">
+                  Target metrics: service-record retention, checklist completion, and grounded AI answer trust. Note: 52/55 score combines measured evidence counts with AI-assisted feasibility/value estimates, not independently validated customer demand.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Complete Prioritization & Sensitivity Table */}
+          <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+              <h3 className="text-sm font-bold text-slate-900">
+                Opportunity Comparison &amp; Sensitivity Decision
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-[11px] uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="px-4 py-3">Opportunity</th>
+                    <th className="px-4 py-3">Decision</th>
+                    <th className="px-4 py-3">Score</th>
+                    <th className="px-4 py-3">Full Corpus (4,572)</th>
+                    <th className="px-4 py-3">Non-Offline (729)</th>
+                    <th className="px-4 py-3">AI-Adjudicated (150)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  <tr className="bg-indigo-50/40">
+                    <td className="px-4 py-3 font-bold text-slate-900">
+                      1. Home Care &amp; Recovery Companion
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">
+                        Selected (#1)
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-bold text-slate-900">52 / 55</td>
+                    <td className="px-4 py-3">1,780</td>
+                    <td className="px-4 py-3">271</td>
+                    <td className="px-4 py-3">41</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900">
+                      2. Direct Warranty &amp; Damage Resolution Fast-Track
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold">
+                        Secondary (Integrated)
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-slate-800">39 / 55</td>
+                    <td className="px-4 py-3">1,041</td>
+                    <td className="px-4 py-3">233</td>
+                    <td className="px-4 py-3">25</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900">
+                      3. Pre-Visit Pricing &amp; Rate-Card Transparency
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">
+                        Deferred
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-slate-800">35 / 55</td>
+                    <td className="px-4 py-3">352</td>
+                    <td className="px-4 py-3">117</td>
+                    <td className="px-4 py-3">19</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">

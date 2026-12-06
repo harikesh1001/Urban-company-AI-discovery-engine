@@ -50,7 +50,7 @@ const SECTION_META: Record<
   journey: { group: "Research Pipeline", label: "Customer Journey" },
   themes: { group: "Research Pipeline", label: "Themes & Insights" },
   opportunities: { group: "Research Pipeline", label: "Product Opportunities" },
-  experiments: { group: "Research Pipeline", label: "Experiments & Validation" },
+  experiments: { group: "Research Pipeline", label: "Research Evaluation & Validation" },
   product_concept: { group: "Product", label: "Product Concept & Features" },
   copilot: { group: "Tools", label: "Research Copilot" },
   evaluation: { group: "Tools", label: "Data Quality & Evaluation" },
@@ -136,7 +136,7 @@ export function WorkspaceShell({
         },
         {
           id: "experiments",
-          label: "Experiments & Validation",
+          label: "Research Evaluation & Validation",
           icon: FlaskConical,
           badge: badges?.experiments,
         },
@@ -272,7 +272,7 @@ export function WorkspaceShell({
       </nav>
 
       <div className="p-3 border-t border-slate-200 text-[11px] text-slate-500">
-        Evidence-led retention intelligence &amp; Home Care Companion prototype
+        Evidence-led retention intelligence &amp; Home Care Companion
       </div>
     </div>
   );

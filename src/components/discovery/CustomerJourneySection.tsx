@@ -35,6 +35,60 @@ export function CustomerJourneySection({
         </p>
       </div>
 
+      {/* End-to-End Problem & Companion Solution Journey */}
+      <section className="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+            End-to-End Product Journey
+          </div>
+          <h2 className="text-base font-bold text-slate-900 mt-0.5">
+            From completed service to ongoing care &amp; grounded AI assistance
+          </h2>
+          <p className="text-xs text-slate-600 mt-0.5">
+            Connects observed empirical journey friction to Companion capabilities (note: live Urban Company booking and support operations are not connected).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          {[
+            {
+              step: "1. Service Delivery",
+              need: "Reliable home visit",
+              pain: "Rushed or incomplete work (1,371 quality records)",
+              response: "Post-service verification checklists in Care",
+            },
+            {
+              step: "2. Service History",
+              need: "Retain visit details",
+              pain: "Technician notes & dates lost in scattered chats",
+              response: "Structured Service Memory in My Services",
+            },
+            {
+              step: "3. Ongoing Care",
+              need: "Know when to service next",
+              pain: "No clear seasonal maintenance guidance",
+              response: "Care checklists & user-controlled reminders",
+            },
+            {
+              step: "4. Issue & AI Follow-Up",
+              need: "Clear next steps & answers",
+              pain: "Support loops & ungrounded answers (935 records)",
+              response: "5-stage Issue Resolution & grounded AI Companion",
+            },
+          ].map((item) => (
+            <div
+              key={item.step}
+              className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5"
+            >
+              <div className="font-bold text-indigo-700">{item.step}</div>
+              <div><strong>Need:</strong> {item.need}</div>
+              <div className="text-slate-600"><strong>Pain:</strong> {item.pain}</div>
+              <div className="text-slate-900"><strong>Response:</strong> {item.response}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {stages.length === 0 ? (
         <div className="bg-white p-6 rounded-xl border border-slate-200 text-sm text-slate-600">
           No classified journey stage signals found yet.
