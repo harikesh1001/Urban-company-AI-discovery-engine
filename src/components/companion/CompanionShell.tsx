@@ -12,6 +12,9 @@ import {
   LogOut,
   X,
   ArrowLeft,
+  Wifi,
+  Battery,
+  Signal,
 } from "lucide-react";
 import type { CompanionDestination } from "./types";
 
@@ -32,12 +35,28 @@ interface CompanionShellProps {
 const NAV_ITEMS: Array<{
   id: CompanionDestination;
   label: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "home", label: "Home", icon: Home },
-  { id: "my_services", label: "My Services", icon: Wrench },
-  { id: "care_recovery", label: "Care & Recovery", icon: ShieldCheck },
-  { id: "ai_companion", label: "AI Companion", icon: Sparkles },
+  { id: "home", label: "Home", shortLabel: "Home", icon: Home },
+  {
+    id: "my_services",
+    label: "My Services",
+    shortLabel: "My Services",
+    icon: Wrench,
+  },
+  {
+    id: "care_recovery",
+    label: "Care & Recovery",
+    shortLabel: "Care",
+    icon: ShieldCheck,
+  },
+  {
+    id: "ai_companion",
+    label: "AI Companion",
+    shortLabel: "AI",
+    icon: Sparkles,
+  },
 ];
 
 export function CompanionShell({
@@ -54,234 +73,258 @@ export function CompanionShell({
   children,
 }: CompanionShellProps) {
   const [profileOpen, setProfileOpen] = useState(false);
+  const isChatMode = authenticated && activeDestination === "ai_companion";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col pb-20 md:pb-8">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href="/"
-              title="Back to Research Workspace"
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 pr-2 border-r border-slate-200"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Research
-            </Link>
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-neutral-950 text-white flex items-center justify-center text-xs font-extrabold shrink-0">
-                UC
+    <div className="min-h-[100dvh] w-full bg-slate-50 md:bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] md:from-slate-800 md:via-neutral-950 md:to-black md:flex md:items-center md:justify-center md:p-5 lg:p-8 relative">
+      {/* Subtle Desktop Presentation Chrome (hidden on mobile) */}
+      <div className="hidden md:flex fixed top-4 left-5 z-10 items-center gap-2.5">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-slate-200 backdrop-blur transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Research Workspace
+        </Link>
+      </div>
+
+      <div className="hidden lg:flex fixed bottom-4 right-5 z-10 items-center gap-2 text-[11px] text-slate-400">
+        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+        <span>Mobile Prototype • 390 × 844</span>
+      </div>
+
+      {/* Smartphone Frame on Desktop / Full-Screen App on Mobile */}
+      <div className="w-full h-[100dvh] md:w-[390px] md:h-[min(844px,calc(100dvh-2.5rem))] md:rounded-[44px] md:border-[10px] md:border-neutral-900 md:shadow-[0_28px_75px_-15px_rgba(0,0,0,0.8)] md:ring-1 md:ring-white/15 bg-slate-50 text-slate-900 flex flex-col relative overflow-hidden">
+        {/* Realistic Mobile Status Bar */}
+        <div
+          aria-hidden="true"
+          className="shrink-0 bg-white pt-[env(safe-area-inset-top)]"
+        >
+          <div className="h-7 px-5 flex items-center justify-between text-[11px] font-semibold text-slate-900 select-none">
+            <span className="tabular-nums tracking-tight">9:41</span>
+            <div className="hidden md:block w-24 h-4 bg-neutral-950 rounded-full" />
+            <div className="flex items-center gap-1.5 text-slate-800">
+              <Signal className="w-3 h-3" />
+              <Wifi className="w-3 h-3" />
+              <Battery className="w-3.5 h-3.5" />
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile App Header */}
+        <header className="shrink-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-neutral-950 text-white flex items-center justify-center text-xs font-extrabold shrink-0 shadow-xs">
+              UC
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold tracking-tight text-slate-900 truncate leading-tight">
+                Home Care
               </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold tracking-tight text-slate-900 truncate">
-                  Home Care Companion
-                </div>
-                <div className="text-[11px] text-slate-500 truncate">
-                  {profile?.city || "Urban Company Consumer Prototype"}
-                </div>
+              <div className="text-[11px] text-slate-500 truncate leading-tight">
+                {profile?.city || "Urban Company Companion"}
               </div>
             </div>
           </div>
 
-          {/* Desktop 4-tab navigation (lg+ so 768px tablet stays uncluttered) */}
-          {authenticated && (
-            <nav
-              aria-label="Primary navigation"
-              className="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0"
-            >
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = activeDestination === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onNavigate(item.id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                      active
-                        ? "bg-white text-slate-950 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{item.label}</span>
-                    {item.id === "care_recovery" && openIssuesCount > 0 && (
-                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                        {openIssuesCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
-
-          {/* Household selector & profile access */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {profile?.isDemo && (
-              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
                 DEMO_DATA
               </span>
             )}
-            {authenticated && (
+            {authenticated ? (
               <button
                 type="button"
                 onClick={() => setProfileOpen(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800"
+                aria-label="Household Profile and Settings"
+                className="inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-800 min-h-[36px]"
               >
-                <User className="w-3.5 h-3.5 text-purple-700 shrink-0" />
-                <span className="max-w-[90px] sm:max-w-[130px] truncate">
+                <span className="w-5 h-5 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                  <User className="w-3 h-3" />
+                </span>
+                <span className="max-w-[92px] truncate">
                   {profile?.displayName || "Household"}
                 </span>
               </button>
+            ) : (
+              <Link
+                href="/"
+                className="md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-slate-200 text-[11px] font-medium text-slate-600"
+              >
+                <ArrowLeft className="w-3 h-3" />
+                Research
+              </Link>
             )}
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-5">
+        {/* Inline Toast / Status Banner */}
         {(statusMessage || errorMessage) && (
-          <div
-            role="status"
-            className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
-              errorMessage
-                ? "bg-red-50 border-red-200 text-red-900"
-                : "bg-emerald-50 border-emerald-200 text-emerald-900"
-            }`}
-          >
-            <span>{errorMessage || statusMessage}</span>
-            <button
-              type="button"
-              onClick={onClearMessages}
-              aria-label="Dismiss notification"
-              className="text-current opacity-70 hover:opacity-100"
+          <div className="shrink-0 px-3 pt-2.5 bg-slate-50">
+            <div
+              role="status"
+              className={`px-3 py-2.5 rounded-2xl border text-xs flex items-center justify-between gap-2 shadow-2xs ${
+                errorMessage
+                  ? "bg-red-50 border-red-200 text-red-900"
+                  : "bg-emerald-50 border-emerald-200 text-emerald-900"
+              }`}
             >
-              <X className="w-4 h-4" />
-            </button>
+              <span className="leading-snug">{errorMessage || statusMessage}</span>
+              <button
+                type="button"
+                onClick={onClearMessages}
+                aria-label="Dismiss notification"
+                className="p-1 text-current opacity-70 hover:opacity-100 shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         )}
 
-        {children}
-      </main>
+        {/* Main Scrollable App Body (Chat view manages its own scroll + sticky composer) */}
+        {isChatMode ? (
+          <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {children}
+          </main>
+        ) : (
+          <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-6 space-y-4">
+            {children}
 
-      {/* Truthful Storage & Prototype Footer */}
-      <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-8 pb-4 text-[11px] text-slate-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <span>
-          Consumer MVP Prototype — Household records are persisted in PostgreSQL (Supabase) and scoped by HTTP-only session cookie. Not connected to live Urban Company dispatch, payments, or CRM.
-        </span>
-        <Link href="/" className="text-purple-700 font-medium hover:underline shrink-0">
-          Open Research Workspace →
-        </Link>
-      </footer>
-
-      {/* Mobile & Tablet Bottom Navigation */}
-      {authenticated && (
-        <nav
-          aria-label="Mobile navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 h-16 px-1"
-        >
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeDestination === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigate(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
-                  active ? "text-purple-700" : "text-slate-500"
-                }`}
+            <footer className="pt-4 pb-2 text-[10px] leading-relaxed text-slate-400 text-center space-y-1">
+              <p>
+                Urban Company Consumer Prototype • Saved in PostgreSQL (Supabase) per session cookie.
+              </p>
+              <Link
+                href="/"
+                className="inline-block text-purple-700 font-semibold hover:underline"
               >
-                <Icon className="w-4 h-4" />
-                {item.id === "care_recovery" ? (
-                  <>
-                    <span className="sm:hidden">Care</span>
-                    <span className="hidden sm:inline">Care &amp; Recovery</span>
-                  </>
-                ) : (
-                  <span className="truncate max-w-full px-1">{item.label}</span>
-                )}
-                {item.id === "care_recovery" && openIssuesCount > 0 && (
-                  <span className="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-amber-500" />
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      )}
+                Open Research Workspace →
+              </Link>
+            </footer>
+          </main>
+        )}
 
-      {/* Household Profile & Settings Modal */}
-      {profileOpen && authenticated && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Household Profile and Settings"
-          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">
-                Household Profile &amp; Settings
-              </h2>
-              <button
-                type="button"
-                onClick={() => setProfileOpen(false)}
-                aria-label="Close profile dialog"
-                className="p-1 text-slate-500 hover:text-slate-900"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        {/* Mobile Bottom Navigation Bar */}
+        {authenticated && (
+          <nav
+            aria-label="Primary navigation"
+            className="shrink-0 z-20 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-4 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+          >
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = activeDestination === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => onNavigate(item.id)}
+                  className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl text-[10px] font-semibold transition-colors ${
+                    active
+                      ? "text-purple-700"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  <span
+                    className={`px-3 py-1 rounded-full transition-colors ${
+                      active ? "bg-purple-100/90 text-purple-700" : ""
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="truncate max-w-full px-1">
+                    {item.shortLabel}
+                  </span>
+                  {item.id === "care_recovery" && openIssuesCount > 0 && (
+                    <span className="absolute top-1 right-4 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
+                      {openIssuesCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+        {/* Household Profile & Settings Bottom Sheet (contained inside phone frame) */}
+        {profileOpen && authenticated && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Household Profile and Settings"
+            className="absolute inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-end justify-center"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setProfileOpen(false);
+            }}
+          >
+            <div className="bg-white w-full rounded-t-3xl border-t border-slate-200 shadow-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4">
+              <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto -mt-1" />
+
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-900">
-                  {profile?.displayName}
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-800">
-                  {profile?.isDemo ? "DEMO_DATA" : "CUSTOMER_PROFILE"}
-                </span>
+                <h2 className="text-base font-bold text-slate-900">
+                  Household Profile
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(false)}
+                  aria-label="Close profile dialog"
+                  className="p-2 -mr-1 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <div className="text-slate-600">
-                {profile?.city} • {profile?.homeSize || "Home size not set"} •{" "}
-                {profile?.householdType || "Household"}
-              </div>
-              <div className="text-[11px] text-slate-500 pt-1">
-                Data stored in PostgreSQL (Supabase) isolated to your household cookie. Demo households never mix with empirical research records.
-              </div>
-            </div>
 
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  setProfileOpen(false);
-                  await onResetDemo();
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                {profile?.isDemo
-                  ? "Reset Demonstration Household"
-                  : "Switch to Demonstration Household (DEMO_DATA)"}
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  setProfileOpen(false);
-                  await onSignOut();
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-xs font-semibold text-white"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Switch / Create Another Household
-              </button>
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900 truncate">
+                    {profile?.displayName}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800 shrink-0">
+                    {profile?.isDemo ? "DEMO_DATA" : "CUSTOMER_PROFILE"}
+                  </span>
+                </div>
+                <div className="text-slate-600">
+                  {profile?.city} • {profile?.homeSize || "Home size not set"} •{" "}
+                  {profile?.householdType || "Household"}
+                </div>
+                <div className="text-[11px] text-slate-500 pt-1">
+                  Data stored in PostgreSQL (Supabase) isolated to your household cookie.
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setProfileOpen(false);
+                    await onResetDemo();
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {profile?.isDemo
+                    ? "Reset Demonstration Household"
+                    : "Switch to Demonstration Household (DEMO_DATA)"}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setProfileOpen(false);
+                    await onSignOut();
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-neutral-950 hover:bg-neutral-800 text-xs font-semibold text-white"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Switch / Create Another Household
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

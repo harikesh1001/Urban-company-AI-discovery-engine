@@ -371,123 +371,115 @@ export default function HomeCareCompanionPage() {
       }}
     >
       {loading ? (
-        <div className="space-y-4 animate-pulse">
-          <div className="h-32 bg-slate-200 rounded-2xl" />
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="h-24 bg-slate-200 rounded-2xl" />
-            <div className="h-24 bg-slate-200 rounded-2xl" />
-            <div className="h-24 bg-slate-200 rounded-2xl" />
-            <div className="h-24 bg-slate-200 rounded-2xl" />
-          </div>
+        <div className="space-y-3 animate-pulse">
+          <div className="h-28 bg-slate-200 rounded-3xl" />
+          <div className="h-20 bg-slate-200 rounded-2xl" />
+          <div className="h-24 bg-slate-200 rounded-2xl" />
+          <div className="h-24 bg-slate-200 rounded-2xl" />
         </div>
       ) : !authenticated ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Consumer Value Prop */}
-          <section className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200">
-              Urban Company Consumer Prototype
+        <div className="space-y-4">
+          {/* Mobile Hero Card */}
+          <section className="bg-gradient-to-br from-neutral-950 via-neutral-900 to-purple-950 text-white rounded-3xl p-5 shadow-md space-y-4">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-purple-200 border border-white/15">
+              <Sparkles className="w-3 h-3" />
+              Urban Company Home Care
             </span>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-xl font-bold tracking-tight leading-snug">
               Every home service, warranty, and follow-up in one calm place.
             </h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Create your private household profile to record completed AC, appliance, cleaning, and repair visits—or launch the sample Demonstration Household (DEMO_DATA) immediately.
-            </p>
-            <div className="space-y-2.5 text-xs text-slate-700 pt-1">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Track Service Memory, technician notes, and warranty expiry dates</span>
+            <div className="space-y-2 text-xs text-slate-200">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>Save technician notes, service dates &amp; warranty expiry</span>
               </div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-purple-700 shrink-0" />
-                <span>Log post-service recovery issues across 5 clear status stages</span>
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-purple-300 shrink-0 mt-0.5" />
+                <span>Track post-service recovery across 5 clear stages</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-purple-700 shrink-0" />
-                <span>Ask the AI Companion questions grounded strictly in saved records</span>
+              <div className="flex items-start gap-2">
+                <Sparkles className="w-4 h-4 text-purple-300 shrink-0 mt-0.5" />
+                <span>Ask AI Companion grounded strictly in saved records</span>
               </div>
             </div>
-            <div className="pt-2">
-              <button
-                type="button"
-                disabled={onboardingBusy !== null}
-                onClick={() => void handleBootstrapDemo()}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold bg-purple-700 text-white hover:bg-purple-800 disabled:opacity-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                {onboardingBusy === "demo"
-                  ? "Loading Demo Household..."
-                  : "Explore Demonstration Household (DEMO_DATA)"}
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={onboardingBusy !== null}
+              onClick={() => void handleBootstrapDemo()}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-semibold bg-white text-neutral-950 hover:bg-slate-100 disabled:opacity-50 shadow-xs"
+            >
+              <Sparkles className="w-4 h-4 text-purple-700" />
+              {onboardingBusy === "demo"
+                ? "Loading Demo Household..."
+                : "Explore Demo Household (DEMO_DATA)"}
+            </button>
           </section>
 
-          {/* Onboarding Form */}
+          {/* Mobile Onboarding Form */}
           <form
             onSubmit={handleCreateProfile}
-            className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-4"
+            className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-3.5"
           >
             <div>
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-base font-bold text-slate-900">
                 Create Household Profile
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Persisted in PostgreSQL (Supabase) and isolated to your session cookie.
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Private to your session cookie in PostgreSQL (Supabase).
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Household Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="e.g., Rao Family Home"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  City / Neighbourhood *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g., Bengaluru • Indiranagar"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"
-                />
-              </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                Household Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="e.g., Rao Family Home"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-600"
+              />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                City / Neighbourhood *
+              </label>
+              <input
+                type="text"
+                required
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g., Bengaluru • Indiranagar"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-600"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Home Size (optional)
+                  Home Size
                 </label>
                 <input
                   type="text"
                   value={homeSize}
                   onChange={(e) => setHomeSize(e.target.value)}
-                  placeholder="e.g., 2 BHK Apartment"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"
+                  placeholder="2 BHK Apt"
+                  className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-600"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Household Type (optional)
+                  Household Type
                 </label>
                 <input
                   type="text"
                   value={householdType}
                   onChange={(e) => setHouseholdType(e.target.value)}
-                  placeholder="e.g., Family with Parents"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"
+                  placeholder="Family"
+                  className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-600"
                 />
               </div>
             </div>
@@ -497,9 +489,9 @@ export default function HomeCareCompanionPage() {
                 type="checkbox"
                 checked={aiConsentAccepted}
                 onChange={(e) => setAiConsentAccepted(e.target.checked)}
-                className="mt-0.5 rounded border-slate-300"
+                className="mt-0.5 w-4 h-4 rounded border-slate-300 accent-purple-700"
               />
-              <span>
+              <span className="leading-snug">
                 Allow the AI Companion to read my saved Service Memory records to answer household questions.
               </span>
             </label>
@@ -507,7 +499,7 @@ export default function HomeCareCompanionPage() {
             <button
               type="submit"
               disabled={onboardingBusy !== null}
-              className="w-full py-2.5 rounded-xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 disabled:opacity-50"
+              className="w-full py-3 rounded-2xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 disabled:opacity-50"
             >
               {onboardingBusy === "create"
                 ? "Creating Profile..."
