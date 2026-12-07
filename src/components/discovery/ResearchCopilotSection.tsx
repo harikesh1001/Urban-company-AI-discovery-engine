@@ -4,13 +4,12 @@ import React, { useState } from "react";
 import { Send } from "lucide-react";
 
 const SUGGESTED_QUESTIONS = [
-  "What are the most common complaints about cleaning services?",
-  "What issues are repeatedly mentioned after a service is completed?",
-  "What has changed over the last six months?",
-  "Which service categories have the strongest negative signals?",
-  "What are the most frequent app-related complaints?",
-  "Which customer problems have contradictory evidence?",
-  "What opportunities have the strongest supporting evidence?",
+  "What are the most frequent customer pain points?",
+  "Which service-related problems appear most frequently?",
+  "What evidence supports the Home Care & Recovery Companion?",
+  "Why was the Companion prioritized over pricing transparency?",
+  "What are the major customer journey problems?",
+  "What limitations exist in the research?",
 ];
 
 export function ResearchCopilotSection() {
@@ -139,21 +138,24 @@ export function ResearchCopilotSection() {
             )}
           </div>
           <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
-            {answer.answerText ?? answer.summary}
+            {answer.answerText ?? answer.interpretation ?? answer.summary}
           </p>
 
-          {(answer.citedSpans ?? answer.evidenceReferences ?? []).length > 0 && (
+          {(answer.citedSpans ?? answer.directObservations ?? answer.evidenceReferences ?? []).length > 0 && (
             <div className="space-y-2 pt-2 border-t border-slate-200">
               <div className="text-xs font-semibold uppercase text-slate-500">
                 Cited Empirical Evidence
               </div>
               <div className="space-y-2">
-                {(answer.citedSpans ?? answer.evidenceReferences ?? []).map(
+                {(answer.citedSpans ?? answer.directObservations ?? answer.evidenceReferences ?? []).map(
                   (ref: any, idx: number) => (
                     <div
-                      key={ref.id ?? idx}
+                      key={ref.id ?? ref.sourceRecordId ?? idx}
                       className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700"
                     >
+                      <span className="inline-block mr-2 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">
+                        {ref.stance ?? "OBSERVATION"}
+                      </span>
                       &ldquo;{ref.exactText ?? ref.excerpt ?? ref.text}&rdquo;
                       {ref.sourceUrl && (
                         <a
@@ -169,6 +171,19 @@ export function ResearchCopilotSection() {
                   )
                 )}
               </div>
+            </div>
+          )}
+
+          {Array.isArray(answer.limitations) && answer.limitations.length > 0 && (
+            <div className="pt-2 border-t border-slate-200 space-y-1">
+              <div className="text-[11px] font-semibold uppercase text-slate-400">
+                Scope &amp; Limitations
+              </div>
+              <ul className="list-disc pl-4 text-xs text-slate-600 space-y-0.5">
+                {answer.limitations.map((lim: string, i: number) => (
+                  <li key={i}>{lim}</li>
+                ))}
+              </ul>
             </div>
           )}
         </div>

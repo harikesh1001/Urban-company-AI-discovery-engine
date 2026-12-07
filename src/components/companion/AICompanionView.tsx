@@ -197,7 +197,12 @@ export function AICompanionView({
       {/* Scrollable Message Thread */}
       <div
         ref={threadRef}
-        className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-3"
+        data-tour-target="ai-chat-thread"
+        className={`flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-3 ${
+          activeTourTarget === "ai-chat-thread"
+            ? "ring-2 ring-inset ring-purple-600"
+            : ""
+        }`}
       >
         {/* Welcome Message */}
         <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-xs p-3.5 text-xs text-slate-700 space-y-1 max-w-[90%] shadow-2xs">
@@ -310,7 +315,14 @@ export function AICompanionView({
       </div>
 
       {/* Horizontally Scrollable Suggested Question Chips */}
-      <div className="shrink-0 bg-white/90 border-t border-slate-200/70 px-3 py-2 flex gap-2 overflow-x-auto no-scrollbar">
+      <div
+        data-tour-target="ai-suggested-chips"
+        className={`shrink-0 bg-white/90 border-t border-slate-200/70 px-3 py-2 flex gap-2 overflow-x-auto no-scrollbar ${
+          activeTourTarget === "ai-suggested-chips"
+            ? "ring-2 ring-inset ring-purple-600 bg-purple-50/50"
+            : ""
+        }`}
+      >
         {SUGGESTED_PROMPTS.map((p) => (
           <button
             key={p}
@@ -326,11 +338,16 @@ export function AICompanionView({
 
       {/* Persistent Bottom Message Composer */}
       <form
+        data-tour-target="ai-composer"
         onSubmit={(e) => {
           e.preventDefault();
           void submitPrompt(question);
         }}
-        className="shrink-0 px-3 py-2.5 bg-white border-t border-slate-200 flex items-center gap-2"
+        className={`shrink-0 px-3 py-2.5 bg-white border-t border-slate-200 flex items-center gap-2 ${
+          activeTourTarget === "ai-composer"
+            ? "ring-2 ring-inset ring-purple-600"
+            : ""
+        }`}
       >
         <input
           type="text"

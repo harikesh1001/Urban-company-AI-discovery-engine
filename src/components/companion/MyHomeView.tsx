@@ -122,18 +122,21 @@ export function MyHomeView({
           {sections.map((sec) => {
             const Icon = sec.icon;
             const active = activeSection === sec.id;
+            const targetKey = `my-home-tab-${sec.id}`;
+            const isHighlighted = activeTourTarget === targetKey;
             return (
               <button
                 key={sec.id}
                 type="button"
                 role="tab"
+                data-tour-target={targetKey}
                 aria-selected={active}
                 onClick={() => onSelectSection(sec.id)}
                 className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all min-h-[40px] ${
                   active
                     ? "bg-white text-slate-950 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
-                }`}
+                } ${isHighlighted ? "ring-2 ring-purple-600" : ""}`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{sec.label}</span>

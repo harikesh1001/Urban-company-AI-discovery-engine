@@ -41,52 +41,65 @@ export function EvidenceCollectionSection({
       .catch(() => {});
   }, []);
 
-  const sources: any[] = analytics?.distributions?.sources ?? [];
+  const rawSources: any[] = analytics?.distributions?.sources ?? [];
+  const primarySources = rawSources.filter(
+    (s) => s.sourceKey === "GOOGLE_PLAY" || s.sourceKey === "APP_STORE"
+  );
+  const redditSource = rawSources.find((s) => s.sourceKey === "REDDIT");
   const allRuns: any[] = analytics?.recentRuns ?? [];
   const runs = runFilterSource
     ? allRuns.filter((r) => r.sourceKey === runFilterSource)
     : allRuns;
-  const geo = analytics?.reconciliation?.geographyCoverage;
   const funnel = analytics?.funnel ?? {};
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Evidence Collection
+          Evidence Collector
         </h1>
         <p className="text-sm text-slate-600 mt-1">
-          Source connector status, collection run outcomes, and manual provenance-preserving evidence intake.
+          Verified empirical evidence sources, deduplicated corpus totals, and collection run history.
         </p>
       </div>
 
-      {/* Connector Status */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {sources.map((src) => (
+      {/* Primary Collected Sources */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {primarySources.map((src) => (
           <div
             key={src.sourceKey}
-            className="bg-white p-4 rounded-xl border border-slate-200"
+            className="bg-white p-5 rounded-xl border border-slate-200"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-indigo-600">
                 {src.sourceKey}
               </span>
               <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">
-                Active
+                Collected Empirical Source
               </span>
             </div>
-            <div className="text-sm font-semibold text-slate-900 mt-1">
+            <div className="text-base font-semibold text-slate-900 mt-1">
               {src.name}
             </div>
-            <div className="text-xs text-slate-500 mt-2">
-              {src.occurrences} occurrences • {src.runs} runs
+            <div className="text-xs text-slate-600 mt-2">
+              <strong>{src.occurrences}</strong> persisted occurrences across{" "}
+              <strong>{src.runs}</strong> collection runs
             </div>
           </div>
         ))}
       </section>
 
-      {/* Collection Quality & Multi-Market Adapter Readiness */}
+      {/* Corpus & Collection Quality */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200">
+          <div className="text-xs text-slate-500">Eligible Empirical Corpus</div>
+          <div className="text-xl font-bold text-slate-900 mt-1">
+            {funnel.eligibleActiveRecords ?? 0} records
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">
+            {funnel.evidenceSpanCount ?? 0} verbatim EvidenceSpans extracted
+          </div>
+        </div>
         <div className="bg-white p-4 rounded-xl border border-slate-200">
           <div className="text-xs text-slate-500">Collection Success Rate</div>
           <div className="text-xl font-bold text-slate-900 mt-1">
@@ -96,50 +109,19 @@ export function EvidenceCollectionSection({
             {funnel.retrievalFailures ?? 0} failed runs • {funnel.duplicateRatePct ?? 0}% duplicate rate
           </div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200">
-          <div className="text-xs text-slate-500">Metadata Completeness</div>
-          <div className="text-xl font-bold text-slate-900 mt-1">
-            {geo?.withCountryCount ?? 0} / {geo?.totalOccurrences ?? 0}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-1">
-            Occurrences with storefront/country metadata
-          </div>
-        </div>
         <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-1.5">
           <div className="text-xs font-semibold text-slate-800">
-            API Adapter Readiness
+            Connector Scope &amp; Limitations
           </div>
           <div className="text-xs text-slate-600">
-            Multi-Market (in, ae, sg):{" "}
-            <span className="font-semibold text-emerald-700">Ready</span>
-          </div>
-          <div className="text-xs text-slate-600">
-            Reddit OAuth:{" "}
-            <span
-              className={`font-semibold ${
-                collectStatus?.redditConfigured
-                  ? "text-emerald-700"
-                  : "text-amber-700"
-              }`}
-            >
-              {collectStatus?.redditConfigured
-                ? "Configured"
-                : "Skipped (Missing Credentials)"}
+            Reddit: {redditSource?.occurrences ?? 0} exploratory occurrences (connector{" "}
+            <span className="font-semibold">
+              {collectStatus?.redditConfigured ? "Configured" : "Not configured for bulk sync"}
             </span>
+            )
           </div>
           <div className="text-xs text-slate-600">
-            YouTube Data API v3:{" "}
-            <span
-              className={`font-semibold ${
-                collectStatus?.youtubeConfigured
-                  ? "text-emerald-700"
-                  : "text-amber-700"
-              }`}
-            >
-              {collectStatus?.youtubeConfigured
-                ? "Configured"
-                : "Skipped (Missing YOUTUBE_API_KEY)"}
-            </span>
+            Synthetic scenarios ({funnel.syntheticScenarioCount ?? 12}) are isolated from empirical totals.
           </div>
         </div>
       </section>

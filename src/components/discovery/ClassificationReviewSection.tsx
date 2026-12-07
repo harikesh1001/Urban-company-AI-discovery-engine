@@ -89,11 +89,7 @@ export function ClassificationReviewSection({
     void fetchQueue(1);
   }, [fetchQueue]);
 
-  const statusCounts = analytics?.distributions?.reviewStatus ?? {};
   const funnel = analytics?.funnel ?? {};
-  const pendingCount =
-    (statusCounts["PENDING_REVIEW"] ?? 0) +
-    (statusCounts["REQUIRES_HUMAN_REVIEW"] ?? 0);
   const totalEligible = funnel.eligibleActiveRecords ?? 0;
   const classifiedCount = funnel.classifiedCount ?? 0;
   const unclassifiedCount =
@@ -103,28 +99,28 @@ export function ClassificationReviewSection({
 
   const statusCards = [
     {
-      key: "PENDING",
-      label: "AI Classified — Awaiting Review",
-      count: pendingCount,
-      color: "text-amber-700",
+      key: "ALL",
+      label: "Eligible Empirical Records",
+      count: totalEligible,
+      color: "text-slate-900",
     },
     {
-      key: "APPROVED_AS_IS",
-      label: "Human Approved",
-      count: statusCounts["APPROVED_AS_IS"] ?? 0,
-      color: "text-emerald-700",
-    },
-    {
-      key: "REVISED_WITH_CORRECTIONS",
-      label: "Human Corrected",
-      count: statusCounts["REVISED_WITH_CORRECTIONS"] ?? 0,
+      key: "ALL_CLS",
+      label: "Automated Classification",
+      count: classifiedCount,
       color: "text-indigo-700",
     },
     {
-      key: "REJECTED_OVERREACH",
-      label: "Human Rejected",
-      count: statusCounts["REJECTED_OVERREACH"] ?? 0,
-      color: "text-red-700",
+      key: "COVERAGE",
+      label: "Classification Coverage",
+      count: `${coveragePct}%`,
+      color: "text-emerald-700",
+    },
+    {
+      key: "AI_ADJ",
+      label: "AI Adjudication Sample",
+      count: 150,
+      color: "text-purple-700",
     },
   ];
 
@@ -209,26 +205,18 @@ export function ClassificationReviewSection({
         </div>
       </div>
 
-      {/* Status Cards */}
+      {/* Classification Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {statusCards.map((card) => (
-          <button
+          <div
             key={card.key}
-            type="button"
-            onClick={() =>
-              setReviewStatus((prev) => (prev === card.key ? "" : card.key))
-            }
-            className={`text-left p-3.5 rounded-xl border transition-colors ${
-              reviewStatus === card.key
-                ? "bg-indigo-50 border-indigo-300"
-                : "bg-white border-slate-200 hover:bg-slate-50"
-            }`}
+            className="text-left p-3.5 rounded-xl border bg-white border-slate-200"
           >
             <div className="text-xs text-slate-500">{card.label}</div>
             <div className={`text-xl font-bold mt-0.5 ${card.color}`}>
               {card.count}
             </div>
-          </button>
+          </div>
         ))}
       </div>
 
@@ -309,9 +297,7 @@ export function ClassificationReviewSection({
             No classifications in filter &ldquo;{reviewStatus || "ALL"}&rdquo;
           </div>
           <p className="text-xs text-slate-600 max-w-md mx-auto">
-            {pendingCount > 0 && reviewStatus !== "PENDING"
-              ? `There are ${pendingCount} AI classifications awaiting human review. Click "AI Classified — Awaiting Review" above to inspect them.`
-              : "All matching items have been reviewed or skipped."}
+            Try switching filters or loading the 150-record stratified validation sample above.
           </p>
         </div>
       ) : (

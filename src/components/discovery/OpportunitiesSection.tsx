@@ -58,21 +58,21 @@ export function OpportunitiesSection({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Product Opportunities
+          Product Strategy &amp; Solution
         </h1>
         <p className="text-sm text-slate-600 mt-1">
-          Prioritized product opportunities scored on severity, evidence strength, repeat signal, addressability, and feasibility.
+          Research evidence → Customer problem → Opportunity prioritization → Product decision → Home Care Companion → Proposed success metrics.
         </p>
       </div>
 
       {opportunities.length === 0 ? (
-        <div className="space-y-5">
-          {/* Selected Primary Opportunity */}
+        <div className="space-y-6">
+          {/* 8.1 Research-Backed Opportunity Prioritization */}
           <section className="bg-white p-6 rounded-xl border border-indigo-200 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  Selected Opportunity • Score 52 / 55
+                  Selected Opportunity • Score 52 / 55 (AI-Assisted Decision Aid)
                 </span>
                 <h2 className="text-lg font-bold text-slate-900 mt-1">
                   Home Care &amp; Recovery Companion
@@ -88,38 +88,29 @@ export function OpportunitiesSection({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                <div className="font-semibold text-slate-900">Customer Problem &amp; Target Segment</div>
+                <div className="font-semibold text-slate-900">8.2 Target Customer Segment</div>
                 <p className="text-slate-600 leading-relaxed">
-                  Repeat home-service and appliance-care households (324 AC/appliance, 771 home cleaning, 247 repair, 180 multi-category records) lack consolidated service history, maintenance guidance, and clear post-service issue follow-up.
+                  <strong>Target segment hypothesis:</strong> Repeat home-service users and households managing multiple appliances or recurring home-maintenance needs (observed categories: 324 AC/appliance, 771 home cleaning, 247 repair, 180 multi-category records; no demographic or age/income claims inferred).
                 </p>
               </div>
               <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                <div className="font-semibold text-slate-900">Why Prioritized &amp; Expected Benefit</div>
+                <div className="font-semibold text-slate-900">8.3 Synthesized Problem Statement</div>
                 <p className="text-slate-600 leading-relaxed">
-                  Ranked #1 across all four sensitivity views (1,780 full corpus; 271 non-offline; 41 AI-adjudicated). Addresses service quality (1,371) and warranty/support (935) friction while converting 1,775 positive experiences into ongoing care.
-                </p>
-              </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                <div className="font-semibold text-slate-900">Core Product Capabilities</div>
-                <p className="text-slate-600 leading-relaxed">
-                  My Services &amp; Service Memory, Care &amp; Maintenance checklists and reminders, 5-stage Issue Resolution (integrating Warranty &amp; Damage Fast-Track), and grounded AI Companion Q&amp;A.
-                </p>
-              </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                <div className="font-semibold text-slate-900">Success Metrics &amp; Scoring Basis</div>
-                <p className="text-slate-600 leading-relaxed">
-                  Target metrics: service-record retention, checklist completion, and grounded AI answer trust. Note: 52/55 score combines measured evidence counts with AI-assisted feasibility/value estimates, not independently validated customer demand.
+                  Customers who use multiple home services need a reliable way to retain service information, understand ongoing maintenance requirements, and manage service-related issues after a visit. Without a consolidated service memory and clear follow-up experience, customers may struggle to find previous service details or understand what to do next.
                 </p>
               </div>
             </div>
           </section>
 
-          {/* Complete Prioritization & Sensitivity Table */}
+          {/* Prioritization & Four-View Sensitivity Table */}
           <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-slate-900">
-                Opportunity Comparison &amp; Sensitivity Decision
+                Opportunity Prioritization &amp; Four-View Sensitivity Analysis
               </h3>
+              <span className="text-[11px] text-slate-500">
+                AI-assisted scoring, not independently validated customer demand
+              </span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -154,7 +145,7 @@ export function OpportunitiesSection({
                     </td>
                     <td className="px-4 py-3">
                       <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold">
-                        Secondary (Integrated)
+                        Secondary capability (integrated)
                       </span>
                     </td>
                     <td className="px-4 py-3 font-semibold text-slate-800">39 / 55</td>
@@ -178,6 +169,60 @@ export function OpportunitiesSection({
                   </tr>
                 </tbody>
               </table>
+            </div>
+            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-600">
+              <strong>Rationale:</strong> Home Care &amp; Recovery Companion ranked #1 across all four sensitivity views. Direct Warranty Fast-Track is integrated as the Issue Resolution tracker inside the Companion, while Pre-Visit Pricing Transparency is deferred because repair quote variance frequently reflects hardware diagnostics.
+            </div>
+          </section>
+
+          {/* 8.4 Proposed Solution: Research -> Companion Mapping */}
+          <section className="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                8.4 Proposed Solution — Home Care Companion
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Current implementation does not connect to live Urban Company booking, payment, professional dispatch, CRM, or support-ticket systems.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              {[
+                ["Access previous service information", "My Services & Service Memory (notes, dates, warranties)"],
+                ["Understand ongoing maintenance", "Care & Maintenance (checklists & user reminders)"],
+                ["Follow up on service problems", "Issue Resolution (5-stage post-service tracker)"],
+                ["Retrieve answers from household service history", "AI Companion (grounded Q&A with citations & abstention)"],
+              ].map(([need, resp]) => (
+                <div key={need} className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="text-slate-600">{need}</div>
+                  <div className="font-semibold text-slate-900 mt-0.5">→ {resp}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 8.5 Proposed Success Metrics */}
+          <section className="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900">
+                8.5 Proposed Success Metrics (Targets — Not Achieved Outcomes)
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">
+                Primary Outcome: 90-day repeat-booking rate
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs text-slate-700">
+              {[
+                "Service memory creation & retrieval rate",
+                "Maintenance reminder engagement",
+                "Issue-resolution completion rate",
+                "Time to issue resolution (once live ops data available)",
+                "Successful AI retrieval rate vs. unsupported answer rate",
+                "Customer satisfaction after issue resolution",
+              ].map((m) => (
+                <div key={m} className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  {m}
+                </div>
+              ))}
             </div>
           </section>
         </div>

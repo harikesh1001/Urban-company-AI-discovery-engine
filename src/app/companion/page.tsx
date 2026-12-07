@@ -7,9 +7,10 @@ import { HomeDashboard } from "@/components/companion/HomeDashboard";
 import { MyHomeView } from "@/components/companion/MyHomeView";
 import { AICompanionView } from "@/components/companion/AICompanionView";
 import {
-  GuidedWalkthrough,
-  INTERACTIVE_SCENARIOS,
-  TOTAL_WALKTHROUGH_STEPS,
+  GUIDED_SCENARIOS,
+  ScenarioWalkthroughPanel,
+  WelcomeOverlay,
+  getActiveScenarioStep,
   type ScenarioId,
 } from "@/components/companion/GuidedWalkthrough";
 import {
@@ -48,12 +49,11 @@ export default function HomeCareCompanionPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Guided onboarding, tour & scenarios (persisted in localStorage)
+  // Guided welcome & scenario walkthrough (persisted in localStorage)
   const [onboardingMode, setOnboardingMode] = useState<
-    "none" | "welcome" | "tour" | "scenario"
+    "none" | "welcome" | "scenario"
   >("none");
-  const [tourStep, setTourStep] = useState(1);
-  const [scenarioId, setScenarioId] = useState<ScenarioId | null>(null);
+  const [scenarioId, setScenarioId] = useState<ScenarioId>("service_history");
   const [scenarioStep, setScenarioStep] = useState(1);
   const [demoPromptRequest, setDemoPromptRequest] = useState<{
     text: string;
@@ -85,14 +85,13 @@ export default function HomeCareCompanionPage() {
     setInteractions(dashboard?.interactions ?? []);
   }, []);
 
-  const ONBOARDING_STORAGE_KEY = "uc_companion_onboarding_v1";
+  const ONBOARDING_STORAGE_KEY = "uc_companion_onboarding_v2";
 
   const persistOnboarding = useCallback(
     (next: {
       completed: boolean;
-      activeMode: "none" | "welcome" | "tour" | "scenario";
-      tourStep: number;
-      scenarioId: ScenarioId | null;
+      activeMode: "none" | "welcome" | "scenario";
+      scenarioId: ScenarioId;
       scenarioStep: number;
     }) => {
       try {
@@ -104,36 +103,13 @@ export default function HomeCareCompanionPage() {
     []
   );
 
-  const syncScreenForTourStep = useCallback((nextStep: number) => {
-    if (nextStep === 1 || nextStep === 7) {
-      setActiveDestination("home");
-    } else if (nextStep === 2) {
-      setActiveDestination("my_home");
-    } else if (nextStep === 3) {
-      setActiveDestination("my_home");
-      setMyHomeSection("services");
-    } else if (nextStep === 4) {
-      setActiveDestination("my_home");
-      setMyHomeSection("care");
-    } else if (nextStep === 5) {
-      setActiveDestination("my_home");
-      setMyHomeSection("issues");
-    } else if (nextStep === 6) {
-      setActiveDestination("ai_companion");
-    }
-  }, []);
-
   const syncScreenForScenario = useCallback(
     (id: ScenarioId, step: number) => {
-      if (id === "service_history") {
-        setActiveDestination(step === 1 ? "home" : "my_home");
-        if (step >= 2) setMyHomeSection("services");
-      } else if (id === "next_maintenance") {
-        setActiveDestination("my_home");
-        setMyHomeSection("care");
-      } else if (id === "resolve_issue") {
-        setActiveDestination("my_home");
-        setMyHomeSection("issues");
+      const def = getActiveScenarioStep(id, step);
+      if (!def) return;
+      setActiveDestination(def.destination);
+      if (def.destination === "my_home" && def.section) {
+        setMyHomeSection(def.section);
       }
     },
     []
@@ -144,23 +120,16 @@ export default function HomeCareCompanionPage() {
       const raw = localStorage.getItem(ONBOARDING_STORAGE_KEY);
       if (!raw) {
         setOnboardingMode("welcome");
-        setTourStep(1);
         persistOnboarding({
           completed: false,
           activeMode: "welcome",
-          tourStep: 1,
-          scenarioId: null,
+          scenarioId: "service_history",
           scenarioStep: 1,
         });
         return;
       }
       const parsed = JSON.parse(raw);
-      if (parsed?.activeMode === "tour") {
-        const s = Math.min(TOTAL_WALKTHROUGH_STEPS, Math.max(1, Number(parsed.tourStep) || 1));
-        setOnboardingMode("tour");
-        setTourStep(s);
-        syncScreenForTourStep(s);
-      } else if (parsed?.activeMode === "scenario" && parsed?.scenarioId) {
+      if (parsed?.activeMode === "scenario" && parsed?.scenarioId) {
         const sId = parsed.scenarioId as ScenarioId;
         const sStep = Math.max(1, Number(parsed.scenarioStep) || 1);
         setOnboardingMode("scenario");
@@ -175,7 +144,7 @@ export default function HomeCareCompanionPage() {
     } catch {
       setOnboardingMode("welcome");
     }
-  }, [persistOnboarding, syncScreenForScenario, syncScreenForTourStep]);
+  }, [persistOnboarding, syncScreenForScenario]);
 
   const loadSession = useCallback(async () => {
     setLoading(true);
@@ -504,33 +473,7 @@ export default function HomeCareCompanionPage() {
     }
   }
 
-  function startTour() {
-    setOnboardingMode("tour");
-    setTourStep(1);
-    setScenarioId(null);
-    syncScreenForTourStep(1);
-    persistOnboarding({
-      completed: false,
-      activeMode: "tour",
-      tourStep: 1,
-      scenarioId: null,
-      scenarioStep: 1,
-    });
-  }
-
-  function closeOnboarding(markCompleted: boolean) {
-    setOnboardingMode("none");
-    setScenarioId(null);
-    persistOnboarding({
-      completed: markCompleted,
-      activeMode: "none",
-      tourStep: 1,
-      scenarioId: null,
-      scenarioStep: 1,
-    });
-  }
-
-  function startScenario(id: ScenarioId) {
+  function startScenario(id: ScenarioId = "service_history") {
     setOnboardingMode("scenario");
     setScenarioId(id);
     setScenarioStep(1);
@@ -538,33 +481,79 @@ export default function HomeCareCompanionPage() {
     persistOnboarding({
       completed: true,
       activeMode: "scenario",
-      tourStep: 1,
       scenarioId: id,
       scenarioStep: 1,
     });
   }
 
-  const activeTourTarget =
-    onboardingMode !== "tour"
-      ? null
-      : tourStep === 1
-        ? "home-overview"
-        : tourStep === 2
-          ? "my-home-tabs"
-          : tourStep === 3
-            ? "service-memory-card"
-            : tourStep === 4
-              ? "care-checklist-section"
-              : tourStep === 5
-                ? "issue-tracker"
-                : tourStep === 6
-                  ? "ai-chat-area"
-                  : null;
+  function closeOnboarding(markCompleted: boolean) {
+    setOnboardingMode("none");
+    persistOnboarding({
+      completed: markCompleted,
+      activeMode: "none",
+      scenarioId,
+      scenarioStep: 1,
+    });
+  }
+
+  const activeScenarioStep =
+    onboardingMode === "scenario"
+      ? getActiveScenarioStep(scenarioId, scenarioStep)
+      : null;
+  const activeTourTarget = activeScenarioStep?.target ?? null;
 
   const openIssuesCount = checklistItems
     .filter(isRecoveryChecklistItem)
     .map(parseRecoveryChecklistItem)
     .filter((r) => !r.isCompleted).length;
+
+  const handleSelectScenario = (id: ScenarioId) => startScenario(id);
+  const handleNextScenarioStep = () => {
+    const def = GUIDED_SCENARIOS.find((s) => s.id === scenarioId);
+    const maxSteps = def?.steps.length ?? 1;
+    const next = Math.min(maxSteps, scenarioStep + 1);
+    setScenarioStep(next);
+    syncScreenForScenario(scenarioId, next);
+    persistOnboarding({
+      completed: true,
+      activeMode: "scenario",
+      scenarioId,
+      scenarioStep: next,
+    });
+  };
+  const handlePrevScenarioStep = () => {
+    const prev = Math.max(1, scenarioStep - 1);
+    setScenarioStep(prev);
+    syncScreenForScenario(scenarioId, prev);
+    persistOnboarding({
+      completed: true,
+      activeMode: "scenario",
+      scenarioId,
+      scenarioStep: prev,
+    });
+  };
+  const handleResetScenario = () => startScenario(scenarioId);
+  const handleTryAiQuestion = () => {
+    setDemoPromptRequest((prev) => ({
+      text: "When was my AC last serviced?",
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  };
+
+  const desktopLeftPanel =
+    authenticated && onboardingMode === "scenario" ? (
+      <ScenarioWalkthroughPanel
+        variant="desktop"
+        scenarioId={scenarioId}
+        scenarioStep={scenarioStep}
+        onSelectScenario={handleSelectScenario}
+        onNextStep={handleNextScenarioStep}
+        onPrevStep={handlePrevScenarioStep}
+        onResetScenario={handleResetScenario}
+        onExit={() => closeOnboarding(true)}
+        onTryAiQuestion={handleTryAiQuestion}
+      />
+    ) : null;
 
   return (
     <CompanionShell
@@ -575,7 +564,9 @@ export default function HomeCareCompanionPage() {
       openIssuesCount={openIssuesCount}
       onResetDemo={handleBootstrapDemo}
       onSignOut={handleSignOut}
-      onStartTour={startTour}
+      onStartTour={() => startScenario("service_history")}
+      leftPanel={desktopLeftPanel}
+      activeTourTarget={activeTourTarget}
       statusMessage={statusMessage}
       errorMessage={errorMessage}
       onClearMessages={() => {
@@ -736,7 +727,7 @@ export default function HomeCareCompanionPage() {
                 setMyHomeSection("services");
               }}
               onLoadDemo={handleBootstrapDemo}
-              onStartTour={startTour}
+              onStartTour={() => startScenario("service_history")}
               onStartScenario={startScenario}
               activeTourTarget={activeTourTarget}
             />
@@ -780,82 +771,25 @@ export default function HomeCareCompanionPage() {
             />
           )}
 
-          <GuidedWalkthrough
-            mode={onboardingMode}
-            tourStep={tourStep}
-            activeTarget={activeTourTarget}
-            scenarioId={scenarioId}
-            scenarioStep={scenarioStep}
-            onStartTour={startTour}
-            onExploreOnOwn={() => closeOnboarding(true)}
-            onNextTour={() => {
-              const next = Math.min(TOTAL_WALKTHROUGH_STEPS, tourStep + 1);
-              setTourStep(next);
-              syncScreenForTourStep(next);
-              persistOnboarding({
-                completed: false,
-                activeMode: "tour",
-                tourStep: next,
-                scenarioId: null,
-                scenarioStep: 1,
-              });
-            }}
-            onBackTour={() => {
-              const prev = Math.max(1, tourStep - 1);
-              setTourStep(prev);
-              syncScreenForTourStep(prev);
-              persistOnboarding({
-                completed: false,
-                activeMode: "tour",
-                tourStep: prev,
-                scenarioId: null,
-                scenarioStep: 1,
-              });
-            }}
-            onSkipTour={() => closeOnboarding(true)}
-            onFinishTour={() => {
-              closeOnboarding(true);
-              setActiveDestination("home");
-            }}
-            onTryExampleQuestion={() => {
-              setDemoPromptRequest((prev) => ({
-                text: "When was my AC last serviced?",
-                seq: (prev?.seq ?? 0) + 1,
-              }));
-            }}
-            onStartScenario={startScenario}
-            onNextScenarioStep={() => {
-              if (!scenarioId) return;
-              const def = INTERACTIVE_SCENARIOS.find((s) => s.id === scenarioId);
-              const maxSteps = def?.steps.length ?? 1;
-              const next = Math.min(maxSteps, scenarioStep + 1);
-              setScenarioStep(next);
-              syncScreenForScenario(scenarioId, next);
-              persistOnboarding({
-                completed: true,
-                activeMode: "scenario",
-                tourStep: 1,
-                scenarioId,
-                scenarioStep: next,
-              });
-            }}
-            onBackScenarioStep={() => {
-              if (!scenarioId) return;
-              const prev = Math.max(1, scenarioStep - 1);
-              setScenarioStep(prev);
-              syncScreenForScenario(scenarioId, prev);
-              persistOnboarding({
-                completed: true,
-                activeMode: "scenario",
-                tourStep: 1,
-                scenarioId,
-                scenarioStep: prev,
-              });
-            }}
-            onExitScenario={() => {
-              closeOnboarding(true);
-            }}
+          <WelcomeOverlay
+            open={onboardingMode === "welcome"}
+            onStartGuided={() => startScenario("service_history")}
+            onExploreIndependently={() => closeOnboarding(true)}
           />
+
+          {onboardingMode === "scenario" && (
+            <ScenarioWalkthroughPanel
+              variant="mobile"
+              scenarioId={scenarioId}
+              scenarioStep={scenarioStep}
+              onSelectScenario={handleSelectScenario}
+              onNextStep={handleNextScenarioStep}
+              onPrevStep={handlePrevScenarioStep}
+              onResetScenario={handleResetScenario}
+              onExit={() => closeOnboarding(true)}
+              onTryAiQuestion={handleTryAiQuestion}
+            />
+          )}
         </>
       )}
     </CompanionShell>

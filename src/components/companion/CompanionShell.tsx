@@ -27,6 +27,8 @@ interface CompanionShellProps {
   onResetDemo: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onStartTour?: () => void;
+  leftPanel?: React.ReactNode;
+  activeTourTarget?: string | null;
   statusMessage: string | null;
   errorMessage: string | null;
   onClearMessages: () => void;
@@ -52,6 +54,8 @@ export function CompanionShell({
   onResetDemo,
   onSignOut,
   onStartTour,
+  leftPanel,
+  activeTourTarget,
   statusMessage,
   errorMessage,
   onClearMessages,
@@ -61,7 +65,7 @@ export function CompanionShell({
   const isChatMode = authenticated && activeDestination === "ai_companion";
 
   return (
-    <div className="min-h-[100dvh] w-full bg-slate-50 md:bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] md:from-slate-800 md:via-neutral-950 md:to-black md:flex md:items-center md:justify-center md:p-5 lg:p-8 relative">
+    <div className="min-h-[100dvh] w-full bg-slate-50 md:bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] md:from-slate-800 md:via-neutral-950 md:to-black md:flex md:items-center md:justify-center md:gap-8 md:p-5 lg:p-8 relative">
       {/* Subtle Desktop Presentation Chrome (hidden on mobile) */}
       <div className="hidden md:flex fixed top-4 left-5 z-10 items-center gap-2.5">
         <Link
@@ -71,7 +75,20 @@ export function CompanionShell({
           <ArrowLeft className="w-3.5 h-3.5" />
           Research Workspace
         </Link>
+        {authenticated && !leftPanel && onStartTour && (
+          <button
+            type="button"
+            onClick={onStartTour}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-600/90 hover:bg-purple-500 text-xs font-semibold text-white backdrop-blur transition-colors"
+          >
+            <Compass className="w-3.5 h-3.5" />
+            Guided Scenarios
+          </button>
+        )}
       </div>
+
+      {/* Left-Side Desktop Walkthrough Panel */}
+      {leftPanel}
 
       <div className="hidden lg:flex fixed bottom-4 right-5 z-10 items-center gap-2 text-[11px] text-slate-400">
         <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -198,18 +215,26 @@ export function CompanionShell({
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeDestination === item.id;
+              const targetKey =
+                item.id === "my_home"
+                  ? "nav-my-home"
+                  : item.id === "ai_companion"
+                    ? "nav-ai-companion"
+                    : "nav-home";
+              const isHighlighted = activeTourTarget === targetKey;
               return (
                 <button
                   key={item.id}
                   type="button"
+                  data-tour-target={targetKey}
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
                   onClick={() => onNavigate(item.id)}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[50px] rounded-xl text-[11px] font-semibold transition-colors ${
+                  className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[50px] rounded-xl text-[11px] font-semibold transition-all ${
                     active
                       ? "text-purple-700"
                       : "text-slate-500 hover:text-slate-800"
-                  }`}
+                  } ${isHighlighted ? "ring-2 ring-purple-600 bg-purple-50/70" : ""}`}
                 >
                   <span
                     className={`px-4 py-1 rounded-full transition-colors ${
@@ -289,7 +314,7 @@ export function CompanionShell({
                     className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-purple-50 border border-purple-200 hover:bg-purple-100 text-xs font-semibold text-purple-900 min-h-[44px]"
                   >
                     <Compass className="w-4 h-4 text-purple-700" />
-                    App Tour / How to use the app
+                    Guided Scenarios / How to use
                   </button>
                 )}
                 <button

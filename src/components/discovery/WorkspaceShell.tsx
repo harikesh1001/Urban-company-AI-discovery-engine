@@ -41,19 +41,19 @@ const SECTION_META: Record<
   WorkspaceSection,
   { group: string; label: string }
 > = {
-  overview: { group: "Workspace", label: "Research Overview" },
+  overview: { group: "Workspace", label: "Overview" },
   coverage: { group: "Workspace", label: "Research Coverage" },
-  collection: { group: "Research Pipeline", label: "Evidence Collection" },
-  library: { group: "Research Pipeline", label: "Evidence Explorer" },
-  ai_classification: { group: "Research Pipeline", label: "AI Classification" },
-  review: { group: "Research Pipeline", label: "Human Review" },
-  journey: { group: "Research Pipeline", label: "Customer Journey" },
-  themes: { group: "Research Pipeline", label: "Themes & Insights" },
-  opportunities: { group: "Research Pipeline", label: "Product Opportunities" },
-  experiments: { group: "Research Pipeline", label: "Research Evaluation & Validation" },
-  product_concept: { group: "Product", label: "Product Concept & Features" },
+  collection: { group: "Research", label: "Evidence Collector" },
+  library: { group: "Research", label: "Evidence Explorer" },
+  ai_classification: { group: "Research", label: "AI Classification" },
+  review: { group: "Research", label: "AI Classification" },
+  journey: { group: "Research", label: "Customer Journey" },
+  themes: { group: "Research", label: "Themes & Insights" },
+  opportunities: { group: "Strategy", label: "Product Strategy & Solution" },
+  experiments: { group: "Methodology", label: "Research Methodology & Evaluation" },
+  product_concept: { group: "Strategy", label: "Product Strategy & Solution" },
   copilot: { group: "Tools", label: "Research Copilot" },
-  evaluation: { group: "Tools", label: "Data Quality & Evaluation" },
+  evaluation: { group: "Methodology", label: "Research Methodology & Evaluation" },
 };
 
 interface WorkspaceShellProps {
@@ -84,26 +84,13 @@ export function WorkspaceShell({
     }>;
   }> = [
     {
-      label: "Workspace",
+      label: "Research",
       items: [
-        { id: "overview", label: "Research Overview", icon: LayoutDashboard },
-        { id: "coverage", label: "Research Coverage", icon: PieChart },
-      ],
-    },
-    {
-      label: "Research Pipeline",
-      items: [
+        { id: "overview", label: "Overview", icon: LayoutDashboard },
         {
           id: "collection",
-          label: "Evidence Collection",
+          label: "Evidence Collector",
           icon: DatabaseZap,
-          badge: badges?.collection,
-        },
-        {
-          id: "library",
-          label: "Evidence Explorer",
-          icon: Library,
-          badge: badges?.library,
         },
         {
           id: "ai_classification",
@@ -112,59 +99,37 @@ export function WorkspaceShell({
           badge: badges?.ai_classification,
         },
         {
-          id: "review",
-          label: "Human Review",
-          icon: CheckSquare,
-          badge: badges?.review,
-        },
-        {
-          id: "journey",
-          label: "Customer Journey",
-          icon: Compass,
-        },
-        {
           id: "themes",
           label: "Themes & Insights",
           icon: Layers,
           badge: badges?.themes,
         },
+        { id: "copilot", label: "Research Copilot", icon: Bot },
+      ],
+    },
+    {
+      label: "Strategy & Evaluation",
+      items: [
         {
           id: "opportunities",
-          label: "Product Opportunities",
+          label: "Product Strategy & Solution",
           icon: Target,
-          badge: badges?.opportunities,
         },
         {
-          id: "experiments",
-          label: "Research Evaluation & Validation",
-          icon: FlaskConical,
-          badge: badges?.experiments,
+          id: "evaluation",
+          label: "Research Methodology & Evaluation",
+          icon: ShieldCheck,
+          badge: badges?.evaluation,
         },
       ],
     },
     {
-      label: "Product",
+      label: "Consumer Product",
       items: [
         {
           href: "/companion",
           label: "Home Care Companion",
           icon: Home,
-        },
-        {
-          id: "product_concept",
-          label: "Product Concept & Features",
-          icon: Compass,
-        },
-      ],
-    },
-    {
-      label: "Tools",
-      items: [
-        { id: "copilot", label: "Research Copilot", icon: Bot },
-        {
-          id: "evaluation",
-          label: "Data Quality & Evaluation",
-          icon: ShieldCheck,
         },
       ],
     },

@@ -252,7 +252,7 @@ export function MyServicesView({
           {filtered.map((rec, idx) => (
             <article
               key={rec.id}
-              data-tour={idx === 0 ? "service-memory-card" : undefined}
+              data-tour-target={idx === 0 ? "service-memory-card" : undefined}
               className={`bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3 transition-all ${
                 idx === 0 && activeTourTarget === "service-memory-card"
                   ? "ring-2 ring-purple-600 ring-offset-2"
@@ -376,7 +376,14 @@ export function MyServicesView({
               <h2 className="text-lg font-bold text-slate-900">
                 {detailRecord.title}
               </h2>
-              <div className="text-xs text-slate-500">
+              <div
+                data-tour-target="service-detail-date"
+                className={`text-xs text-slate-500 rounded-lg transition-all ${
+                  activeTourTarget === "service-detail-date"
+                    ? "ring-2 ring-purple-600 px-2 py-1 -mx-2 bg-purple-50/50"
+                    : ""
+                }`}
+              >
                 Serviced on {String(detailRecord.serviceDate).slice(0, 10)}
                 {detailRecord.providerOrBrand
                   ? ` • ${detailRecord.providerOrBrand}`

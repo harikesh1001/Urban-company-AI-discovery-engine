@@ -14,7 +14,7 @@ import {
   ListChecks,
 } from "lucide-react";
 import {
-  INTERACTIVE_SCENARIOS,
+  GUIDED_SCENARIOS,
   type ScenarioId,
 } from "./GuidedWalkthrough";
 import {
@@ -209,53 +209,49 @@ export function HomeDashboard({
         </div>
       </section>
 
-      {/* Guided Tour & Try It Yourself Scenarios */}
+      {/* Unified Guided Scenarios Entry Point */}
       <div className="space-y-2.5">
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={onStartTour}
-            className="text-left p-3.5 rounded-2xl bg-purple-50 border border-purple-200 flex items-center gap-2.5 hover:bg-purple-100/70 transition-colors"
-          >
-            <span className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-              <Compass className="w-4 h-4" />
-            </span>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-purple-950 truncate">
-                Take a tour
-              </div>
-              <div className="text-[10px] text-purple-800 truncate">
-                7-step guide
-              </div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowScenarios((v) => !v)}
-            aria-expanded={showScenarios}
-            className="text-left p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center gap-2.5 hover:bg-slate-50 transition-colors"
-          >
-            <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+        <button
+          type="button"
+          onClick={() => setShowScenarios((v) => !v)}
+          aria-expanded={showScenarios}
+          className="w-full text-left p-4 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-between gap-3 hover:bg-purple-100/70 transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
               <ListChecks className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-slate-900 truncate">
-                Explore with scenarios
+              <div className="text-xs font-bold text-purple-950 truncate">
+                Guided Scenarios
               </div>
-              <div className="text-[10px] text-slate-500 truncate">
-                3 guided tasks
+              <div className="text-[11px] text-purple-800 truncate">
+                4 interactive tasks to explore the Companion
               </div>
             </div>
-          </button>
-        </div>
+          </div>
+          <ChevronRight
+            className={`w-4 h-4 text-purple-700 shrink-0 transition-transform ${
+              showScenarios ? "rotate-90" : ""
+            }`}
+          />
+        </button>
 
         {showScenarios && (
           <div className="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2 shadow-2xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Try It Yourself
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Choose a scenario
+              </span>
+              <button
+                type="button"
+                onClick={onStartTour}
+                className="text-[11px] font-semibold text-purple-700 hover:underline"
+              >
+                Start from #1
+              </button>
             </div>
-            {INTERACTIVE_SCENARIOS.map((sc) => (
+            {GUIDED_SCENARIOS.map((sc) => (
               <button
                 key={sc.id}
                 type="button"
@@ -270,7 +266,7 @@ export function HomeDashboard({
                     {sc.title}
                   </div>
                   <div className="text-[11px] text-slate-500 truncate">
-                    {sc.subtitle}
+                    {sc.purpose}
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />

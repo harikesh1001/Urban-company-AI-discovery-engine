@@ -194,7 +194,7 @@ export function CareRecoveryView({
       {/* Issue Resolution Section */}
       {showIssues && (
         <section
-          data-tour="issue-tracker"
+          data-tour-target="issue-tracker"
           className={`space-y-3 rounded-2xl transition-all ${
             activeTourTarget === "issue-tracker"
               ? "ring-2 ring-purple-600 ring-offset-2 p-2 -m-2"
@@ -213,8 +213,13 @@ export function CareRecoveryView({
             </div>
             <button
               type="button"
+              data-tour-target="issue-report-btn"
               onClick={() => setShowIssueSheet(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 shrink-0 min-h-[40px]"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 shrink-0 min-h-[40px] ${
+                activeTourTarget === "issue-report-btn"
+                  ? "ring-2 ring-purple-600 ring-offset-2"
+                  : ""
+              }`}
             >
               <Plus className="w-4 h-4" />
               Report Issue
@@ -258,7 +263,14 @@ export function CareRecoveryView({
                   </p>
 
                   {/* Visually Clear 5-Step Progress Timeline */}
-                  <div className="pt-1">
+                  <div
+                    data-tour-target="issue-stages"
+                    className={`pt-1 rounded-xl transition-all ${
+                      activeTourTarget === "issue-stages"
+                        ? "ring-2 ring-purple-600 p-2 bg-purple-50/40"
+                        : ""
+                    }`}
+                  >
                     <div className="flex items-center justify-between gap-1">
                       {RECOVERY_STAGES.map((st, idx) => {
                         const reached = idx <= activeIdx;
@@ -343,7 +355,7 @@ export function CareRecoveryView({
         <>
           {/* Post-Service Care Checklist */}
           <section
-            data-tour="care-checklist-section"
+            data-tour-target="care-checklist-section"
             className={`space-y-3 rounded-2xl transition-all ${
               activeTourTarget === "care-checklist-section"
                 ? "ring-2 ring-purple-600 ring-offset-2 p-2 -m-2"
@@ -407,7 +419,14 @@ export function CareRecoveryView({
       </section>
 
       {/* Maintenance Reminders */}
-      <section className="space-y-2.5">
+      <section
+        data-tour-target="care-reminder-section"
+        className={`space-y-2.5 rounded-2xl transition-all ${
+          activeTourTarget === "care-reminder-section"
+            ? "ring-2 ring-purple-600 ring-offset-2 p-2 -m-2"
+            : ""
+        }`}
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <CalendarClock className="w-4 h-4 text-purple-700" />

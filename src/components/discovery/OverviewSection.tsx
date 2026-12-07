@@ -133,14 +133,29 @@ export function OverviewSection({
         </div>
       </section>
 
-      {/* B. Research Coverage KPIs */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {/* B. Canonical Research Coverage KPIs */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          ["Raw Attempted (Runs)", funnel.rawAttempted ?? 0, "Across 71 empirical runs"],
-          ["Unique SourceRecords", funnel.uniqueSourceRecords ?? qc?.totalRecords ?? 0, `${funnel.totalOccurrences ?? 0} total occurrences`],
-          ["Duplicate Links", funnel.persistedDuplicateLinks ?? 0, `${funnel.duplicatesRemoved ?? 0} run-logged duplicates`],
-          ["Eligible Active", funnel.eligibleActiveRecords ?? 0, `${funnel.shortOrExcludedTotal ?? 0} excluded`],
-          ["Total Classified", funnel.classifiedCount ?? 0, `${funnel.aiCandidateCount ?? 0} Gemini · ${funnel.offlineHeuristicCount ?? 0} Offline · ${funnel.deterministicFallbackCount ?? 0} Fallback`],
+          [
+            "Eligible Customer Records",
+            funnel.eligibleActiveRecords ?? 0,
+            `${funnel.uniqueSourceRecords ?? 0} total unique (${funnel.shortOrExcludedTotal ?? 0} excluded)`,
+          ],
+          [
+            "Automated Classification",
+            funnel.classifiedCount ?? 0,
+            "Combined Gemini, Fallback & Offline pathways",
+          ],
+          [
+            "Classification Coverage",
+            `${funnel.classificationCoveragePct ?? 0}%`,
+            `${funnel.unclassifiedEligibleRecords ?? 0} unclassified eligible records`,
+          ],
+          [
+            "Evidence Spans",
+            funnel.evidenceSpanCount ?? 0,
+            "Verbatim quotes extracted from eligible records",
+          ],
         ].map(([title, value, sub]) => (
           <div
             key={String(title)}
@@ -329,29 +344,35 @@ export function OverviewSection({
         </section>
 
         <section className="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
-          <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-slate-400" />
-            <h2 className="text-sm font-semibold text-slate-900">
-              Geography Coverage
-            </h2>
-          </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-            <div className="font-semibold text-slate-900">
-              City / Country Metadata Unavailable
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Globe className="w-4 h-4 text-indigo-600" />
+              <h2 className="text-sm font-semibold text-slate-900">
+                Top Friction Signals (Multi-Label)
+              </h2>
             </div>
-            <p>{reconciliation.geographyCoverage?.note}</p>
+            <button
+              type="button"
+              onClick={() => onNavigate("themes")}
+              className="text-xs font-semibold text-indigo-600 hover:underline"
+            >
+              Themes →
+            </button>
           </div>
-          <div className="text-xs text-slate-500">
-            Top Friction Tags (Classified Subset):
-            <ul className="mt-1.5 space-y-1 text-slate-700">
-              {frictionCats.slice(0, 4).map(([f, c]) => (
-                <li key={f} className="flex justify-between">
-                  <span>{f.replace(/_/g, " ")}</span>
-                  <span className="font-semibold">{c}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p className="text-[11px] text-slate-500">
+            Multi-label tag counts across {funnel.eligibleActiveRecords ?? 0} eligible empirical records (records can carry multiple friction tags).
+          </p>
+          <ul className="space-y-1.5 text-xs text-slate-700">
+            {frictionCats.slice(0, 6).map(([f, c]) => (
+              <li
+                key={f}
+                className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100"
+              >
+                <span className="font-medium">{f.replace(/_/g, " ")}</span>
+                <span className="font-bold text-slate-900">{c}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
