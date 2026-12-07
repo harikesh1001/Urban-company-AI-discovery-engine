@@ -115,12 +115,11 @@ export function EvaluationQualitySection({
           <p className="text-xs text-slate-600 leading-relaxed">
             150-record AI adjudication sample used to examine classification consistency and correction patterns across Gemini (50), Fallback (25), and Offline Heuristic (75) records.
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div className="grid grid-cols-3 gap-2 text-center">
             {[
               ["Accept", "75", "50.00%"],
               ["Correct", "73", "48.67%"],
               ["Reject", "2", "1.33%"],
-              ["Insufficient", "0", "0.00%"],
             ].map(([label, count, pct]) => (
               <div
                 key={label}
@@ -133,7 +132,7 @@ export function EvaluationQualitySection({
             ))}
           </div>
           <div className="text-[11px] text-slate-500">
-            Note: These are AI adjudication outcomes (<code>antigravity-ai-adjudicator-v1.0.0</code>), not human-ground-truth accuracy or customer validation.
+            Insufficient evidence: 0 (0.00%). Note: These are AI adjudication outcomes (<code>antigravity-ai-adjudicator-v1.0.0</code>), not human-ground-truth accuracy or customer validation.
           </div>
         </section>
 

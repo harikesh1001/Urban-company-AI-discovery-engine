@@ -13,6 +13,8 @@ interface ThemesInsightsSectionProps {
   onRefreshThemes: () => void;
 }
 
+let cachedThemesPayload: any = null;
+
 export function ThemesInsightsSection({
   themes,
   questions,
@@ -22,18 +24,37 @@ export function ThemesInsightsSection({
   onAction,
   onRefreshThemes,
 }: ThemesInsightsSectionProps) {
-  const [candidates, setCandidates] = useState<any[] | null>(null);
-  const [denominatorUsed, setDenominatorUsed] = useState<number>(0);
-  const [opportunityEvals, setOpportunityEvals] = useState<any[]>([]);
-  const [syntheticScenarios, setSyntheticScenarios] = useState<any[]>([]);
-  const [syntheticDisclaimer, setSyntheticDisclaimer] = useState<string>("");
+  const [candidates, setCandidates] = useState<any[] | null>(
+    cachedThemesPayload?.candidates ?? null
+  );
+  const [denominatorUsed, setDenominatorUsed] = useState<number>(
+    cachedThemesPayload?.denominatorUsed ?? 0
+  );
+  const [opportunityEvals, setOpportunityEvals] = useState<any[]>(
+    cachedThemesPayload?.opportunityEvaluations ?? []
+  );
+  const [syntheticScenarios, setSyntheticScenarios] = useState<any[]>(
+    cachedThemesPayload?.syntheticScenarios ?? []
+  );
+  const [syntheticDisclaimer, setSyntheticDisclaimer] = useState<string>(
+    cachedThemesPayload?.syntheticDisclaimer ?? ""
+  );
   const [suggestLoading, setSuggestLoading] = useState(false);
 
-  const loadCandidateThemes = useCallback(async () => {
+  const loadCandidateThemes = useCallback(async (forceRefresh = false) => {
+    if (!forceRefresh && cachedThemesPayload) {
+      setCandidates(cachedThemesPayload.candidates ?? []);
+      setDenominatorUsed(cachedThemesPayload.denominatorUsed ?? 0);
+      setOpportunityEvals(cachedThemesPayload.opportunityEvaluations ?? []);
+      setSyntheticScenarios(cachedThemesPayload.syntheticScenarios ?? []);
+      setSyntheticDisclaimer(cachedThemesPayload.syntheticDisclaimer ?? "");
+      return;
+    }
     setSuggestLoading(true);
     try {
       const res = await fetch("/api/themes/suggest");
       const data = await res.json();
+      cachedThemesPayload = data;
       setCandidates(data.candidates ?? []);
       setDenominatorUsed(data.denominatorUsed ?? 0);
       setOpportunityEvals(data.opportunityEvaluations ?? []);
@@ -45,7 +66,7 @@ export function ThemesInsightsSection({
   }, []);
 
   useEffect(() => {
-    void loadCandidateThemes();
+    void loadCandidateThemes(false);
   }, [loadCandidateThemes]);
 
   async function saveCandidateAsExploratory(cand: any) {
@@ -95,7 +116,7 @@ export function ThemesInsightsSection({
         <button
           type="button"
           disabled={suggestLoading}
-          onClick={() => void loadCandidateThemes()}
+          onClick={() => void loadCandidateThemes(true)}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 self-start"
         >
           <Sparkles className="w-3.5 h-3.5" />

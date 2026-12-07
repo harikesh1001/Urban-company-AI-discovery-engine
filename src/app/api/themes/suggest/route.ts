@@ -21,14 +21,21 @@ export async function GET() {
       sampleEvidenceLinks: t.evidenceLinks,
     }));
 
-    return NextResponse.json({
-      candidates,
-      suggestions: synthesis.themes,
-      denominatorUsed: synthesis.denominatorUsed,
-      opportunityEvaluations: synthesis.opportunityEvaluations,
-      syntheticScenarios: synthesis.syntheticScenarios,
-      syntheticDisclaimer: synthesis.syntheticDisclaimer,
-    });
+    return NextResponse.json(
+      {
+        candidates,
+        suggestions: synthesis.themes,
+        denominatorUsed: synthesis.denominatorUsed,
+        opportunityEvaluations: synthesis.opportunityEvaluations,
+        syntheticScenarios: synthesis.syntheticScenarios,
+        syntheticDisclaimer: synthesis.syntheticDisclaimer,
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        },
+      }
+    );
   } catch (err) {
     console.error("Error generating theme suggestions:", err);
     return NextResponse.json(

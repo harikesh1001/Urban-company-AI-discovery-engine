@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/db";
+import { getOrComputeCached } from "@/lib/ttlCache";
 import { SYNTHETIC_SCENARIO_LIBRARY } from "@/services/syntheticScenarios";
 
 export async function getEvidenceFunnelAnalytics() {
+  return getOrComputeCached("analytics:funnel:v1", 300_000, async () => {
   const [
     runs,
     sources,
@@ -370,4 +372,5 @@ export async function getEvidenceFunnelAnalytics() {
       errorSummary: r.failureReason,
     })),
   };
+  });
 }

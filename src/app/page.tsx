@@ -181,6 +181,7 @@ export default function UrbanCompanyDiscoveryPage() {
       onSelectSection={setActiveSection}
       readOnlyMode={readOnlyMode}
       badges={{
+        library: analytics?.funnel?.eligibleActiveRecords || undefined,
         ai_classification: analytics?.funnel?.classifiedCount || undefined,
         themes: 8,
         evaluation: 150,

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { getOrComputeCached } from "@/lib/ttlCache";
 import { SYNTHETIC_SCENARIO_LIBRARY } from "@/services/syntheticScenarios";
 
 export interface ExploratoryTheme {
@@ -95,6 +96,10 @@ const THEME_LABELS: Record<string, { title: string; hypothesis: string }> = {
 export async function getEvidenceLedDiscoverySynthesis(options?: {
   excludeOfflineHeuristic?: boolean;
 }) {
+  const cacheKey = options?.excludeOfflineHeuristic
+    ? "synthesis:non-offline:v1"
+    : "synthesis:all:v1";
+  return getOrComputeCached(cacheKey, 300_000, async () => {
   const classifications = await prisma.aIClassification.findMany({
     where: {
       ...(options?.excludeOfflineHeuristic
@@ -325,4 +330,5 @@ export async function getEvidenceLedDiscoverySynthesis(options?: {
     syntheticDisclaimer:
       "Synthetic scenarios are explicitly non-empirical design probes and are excluded from all SourceRecord denominators and pain-point percentages.",
   };
+  });
 }

@@ -137,15 +137,31 @@ export function CustomerJourneySection({
                   <div className="font-semibold text-slate-700 mb-1">
                     Repeat Signals
                   </div>
-                  <div className="text-slate-600">
-                    Repeat: <strong>{s.repeatSignals?.repeatReported ?? 0}</strong>
-                  </div>
-                  <div className="text-red-700">
-                    Non-return: <strong>{s.repeatSignals?.nonReturnReported ?? 0}</strong>
-                  </div>
-                  <div className="text-amber-700">
-                    Switched: <strong>{s.repeatSignals?.alternativeProviderReported ?? 0}</strong>
-                  </div>
+                  {(s.repeatSignals?.repeatReported ?? 0) === 0 &&
+                  (s.repeatSignals?.nonReturnReported ?? 0) === 0 &&
+                  (s.repeatSignals?.alternativeProviderReported ?? 0) === 0 ? (
+                    <div className="text-slate-500">
+                      No explicit repeat/non-return signals in this stage
+                    </div>
+                  ) : (
+                    <>
+                      {(s.repeatSignals?.repeatReported ?? 0) > 0 && (
+                        <div className="text-slate-600">
+                          Repeat: <strong>{s.repeatSignals.repeatReported}</strong>
+                        </div>
+                      )}
+                      {(s.repeatSignals?.nonReturnReported ?? 0) > 0 && (
+                        <div className="text-red-700">
+                          Non-return: <strong>{s.repeatSignals.nonReturnReported}</strong>
+                        </div>
+                      )}
+                      {(s.repeatSignals?.alternativeProviderReported ?? 0) > 0 && (
+                        <div className="text-amber-700">
+                          Switched: <strong>{s.repeatSignals.alternativeProviderReported}</strong>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
 

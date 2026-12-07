@@ -149,7 +149,9 @@ export function OverviewSection({
           [
             "Classification Coverage",
             `${funnel.classificationCoveragePct ?? 0}%`,
-            `${funnel.unclassifiedEligibleRecords ?? 0} unclassified eligible records`,
+            funnel.unclassifiedEligibleRecords > 0
+              ? `${funnel.unclassifiedEligibleRecords} unclassified eligible records`
+              : "All eligible empirical records classified",
           ],
           [
             "Evidence Spans",

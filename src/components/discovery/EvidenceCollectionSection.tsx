@@ -106,7 +106,10 @@ export function EvidenceCollectionSection({
             {funnel.collectionSuccessRatePct ?? 0}%
           </div>
           <div className="text-[11px] text-slate-500 mt-1">
-            {funnel.retrievalFailures ?? 0} failed runs • {funnel.duplicateRatePct ?? 0}% duplicate rate
+            {funnel.retrievalFailures && funnel.retrievalFailures > 0
+              ? `${funnel.retrievalFailures} failed runs • `
+              : "All collection runs completed • "}
+            {funnel.duplicateRatePct ?? 0}% duplicate rate
           </div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-1.5">

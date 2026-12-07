@@ -41,19 +41,19 @@ const SECTION_META: Record<
   WorkspaceSection,
   { group: string; label: string }
 > = {
-  overview: { group: "Workspace", label: "Overview" },
+  overview: { group: "Workspace", label: "Research Overview" },
   coverage: { group: "Workspace", label: "Research Coverage" },
-  collection: { group: "Research", label: "Evidence Collector" },
+  collection: { group: "Research", label: "Evidence Collection" },
   library: { group: "Research", label: "Evidence Explorer" },
   ai_classification: { group: "Research", label: "AI Classification" },
   review: { group: "Research", label: "AI Classification" },
   journey: { group: "Research", label: "Customer Journey" },
   themes: { group: "Research", label: "Themes & Insights" },
   opportunities: { group: "Strategy", label: "Product Strategy & Solution" },
-  experiments: { group: "Methodology", label: "Research Methodology & Evaluation" },
+  experiments: { group: "Methodology", label: "Data Quality & Evaluation" },
   product_concept: { group: "Strategy", label: "Product Strategy & Solution" },
   copilot: { group: "Tools", label: "Research Copilot" },
-  evaluation: { group: "Methodology", label: "Research Methodology & Evaluation" },
+  evaluation: { group: "Methodology", label: "Data Quality & Evaluation" },
 };
 
 interface WorkspaceShellProps {
@@ -84,13 +84,25 @@ export function WorkspaceShell({
     }>;
   }> = [
     {
-      label: "Research",
+      label: "Workspace",
       items: [
-        { id: "overview", label: "Overview", icon: LayoutDashboard },
+        { id: "overview", label: "Research Overview", icon: LayoutDashboard },
+        { id: "coverage", label: "Research Coverage", icon: PieChart },
+      ],
+    },
+    {
+      label: "Research Pipeline",
+      items: [
         {
           id: "collection",
-          label: "Evidence Collector",
+          label: "Evidence Collection",
           icon: DatabaseZap,
+        },
+        {
+          id: "library",
+          label: "Evidence Explorer",
+          icon: Library,
+          badge: badges?.library,
         },
         {
           id: "ai_classification",
@@ -103,6 +115,11 @@ export function WorkspaceShell({
           label: "Themes & Insights",
           icon: Layers,
           badge: badges?.themes,
+        },
+        {
+          id: "journey",
+          label: "Customer Journey",
+          icon: Compass,
         },
         { id: "copilot", label: "Research Copilot", icon: Bot },
       ],
@@ -117,7 +134,7 @@ export function WorkspaceShell({
         },
         {
           id: "evaluation",
-          label: "Research Methodology & Evaluation",
+          label: "Data Quality & Evaluation",
           icon: ShieldCheck,
           badge: badges?.evaluation,
         },

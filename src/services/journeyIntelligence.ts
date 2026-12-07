@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { getOrComputeCached } from "@/lib/ttlCache";
 
 export interface JourneyStageSummary {
   stage: string;
@@ -22,6 +23,7 @@ export interface JourneyStageSummary {
 }
 
 export async function getCustomerJourneyIntelligence() {
+  return getOrComputeCached("journey:intelligence:v1", 300_000, async () => {
   const classifications = await prisma.aIClassification.findMany({
     where: {
       sourceRecord: {
@@ -179,4 +181,5 @@ export async function getCustomerJourneyIntelligence() {
     stages,
     note: "Counts reflect unique classified SourceRecords mentioning each stage (a single record can span multiple stages; occurrences are deduplicated).",
   };
+  });
 }
