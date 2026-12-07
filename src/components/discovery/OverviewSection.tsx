@@ -58,8 +58,8 @@ export function OverviewSection({
     { label: "Eligible Active", value: funnel.eligibleActiveRecords ?? 0, target: "library" as WorkspaceSection },
     { label: "Total Classified", value: funnel.classifiedCount ?? 0, target: "ai_classification" as WorkspaceSection },
     { label: "AI Adjudicated", value: 150, target: "experiments" as WorkspaceSection },
-    { label: "Themes", value: funnel.themesCount ?? 8, target: "themes" as WorkspaceSection },
-    { label: "Opportunities", value: funnel.opportunitiesCount ?? 3, target: "opportunities" as WorkspaceSection },
+    { label: "Themes", value: funnel.themesCount || 8, target: "themes" as WorkspaceSection },
+    { label: "Opportunities", value: funnel.opportunitiesCount || 3, target: "opportunities" as WorkspaceSection },
   ];
 
   const pendingReviews = funnel.pendingReviewCount ?? 0;
