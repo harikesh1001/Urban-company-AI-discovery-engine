@@ -10,12 +10,15 @@ import {
   ChevronUp,
 } from "lucide-react";
 
+import type { WalkthroughActionEvent } from "./GuidedWalkthrough";
+
 interface AICompanionViewProps {
   interactions: any[];
   serviceRecords: any[];
   onAskQuestion: (question: string) => Promise<any>;
   activeTourTarget?: string | null;
   demoPromptRequest?: { text: string; seq: number } | null;
+  onTourAction?: (event: WalkthroughActionEvent) => void;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -38,6 +41,7 @@ export function AICompanionView({
   onAskQuestion,
   activeTourTarget,
   demoPromptRequest,
+  onTourAction,
 }: AICompanionViewProps) {
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
@@ -228,7 +232,10 @@ export function AICompanionView({
 
               {/* AI bubble */}
               <div className="flex justify-start">
-                <div className="bg-white border border-slate-200 text-slate-800 text-xs px-3.5 py-3 rounded-2xl rounded-bl-xs max-w-[92%] space-y-2.5 shadow-2xs">
+                <div
+                  onClick={() => onTourAction?.("review_ai_answer")}
+                  className="bg-white border border-slate-200 text-slate-800 text-xs px-3.5 py-3 rounded-2xl rounded-bl-xs max-w-[92%] space-y-2.5 shadow-2xs cursor-pointer"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-100">
                       From your service history
@@ -244,12 +251,14 @@ export function AICompanionView({
                     <div className="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setExpandedCitations((prev) => ({
                             ...prev,
                             [item.id]: !prev[item.id],
-                          }))
-                        }
+                          }));
+                          onTourAction?.("expand_ai_citation");
+                        }}
                         aria-expanded={isExpanded}
                         className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100 transition-colors"
                       >
@@ -328,7 +337,11 @@ export function AICompanionView({
             key={p}
             type="button"
             disabled={asking}
-            onClick={() => void submitPrompt(p)}
+            onClick={() => {
+              void submitPrompt(p).then(() => {
+                onTourAction?.("select_ai_chip_and_ask");
+              });
+            }}
             className="px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-purple-50 hover:border-purple-200 text-[11px] font-medium text-slate-800 whitespace-nowrap shrink-0 transition-colors"
           >
             {p}
@@ -341,7 +354,9 @@ export function AICompanionView({
         data-tour-target="ai-composer"
         onSubmit={(e) => {
           e.preventDefault();
-          void submitPrompt(question);
+          void submitPrompt(question).then(() => {
+            onTourAction?.("submit_ai_question");
+          });
         }}
         className={`shrink-0 px-3 py-2.5 bg-white border-t border-slate-200 flex items-center gap-2 ${
           activeTourTarget === "ai-composer"
@@ -352,7 +367,13 @@ export function AICompanionView({
         <input
           type="text"
           value={question}
-          onChange={(e) => setQuestion(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setQuestion(val);
+            if (val.trim().length >= 5) {
+              onTourAction?.("type_ai_question");
+            }
+          }}
           onFocus={() => {
             setTimeout(() => {
               if (threadRef.current) {

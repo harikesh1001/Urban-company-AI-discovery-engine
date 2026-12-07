@@ -3,23 +3,47 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Download, X } from "lucide-react";
+import { ModuleProgressBanner, ModuleErrorBanner } from "./ModuleProgressBanner";
 
 interface OpportunitiesSectionProps {
   opportunities: any[];
   loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function OpportunitiesSection({
   opportunities,
   loading,
+  error,
+  onRetry,
 }: OpportunitiesSectionProps) {
   const [selectedOpp, setSelectedOpp] = useState<any | null>(null);
 
+  if (error && opportunities.length === 0) {
+    return (
+      <div className="space-y-4">
+        <ModuleErrorBanner
+          title="Unable to load Product Strategy & Opportunities"
+          message={error}
+          onRetry={onRetry}
+        />
+      </div>
+    );
+  }
+
   if (loading) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-24 bg-slate-200 rounded-xl" />
-        <div className="h-44 bg-slate-200 rounded-xl" />
+      <div className="space-y-4">
+        <ModuleProgressBanner
+          title="Loading Product Strategy & Solution"
+          stageMessage="Evaluating product opportunities and sensitivity scores"
+          detailText="Retrieving persisted opportunities, evidence links, and decision rationale."
+        />
+        <div className="space-y-4 animate-pulse">
+          <div className="h-24 bg-slate-200 rounded-xl" />
+          <div className="h-44 bg-slate-200 rounded-xl" />
+        </div>
       </div>
     );
   }

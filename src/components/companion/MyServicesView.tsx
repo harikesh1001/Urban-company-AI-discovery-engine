@@ -16,6 +16,7 @@ import {
   formatCategoryLabel,
   SERVICE_CATEGORIES,
 } from "./types";
+import type { WalkthroughActionEvent } from "./GuidedWalkthrough";
 
 interface MyServicesViewProps {
   serviceRecords: any[];
@@ -37,6 +38,7 @@ interface MyServicesViewProps {
   editingRecord: any | null;
   setEditingRecord: (rec: any | null) => void;
   activeTourTarget?: string | null;
+  onTourAction?: (event: WalkthroughActionEvent) => void;
 }
 
 const FILTER_TABS = [
@@ -57,6 +59,7 @@ export function MyServicesView({
   editingRecord,
   setEditingRecord,
   activeTourTarget,
+  onTourAction,
 }: MyServicesViewProps) {
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
@@ -261,7 +264,10 @@ export function MyServicesView({
             >
               <button
                 type="button"
-                onClick={() => setDetailRecord(rec)}
+                onClick={() => {
+                  setDetailRecord(rec);
+                  onTourAction?.("open_service_detail");
+                }}
                 className="w-full text-left space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -378,7 +384,8 @@ export function MyServicesView({
               </h2>
               <div
                 data-tour-target="service-detail-date"
-                className={`text-xs text-slate-500 rounded-lg transition-all ${
+                onClick={() => onTourAction?.("inspect_service_detail")}
+                className={`text-xs text-slate-500 rounded-lg transition-all cursor-pointer ${
                   activeTourTarget === "service-detail-date"
                     ? "ring-2 ring-purple-600 px-2 py-1 -mx-2 bg-purple-50/50"
                     : ""

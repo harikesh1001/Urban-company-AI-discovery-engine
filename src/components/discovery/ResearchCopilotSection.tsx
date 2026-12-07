@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Send } from "lucide-react";
+import { ModuleProgressBanner, ModuleErrorBanner } from "./ModuleProgressBanner";
 
 const SUGGESTED_QUESTIONS = [
   "What are the most frequent customer pain points?",
@@ -112,16 +113,27 @@ export function ResearchCopilotSection() {
         </form>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
-            {error}
-          </div>
+          <ModuleErrorBanner
+            title="Research Copilot query issue"
+            message={error}
+            onRetry={() => {
+              if (question.trim().length >= 5) void submitQuestion(question);
+            }}
+          />
         )}
       </div>
 
       {loading && (
-        <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-3 animate-pulse">
-          <div className="h-4 w-1/3 bg-slate-200 rounded" />
-          <div className="h-16 bg-slate-100 rounded" />
+        <div className="space-y-3">
+          <ModuleProgressBanner
+            title="Running Research Copilot Synthesis"
+            stageMessage="Retrieving evidence from the database and synthesizing grounded citations"
+            detailText="Matching verified empirical records and EvidenceSpans without fabricating unsupported claims."
+          />
+          <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-3 animate-pulse">
+            <div className="h-4 w-1/3 bg-slate-200 rounded" />
+            <div className="h-16 bg-slate-100 rounded" />
+          </div>
         </div>
       )}
 

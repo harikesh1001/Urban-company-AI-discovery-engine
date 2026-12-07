@@ -9,6 +9,7 @@ import {
   parseRecoveryChecklistItem,
   type MyHomeSection,
 } from "./types";
+import type { WalkthroughActionEvent } from "./GuidedWalkthrough";
 
 interface MyHomeViewProps {
   activeSection: MyHomeSection;
@@ -52,6 +53,7 @@ interface MyHomeViewProps {
   onCompletePlan: (id: string) => Promise<void>;
   preselectedServiceId?: string | null;
   activeTourTarget?: string | null;
+  onTourAction?: (event: WalkthroughActionEvent) => void;
 }
 
 export function MyHomeView({
@@ -74,6 +76,7 @@ export function MyHomeView({
   onCompletePlan,
   preselectedServiceId,
   activeTourTarget,
+  onTourAction,
 }: MyHomeViewProps) {
   const openIssuesCount = checklistItems
     .filter(isRecoveryChecklistItem)
@@ -131,7 +134,16 @@ export function MyHomeView({
                 role="tab"
                 data-tour-target={targetKey}
                 aria-selected={active}
-                onClick={() => onSelectSection(sec.id)}
+                onClick={() => {
+                  onSelectSection(sec.id);
+                  onTourAction?.(
+                    sec.id === "services"
+                      ? "select_section_services"
+                      : sec.id === "care"
+                        ? "select_section_care"
+                        : "select_section_issues"
+                  );
+                }}
                 className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all min-h-[40px] ${
                   active
                     ? "bg-white text-slate-950 shadow-xs"
@@ -163,6 +175,7 @@ export function MyHomeView({
           editingRecord={editingRecord}
           setEditingRecord={setEditingRecord}
           activeTourTarget={activeTourTarget}
+          onTourAction={onTourAction}
         />
       )}
 
@@ -179,6 +192,7 @@ export function MyHomeView({
           onCompletePlan={onCompletePlan}
           preselectedServiceId={preselectedServiceId}
           activeTourTarget={activeTourTarget}
+          onTourAction={onTourAction}
         />
       )}
 
@@ -195,6 +209,7 @@ export function MyHomeView({
           onCompletePlan={onCompletePlan}
           preselectedServiceId={preselectedServiceId}
           activeTourTarget={activeTourTarget}
+          onTourAction={onTourAction}
         />
       )}
     </div>

@@ -2,6 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import { ModuleProgressBanner, ModuleErrorBanner } from "./ModuleProgressBanner";
+
+const classificationQueueCache = new Map<string, any>();
 
 interface ClassificationReviewSectionProps {
   mode: "ai" | "review";
@@ -72,8 +75,19 @@ export function ClassificationReviewSection({
           limit: "15",
         });
         if (reviewStatus) params.set("reviewStatus", reviewStatus);
-        const res = await fetch(`/api/records?${params.toString()}`);
+        const queryKey = params.toString();
+        const cached = classificationQueueCache.get(queryKey);
+        if (cached) {
+          setRecords(cached.records ?? []);
+          setTotalCount(cached.totalCount ?? 0);
+          setTotalPages(cached.totalPages ?? 1);
+          setPage(cached.page ?? targetPage);
+          setLoading(false);
+          return;
+        }
+        const res = await fetch(`/api/records?${queryKey}`);
         const data = await res.json();
+        classificationQueueCache.set(queryKey, data);
         setRecords(data.records ?? []);
         setTotalCount(data.totalCount ?? 0);
         setTotalPages(data.totalPages ?? 1);
@@ -287,10 +301,17 @@ export function ClassificationReviewSection({
 
       {/* Queue List */}
       {loading ? (
-        <div className="space-y-3 animate-pulse">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 bg-slate-200 rounded-xl" />
-          ))}
+        <div className="space-y-4">
+          <ModuleProgressBanner
+            title="Loading AI Classification Records"
+            stageMessage="Retrieving classified records and EvidenceSpans"
+            detailText="Loading aspect tags, sentiment, friction categories, and provenance labels."
+          />
+          <div className="space-y-3 animate-pulse">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-32 bg-slate-200 rounded-xl" />
+            ))}
+          </div>
         </div>
       ) : visibleRecords.length === 0 ? (
         <div className="bg-white p-8 rounded-xl border border-slate-200 text-center space-y-2">

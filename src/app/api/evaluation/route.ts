@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { blockIfReadOnlyPublicMode } from "@/lib/api-guard";
+import { getOrComputeCached, invalidateCacheKey } from "@/lib/ttlCache";
 import {
   annotateGoldenSetRecord,
   runGoldenSetEvaluation,
@@ -37,29 +38,41 @@ const EvalPostSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function GET() {
-  const [goldenSetCount, goldenRecords, runs, aiLogs] = await Promise.all([
-    prisma.goldenSetRecord.count(),
-    prisma.goldenSetRecord.findMany({
-      include: { sourceRecord: true },
-      orderBy: { curatedAt: "desc" },
-      take: 25,
-    }),
-    prisma.evaluationRun.findMany({
-      include: { results: true },
-      orderBy: { runTimestamp: "desc" },
-      take: 10,
-    }),
-    prisma.aIInteractionLog.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 25,
-    }),
-  ]);
+  const payload = await getOrComputeCached(
+    "evaluation:summary:v1",
+    300_000,
+    async () => {
+      const [goldenSetCount, goldenRecords, runs, aiLogs] = await Promise.all([
+        prisma.goldenSetRecord.count(),
+        prisma.goldenSetRecord.findMany({
+          include: { sourceRecord: true },
+          orderBy: { curatedAt: "desc" },
+          take: 25,
+        }),
+        prisma.evaluationRun.findMany({
+          include: { results: true },
+          orderBy: { runTimestamp: "desc" },
+          take: 10,
+        }),
+        prisma.aIInteractionLog.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 25,
+        }),
+      ]);
 
-  return NextResponse.json({
-    goldenSetCount,
-    goldenRecords,
-    evaluationRuns: runs,
-    aiInteractionLogs: aiLogs,
+      return {
+        goldenSetCount,
+        goldenRecords,
+        evaluationRuns: runs,
+        aiInteractionLogs: aiLogs,
+      };
+    }
+  );
+
+  return NextResponse.json(payload, {
+    headers: {
+      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+    },
   });
 }
 

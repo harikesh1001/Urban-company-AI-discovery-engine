@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { blockIfReadOnlyPublicMode } from "@/lib/api-guard";
+import { getOrComputeCached, invalidateCacheKey } from "@/lib/ttlCache";
 import { createProductOpportunity } from "@/services/research";
 
 const OppEvidenceLinkSchema = z.object({
@@ -28,19 +29,31 @@ const OpportunityCreateSchema = z.object({
 });
 
 export async function GET() {
-  const opportunities = await prisma.productOpportunity.findMany({
-    include: {
-      insight: true,
-      opportunityEvidence: {
+  const opportunities = await getOrComputeCached(
+    "opportunities:list:v1",
+    300_000,
+    () =>
+      prisma.productOpportunity.findMany({
         include: {
-          evidenceSpan: true,
-          sourceOccurrence: { include: { source: true } },
+          insight: true,
+          opportunityEvidence: {
+            include: {
+              evidenceSpan: true,
+              sourceOccurrence: { include: { source: true } },
+            },
+          },
         },
+        orderBy: { calculatedPriorityScore: "desc" },
+      })
+  );
+  return NextResponse.json(
+    { opportunities },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
       },
-    },
-    orderBy: { calculatedPriorityScore: "desc" },
-  });
-  return NextResponse.json({ opportunities });
+    }
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -58,6 +71,8 @@ export async function POST(request: NextRequest) {
     }
 
     const opportunity = await createProductOpportunity(parsed.data);
+    invalidateCacheKey("opportunities:list:v1");
+    invalidateCacheKey("analytics:funnel:v1");
     return NextResponse.json({ opportunity }, { status: 201 });
   } catch (error) {
     return NextResponse.json(

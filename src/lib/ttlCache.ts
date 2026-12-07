@@ -60,3 +60,16 @@ export async function getOrComputeCached<T>(
   inFlight.set(key, promise);
   return promise;
 }
+
+export function invalidateCacheKey(key: string) {
+  getCacheStore().delete(key);
+}
+
+export function invalidateCachePrefix(prefix: string) {
+  const store = getCacheStore();
+  for (const key of store.keys()) {
+    if (key.startsWith(prefix)) {
+      store.delete(key);
+    }
+  }
+}

@@ -1,21 +1,45 @@
 "use client";
 
 import React from "react";
+import { ModuleProgressBanner, ModuleErrorBanner } from "./ModuleProgressBanner";
 
 interface CustomerJourneySectionProps {
   journey: any;
   loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function CustomerJourneySection({
   journey,
   loading,
+  error,
+  onRetry,
 }: CustomerJourneySectionProps) {
+  if (error && !journey) {
+    return (
+      <div className="space-y-4">
+        <ModuleErrorBanner
+          title="Unable to load Customer Journey Intelligence"
+          message={error}
+          onRetry={onRetry}
+        />
+      </div>
+    );
+  }
+
   if (loading && !journey) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-24 bg-slate-200 rounded-xl" />
-        <div className="h-48 bg-slate-200 rounded-xl" />
+      <div className="space-y-4">
+        <ModuleProgressBanner
+          title="Loading Customer Journey Intelligence"
+          stageMessage="Analyzing customer feedback across service journey stages"
+          detailText="Mapping unique classified records and evidence spans without double-counting."
+        />
+        <div className="space-y-4 animate-pulse">
+          <div className="h-24 bg-slate-200 rounded-xl" />
+          <div className="h-48 bg-slate-200 rounded-xl" />
+        </div>
       </div>
     );
   }

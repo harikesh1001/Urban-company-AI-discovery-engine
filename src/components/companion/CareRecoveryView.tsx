@@ -21,6 +21,7 @@ import {
   type ParsedRecoveryItem,
   type RecoveryStageKey,
 } from "./types";
+import type { WalkthroughActionEvent } from "./GuidedWalkthrough";
 
 interface CareRecoveryViewProps {
   mode?: "all" | "care" | "issues";
@@ -46,6 +47,7 @@ interface CareRecoveryViewProps {
   onCompletePlan: (id: string) => Promise<void>;
   preselectedServiceId?: string | null;
   activeTourTarget?: string | null;
+  onTourAction?: (event: WalkthroughActionEvent) => void;
 }
 
 const SHORT_STAGE_LABELS: Record<RecoveryStageKey, string> = {
@@ -68,6 +70,7 @@ export function CareRecoveryView({
   onCompletePlan,
   preselectedServiceId,
   activeTourTarget,
+  onTourAction,
 }: CareRecoveryViewProps) {
   const showIssues = mode === "all" || mode === "issues";
   const showCare = mode === "all" || mode === "care";
@@ -214,7 +217,10 @@ export function CareRecoveryView({
             <button
               type="button"
               data-tour-target="issue-report-btn"
-              onClick={() => setShowIssueSheet(true)}
+              onClick={() => {
+                setShowIssueSheet(true);
+                onTourAction?.("open_or_submit_issue");
+              }}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 shrink-0 min-h-[40px] ${
                 activeTourTarget === "issue-report-btn"
                   ? "ring-2 ring-purple-600 ring-offset-2"
@@ -239,7 +245,8 @@ export function CareRecoveryView({
                 return (
                   <div
                     key={item.id}
-                    className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3"
+                    onClick={() => onTourAction?.("inspect_issue_card")}
+                    className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3 cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
@@ -265,7 +272,11 @@ export function CareRecoveryView({
                   {/* Visually Clear 5-Step Progress Timeline */}
                   <div
                     data-tour-target="issue-stages"
-                    className={`pt-1 rounded-xl transition-all ${
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTourAction?.("inspect_issue_stages");
+                    }}
+                    className={`pt-1 rounded-xl transition-all cursor-pointer ${
                       activeTourTarget === "issue-stages"
                         ? "ring-2 ring-purple-600 p-2 bg-purple-50/40"
                         : ""
@@ -356,6 +367,7 @@ export function CareRecoveryView({
           {/* Post-Service Care Checklist */}
           <section
             data-tour-target="care-checklist-section"
+            onClick={() => onTourAction?.("inspect_care_checklist")}
             className={`space-y-3 rounded-2xl transition-all ${
               activeTourTarget === "care-checklist-section"
                 ? "ring-2 ring-purple-600 ring-offset-2 p-2 -m-2"
@@ -385,9 +397,11 @@ export function CareRecoveryView({
                 <button
                   key={task.id}
                   type="button"
-                  onClick={() =>
-                    void onToggleChecklist(task.id, !task.isCompleted)
-                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void onToggleChecklist(task.id, !task.isCompleted);
+                    onTourAction?.("toggle_care_task");
+                  }}
                   className="w-full text-left flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors min-h-[52px] shadow-2xs"
                 >
                   {task.isCompleted ? (
@@ -421,6 +435,7 @@ export function CareRecoveryView({
       {/* Maintenance Reminders */}
       <section
         data-tour-target="care-reminder-section"
+        onClick={() => onTourAction?.("interact_care_reminder")}
         className={`space-y-2.5 rounded-2xl transition-all ${
           activeTourTarget === "care-reminder-section"
             ? "ring-2 ring-purple-600 ring-offset-2 p-2 -m-2"
@@ -436,7 +451,10 @@ export function CareRecoveryView({
           </div>
           <button
             type="button"
-            onClick={() => setShowPlanSheet(true)}
+            onClick={() => {
+              setShowPlanSheet(true);
+              onTourAction?.("interact_care_reminder");
+            }}
             className="text-xs font-semibold text-purple-700 py-1 px-2 rounded-lg hover:bg-purple-50"
           >
             + Add Reminder

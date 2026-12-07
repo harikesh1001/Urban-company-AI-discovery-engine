@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { CompanionShell } from "@/components/companion/CompanionShell";
 import { HomeDashboard } from "@/components/companion/HomeDashboard";
@@ -9,9 +9,11 @@ import { AICompanionView } from "@/components/companion/AICompanionView";
 import {
   GUIDED_SCENARIOS,
   ScenarioWalkthroughPanel,
+  ProductValuePanel,
   WelcomeOverlay,
   getActiveScenarioStep,
   type ScenarioId,
+  type WalkthroughActionEvent,
 } from "@/components/companion/GuidedWalkthrough";
 import {
   isRecoveryChecklistItem,
@@ -55,6 +57,8 @@ export default function HomeCareCompanionPage() {
   >("none");
   const [scenarioId, setScenarioId] = useState<ScenarioId>("service_history");
   const [scenarioStep, setScenarioStep] = useState(1);
+  const [scenarioCompleted, setScenarioCompleted] = useState(false);
+  const lastAdvanceRef = useRef<string>("");
   const [demoPromptRequest, setDemoPromptRequest] = useState<{
     text: string;
     seq: number;
@@ -466,17 +470,65 @@ export default function HomeCareCompanionPage() {
     return data;
   }
 
+  const handleWalkthroughAction = useCallback(
+    (event: WalkthroughActionEvent) => {
+      if (onboardingMode !== "scenario" || scenarioCompleted) return;
+      const def = GUIDED_SCENARIOS.find((s) => s.id === scenarioId);
+      if (!def) return;
+      const stepIdx = Math.min(def.steps.length - 1, Math.max(0, scenarioStep - 1));
+      const activeStep = def.steps[stepIdx];
+      if (!activeStep || !activeStep.expectedActions.includes(event)) {
+        return;
+      }
+
+      const sig = `${scenarioId}:${scenarioStep}:${event}`;
+      if (lastAdvanceRef.current === sig) return;
+      lastAdvanceRef.current = sig;
+
+      if (scenarioStep >= def.steps.length) {
+        setScenarioCompleted(true);
+        return;
+      }
+
+      let next = scenarioStep + 1;
+      // Clicking a suggested chip both enters and submits the question, advancing to answer review
+      if (
+        scenarioId === "ask_ai" &&
+        scenarioStep === 2 &&
+        event === "select_ai_chip_and_ask"
+      ) {
+        next = Math.min(def.steps.length, 4);
+      }
+
+      setScenarioStep(next);
+      persistOnboarding({
+        completed: true,
+        activeMode: "scenario",
+        scenarioId,
+        scenarioStep: next,
+      });
+    },
+    [onboardingMode, scenarioCompleted, scenarioId, scenarioStep, persistOnboarding]
+  );
+
   function handleNavigate(dest: CompanionDestination, section?: MyHomeSection) {
     setActiveDestination(dest);
     if (dest === "my_home" && section) {
       setMyHomeSection(section);
     }
+    if (dest === "my_home") {
+      handleWalkthroughAction("navigate_my_home");
+    } else if (dest === "ai_companion") {
+      handleWalkthroughAction("navigate_ai_companion");
+    }
   }
 
   function startScenario(id: ScenarioId = "service_history") {
+    lastAdvanceRef.current = "";
     setOnboardingMode("scenario");
     setScenarioId(id);
     setScenarioStep(1);
+    setScenarioCompleted(false);
     syncScreenForScenario(id, 1);
     persistOnboarding({
       completed: true,
@@ -488,6 +540,7 @@ export default function HomeCareCompanionPage() {
 
   function closeOnboarding(markCompleted: boolean) {
     setOnboardingMode("none");
+    setScenarioCompleted(false);
     persistOnboarding({
       completed: markCompleted,
       activeMode: "none",
@@ -497,7 +550,7 @@ export default function HomeCareCompanionPage() {
   }
 
   const activeScenarioStep =
-    onboardingMode === "scenario"
+    onboardingMode === "scenario" && !scenarioCompleted
       ? getActiveScenarioStep(scenarioId, scenarioStep)
       : null;
   const activeTourTarget = activeScenarioStep?.target ?? null;
@@ -511,7 +564,12 @@ export default function HomeCareCompanionPage() {
   const handleNextScenarioStep = () => {
     const def = GUIDED_SCENARIOS.find((s) => s.id === scenarioId);
     const maxSteps = def?.steps.length ?? 1;
+    if (scenarioStep >= maxSteps) {
+      setScenarioCompleted(true);
+      return;
+    }
     const next = Math.min(maxSteps, scenarioStep + 1);
+    lastAdvanceRef.current = "";
     setScenarioStep(next);
     syncScreenForScenario(scenarioId, next);
     persistOnboarding({
@@ -522,6 +580,11 @@ export default function HomeCareCompanionPage() {
     });
   };
   const handlePrevScenarioStep = () => {
+    lastAdvanceRef.current = "";
+    if (scenarioCompleted) {
+      setScenarioCompleted(false);
+      return;
+    }
     const prev = Math.max(1, scenarioStep - 1);
     setScenarioStep(prev);
     syncScreenForScenario(scenarioId, prev);
@@ -532,12 +595,18 @@ export default function HomeCareCompanionPage() {
       scenarioStep: prev,
     });
   };
+  const handleNextScenario = () => {
+    const idx = GUIDED_SCENARIOS.findIndex((s) => s.id === scenarioId);
+    const nextSc = GUIDED_SCENARIOS[idx + 1];
+    if (nextSc) startScenario(nextSc.id);
+  };
   const handleResetScenario = () => startScenario(scenarioId);
   const handleTryAiQuestion = () => {
     setDemoPromptRequest((prev) => ({
       text: "When was my AC last serviced?",
       seq: (prev?.seq ?? 0) + 1,
     }));
+    handleWalkthroughAction("select_ai_chip_and_ask");
   };
 
   const desktopLeftPanel =
@@ -546,12 +615,22 @@ export default function HomeCareCompanionPage() {
         variant="desktop"
         scenarioId={scenarioId}
         scenarioStep={scenarioStep}
+        scenarioCompleted={scenarioCompleted}
         onSelectScenario={handleSelectScenario}
         onNextStep={handleNextScenarioStep}
         onPrevStep={handlePrevScenarioStep}
+        onNextScenario={handleNextScenario}
         onResetScenario={handleResetScenario}
         onExit={() => closeOnboarding(true)}
         onTryAiQuestion={handleTryAiQuestion}
+      />
+    ) : null;
+
+  const desktopRightPanel =
+    authenticated && onboardingMode === "scenario" ? (
+      <ProductValuePanel
+        scenarioId={scenarioId}
+        scenarioStep={scenarioStep}
       />
     ) : null;
 
@@ -566,6 +645,7 @@ export default function HomeCareCompanionPage() {
       onSignOut={handleSignOut}
       onStartTour={() => startScenario("service_history")}
       leftPanel={desktopLeftPanel}
+      rightPanel={desktopRightPanel}
       activeTourTarget={activeTourTarget}
       statusMessage={statusMessage}
       errorMessage={errorMessage}
@@ -758,6 +838,7 @@ export default function HomeCareCompanionPage() {
               onCompletePlan={handleCompletePlan}
               preselectedServiceId={issueTargetServiceId}
               activeTourTarget={activeTourTarget}
+              onTourAction={handleWalkthroughAction}
             />
           )}
 
@@ -768,6 +849,7 @@ export default function HomeCareCompanionPage() {
               onAskQuestion={handleAskQuestion}
               activeTourTarget={activeTourTarget}
               demoPromptRequest={demoPromptRequest}
+              onTourAction={handleWalkthroughAction}
             />
           )}
 
@@ -782,9 +864,11 @@ export default function HomeCareCompanionPage() {
               variant="mobile"
               scenarioId={scenarioId}
               scenarioStep={scenarioStep}
+              scenarioCompleted={scenarioCompleted}
               onSelectScenario={handleSelectScenario}
               onNextStep={handleNextScenarioStep}
               onPrevStep={handlePrevScenarioStep}
+              onNextScenario={handleNextScenario}
               onResetScenario={handleResetScenario}
               onExit={() => closeOnboarding(true)}
               onTryAiQuestion={handleTryAiQuestion}

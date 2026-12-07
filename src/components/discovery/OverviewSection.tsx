@@ -4,11 +4,16 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, AlertCircle, Globe, Sparkles, CheckCircle2 } from "lucide-react";
 import type { WorkspaceSection } from "./WorkspaceShell";
+import { ModuleProgressBanner, ModuleErrorBanner } from "./ModuleProgressBanner";
 
 interface OverviewSectionProps {
   qc: any;
   analytics: any;
   loading: boolean;
+  progressPct?: number;
+  stageMessage?: string;
+  error?: string | null;
+  onRetry?: () => void;
   onNavigate: (section: WorkspaceSection) => void;
 }
 
@@ -16,22 +21,46 @@ export function OverviewSection({
   qc,
   analytics,
   loading,
+  progressPct,
+  stageMessage,
+  error,
+  onRetry,
   onNavigate,
 }: OverviewSectionProps) {
   const [timeGranularity, setTimeGranularity] = useState<
     "yearly" | "quarterly" | "monthly"
   >("yearly");
 
+  if (error && !analytics) {
+    return (
+      <div className="space-y-4">
+        <ModuleErrorBanner
+          title="Unable to load Research Overview"
+          message={error}
+          onRetry={onRetry}
+        />
+      </div>
+    );
+  }
+
   if (loading && !analytics) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-28 bg-slate-200 rounded-xl" />
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-20 bg-slate-200 rounded-xl" />
-          ))}
+      <div className="space-y-4">
+        <ModuleProgressBanner
+          title="Loading Research Overview"
+          stageMessage={stageMessage ?? "Preparing the research data"}
+          progressPct={progressPct ?? null}
+          detailText="Aggregating collection funnel, source coverage, and classification metrics."
+        />
+        <div className="space-y-4 animate-pulse">
+          <div className="h-28 bg-slate-200 rounded-xl" />
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-20 bg-slate-200 rounded-xl" />
+            ))}
+          </div>
+          <div className="h-56 bg-slate-200 rounded-xl" />
         </div>
-        <div className="h-56 bg-slate-200 rounded-xl" />
       </div>
     );
   }

@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
+import { ModuleProgressBanner, ModuleErrorBanner } from "./ModuleProgressBanner";
 
 interface EvaluationQualitySectionProps {
   qc: any;
   analytics?: any;
   evaluation: any;
   loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   readOnlyMode?: boolean;
   onAction?: (fn: () => Promise<Response>, successMsg: string) => Promise<boolean>;
   onRefresh?: () => void;
@@ -17,6 +20,8 @@ export function EvaluationQualitySection({
   analytics,
   evaluation,
   loading,
+  error,
+  onRetry,
   readOnlyMode = true,
   onAction,
   onRefresh,
@@ -37,11 +42,30 @@ export function EvaluationQualitySection({
   >("STRAIGHTFORWARD");
   const [adjudicationNotes, setAdjudicationNotes] = useState("");
 
+  if (error && !evaluation) {
+    return (
+      <div className="space-y-4">
+        <ModuleErrorBanner
+          title="Unable to load Data Quality & Evaluation"
+          message={error}
+          onRetry={onRetry}
+        />
+      </div>
+    );
+  }
+
   if (loading && !evaluation) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-24 bg-slate-200 rounded-xl" />
-        <div className="h-44 bg-slate-200 rounded-xl" />
+      <div className="space-y-4">
+        <ModuleProgressBanner
+          title="Loading Data Quality & Evaluation"
+          stageMessage="Retrieving adjudication sample and evaluation metrics"
+          detailText="Compiling classification coverage, fallback rate, and evaluation run history."
+        />
+        <div className="space-y-4 animate-pulse">
+          <div className="h-24 bg-slate-200 rounded-xl" />
+          <div className="h-44 bg-slate-200 rounded-xl" />
+        </div>
       </div>
     );
   }

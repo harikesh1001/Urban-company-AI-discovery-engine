@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { blockIfReadOnlyPublicMode } from "@/lib/api-guard";
+import { getOrComputeCached, invalidateCacheKey, invalidateCachePrefix } from "@/lib/ttlCache";
 import { createResearchTheme } from "@/services/research";
 
 const EvidenceLinkSchema = z.object({
@@ -21,23 +22,32 @@ const ThemeCreateSchema = z.object({
 });
 
 export async function GET() {
-  const themes = await prisma.researchTheme.findMany({
-    include: {
-      versions: {
-        include: {
-          themeEvidence: {
-            include: {
-              evidenceSpan: true,
-              sourceOccurrence: { include: { source: true } },
+  const themes = await getOrComputeCached("themes:list:v1", 300_000, () =>
+    prisma.researchTheme.findMany({
+      include: {
+        versions: {
+          include: {
+            themeEvidence: {
+              include: {
+                evidenceSpan: true,
+                sourceOccurrence: { include: { source: true } },
+              },
             },
           },
+          orderBy: { versionNumber: "desc" },
         },
-        orderBy: { versionNumber: "desc" },
       },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-  return NextResponse.json({ themes });
+      orderBy: { updatedAt: "desc" },
+    })
+  );
+  return NextResponse.json(
+    { themes },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+      },
+    }
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -55,6 +65,9 @@ export async function POST(request: NextRequest) {
     }
 
     const theme = await createResearchTheme(parsed.data);
+    invalidateCacheKey("themes:list:v1");
+    invalidateCachePrefix("synthesis:");
+    invalidateCacheKey("analytics:funnel:v1");
     return NextResponse.json({ theme }, { status: 201 });
   } catch (error) {
     return NextResponse.json(

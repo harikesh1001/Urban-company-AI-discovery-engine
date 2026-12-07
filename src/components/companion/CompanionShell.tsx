@@ -28,6 +28,7 @@ interface CompanionShellProps {
   onSignOut: () => Promise<void>;
   onStartTour?: () => void;
   leftPanel?: React.ReactNode;
+  rightPanel?: React.ReactNode;
   activeTourTarget?: string | null;
   statusMessage: string | null;
   errorMessage: string | null;
@@ -55,6 +56,7 @@ export function CompanionShell({
   onSignOut,
   onStartTour,
   leftPanel,
+  rightPanel,
   activeTourTarget,
   statusMessage,
   errorMessage,
@@ -65,7 +67,7 @@ export function CompanionShell({
   const isChatMode = authenticated && activeDestination === "ai_companion";
 
   return (
-    <div className="min-h-[100dvh] w-full bg-slate-50 md:bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] md:from-slate-800 md:via-neutral-950 md:to-black md:flex md:items-center md:justify-center md:gap-8 md:p-5 lg:p-8 relative">
+    <div className="min-h-[100dvh] w-full bg-slate-50 md:bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] md:from-slate-800 md:via-neutral-950 md:to-black md:flex md:items-center md:justify-center md:gap-5 xl:gap-7 md:p-4 lg:p-6 relative overflow-x-hidden">
       {/* Subtle Desktop Presentation Chrome (hidden on mobile) */}
       <div className="hidden md:flex fixed top-4 left-5 z-10 items-center gap-2.5">
         <Link
@@ -98,7 +100,7 @@ export function CompanionShell({
       {/* Smartphone Frame on Desktop / Full-Screen App on Mobile */}
       <div
         data-phone-frame="true"
-        className="w-full h-[100dvh] md:w-[390px] md:h-[min(844px,calc(100dvh-2.5rem))] md:rounded-[44px] md:border-[10px] md:border-neutral-900 md:shadow-[0_28px_75px_-15px_rgba(0,0,0,0.8)] md:ring-1 md:ring-white/15 bg-slate-50 text-slate-900 flex flex-col relative overflow-hidden"
+        className="w-full h-[100dvh] md:w-[390px] md:h-[min(844px,calc(100dvh-2.5rem))] md:rounded-[44px] md:border-[10px] md:border-neutral-900 md:shadow-[0_28px_75px_-15px_rgba(0,0,0,0.8)] md:ring-1 md:ring-white/15 bg-slate-50 text-slate-900 flex flex-col relative overflow-hidden shrink-0"
       >
         {/* Realistic Mobile Status Bar */}
         <div
@@ -346,6 +348,9 @@ export function CompanionShell({
           </div>
         )}
       </div>
+
+      {/* Right-Side Desktop Product Value Panel */}
+      {rightPanel}
     </div>
   );
 }

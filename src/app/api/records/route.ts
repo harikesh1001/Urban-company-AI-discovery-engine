@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { blockIfReadOnlyPublicMode } from "@/lib/api-guard";
 import { ManualFeedbackInputSchema } from "@/lib/schemas";
+import { getOrComputeCached } from "@/lib/ttlCache";
 import { ingestFeedbackBatch } from "@/services/ingestion";
 import { countEvidenceRecords, listEvidenceRecords } from "@/services/research";
 import type { SourceKey } from "@/types";
@@ -42,17 +43,26 @@ export async function GET(request: NextRequest) {
     search: searchParams.get("search") || undefined,
   };
 
-  const [records, totalCount] = await Promise.all([
-    listEvidenceRecords({ ...filters, page, limit: pageSize }),
-    countEvidenceRecords(filters),
-  ]);
+  const cacheKey = `records:list:v1:${searchParams.toString()}`;
+  const payload = await getOrComputeCached(cacheKey, 120_000, async () => {
+    const [records, totalCount] = await Promise.all([
+      listEvidenceRecords({ ...filters, page, limit: pageSize }),
+      countEvidenceRecords(filters),
+    ]);
 
-  return NextResponse.json({
-    records,
-    totalCount,
-    page,
-    pageSize,
-    totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
+    return {
+      records,
+      totalCount,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
+    };
+  });
+
+  return NextResponse.json(payload, {
+    headers: {
+      "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+    },
   });
 }
 

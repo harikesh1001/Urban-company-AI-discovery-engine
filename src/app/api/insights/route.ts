@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { blockIfReadOnlyPublicMode } from "@/lib/api-guard";
+import { getOrComputeCached, invalidateCacheKey } from "@/lib/ttlCache";
 import { createResearchInsight } from "@/services/research";
 
 const InsightEvidenceLinkSchema = z.object({
@@ -26,18 +27,27 @@ const InsightCreateSchema = z.object({
 });
 
 export async function GET() {
-  const insights = await prisma.researchInsight.findMany({
-    include: {
-      insightEvidence: {
-        include: {
-          evidenceSpan: true,
-          sourceOccurrence: { include: { source: true } },
+  const insights = await getOrComputeCached("insights:list:v1", 300_000, () =>
+    prisma.researchInsight.findMany({
+      include: {
+        insightEvidence: {
+          include: {
+            evidenceSpan: true,
+            sourceOccurrence: { include: { source: true } },
+          },
         },
       },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-  return NextResponse.json({ insights });
+      orderBy: { updatedAt: "desc" },
+    })
+  );
+  return NextResponse.json(
+    { insights },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+      },
+    }
+  );
 }
 
 export async function POST(request: NextRequest) {

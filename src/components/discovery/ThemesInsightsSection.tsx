@@ -2,12 +2,18 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Sparkles, Plus } from "lucide-react";
+import { ModuleProgressBanner, ModuleErrorBanner } from "./ModuleProgressBanner";
 
 interface ThemesInsightsSectionProps {
   themes: any[];
   questions: any[];
   insights: any[];
+  initialSuggestedPayload?: any;
   loading: boolean;
+  progressPct?: number;
+  stageMessage?: string;
+  error?: string | null;
+  onRetry?: () => void;
   readOnlyMode: boolean;
   onAction: (fn: () => Promise<Response>, successMsg: string) => Promise<boolean>;
   onRefreshThemes: () => void;
@@ -19,55 +25,91 @@ export function ThemesInsightsSection({
   themes,
   questions,
   insights,
+  initialSuggestedPayload,
   loading,
+  progressPct,
+  stageMessage,
+  error,
+  onRetry,
   readOnlyMode,
   onAction,
   onRefreshThemes,
 }: ThemesInsightsSectionProps) {
+  if (initialSuggestedPayload && !cachedThemesPayload) {
+    cachedThemesPayload = initialSuggestedPayload;
+  }
   const [candidates, setCandidates] = useState<any[] | null>(
-    cachedThemesPayload?.candidates ?? null
+    initialSuggestedPayload?.candidates ?? cachedThemesPayload?.candidates ?? null
   );
   const [denominatorUsed, setDenominatorUsed] = useState<number>(
-    cachedThemesPayload?.denominatorUsed ?? 0
+    initialSuggestedPayload?.denominatorUsed ??
+      cachedThemesPayload?.denominatorUsed ??
+      0
   );
   const [opportunityEvals, setOpportunityEvals] = useState<any[]>(
-    cachedThemesPayload?.opportunityEvaluations ?? []
+    initialSuggestedPayload?.opportunityEvaluations ??
+      cachedThemesPayload?.opportunityEvaluations ??
+      []
   );
   const [syntheticScenarios, setSyntheticScenarios] = useState<any[]>(
-    cachedThemesPayload?.syntheticScenarios ?? []
+    initialSuggestedPayload?.syntheticScenarios ??
+      cachedThemesPayload?.syntheticScenarios ??
+      []
   );
   const [syntheticDisclaimer, setSyntheticDisclaimer] = useState<string>(
-    cachedThemesPayload?.syntheticDisclaimer ?? ""
+    initialSuggestedPayload?.syntheticDisclaimer ??
+      cachedThemesPayload?.syntheticDisclaimer ??
+      ""
   );
   const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
 
-  const loadCandidateThemes = useCallback(async (forceRefresh = false) => {
-    if (!forceRefresh && cachedThemesPayload) {
-      setCandidates(cachedThemesPayload.candidates ?? []);
-      setDenominatorUsed(cachedThemesPayload.denominatorUsed ?? 0);
-      setOpportunityEvals(cachedThemesPayload.opportunityEvaluations ?? []);
-      setSyntheticScenarios(cachedThemesPayload.syntheticScenarios ?? []);
-      setSyntheticDisclaimer(cachedThemesPayload.syntheticDisclaimer ?? "");
-      return;
-    }
-    setSuggestLoading(true);
-    try {
-      const res = await fetch("/api/themes/suggest");
-      const data = await res.json();
-      cachedThemesPayload = data;
-      setCandidates(data.candidates ?? []);
-      setDenominatorUsed(data.denominatorUsed ?? 0);
-      setOpportunityEvals(data.opportunityEvaluations ?? []);
-      setSyntheticScenarios(data.syntheticScenarios ?? []);
-      setSyntheticDisclaimer(data.syntheticDisclaimer ?? "");
-    } finally {
-      setSuggestLoading(false);
-    }
+  const applyPayload = useCallback((data: any) => {
+    cachedThemesPayload = data;
+    setCandidates(data.candidates ?? []);
+    setDenominatorUsed(data.denominatorUsed ?? 0);
+    setOpportunityEvals(data.opportunityEvaluations ?? []);
+    setSyntheticScenarios(data.syntheticScenarios ?? []);
+    setSyntheticDisclaimer(data.syntheticDisclaimer ?? "");
   }, []);
 
   useEffect(() => {
-    void loadCandidateThemes(false);
-  }, [loadCandidateThemes]);
+    if (initialSuggestedPayload) {
+      applyPayload(initialSuggestedPayload);
+    }
+  }, [initialSuggestedPayload, applyPayload]);
+
+  const loadCandidateThemes = useCallback(
+    async (forceRefresh = false) => {
+      if (!forceRefresh && (initialSuggestedPayload || cachedThemesPayload)) {
+        applyPayload(initialSuggestedPayload ?? cachedThemesPayload);
+        return;
+      }
+      setSuggestLoading(true);
+      setSuggestError(null);
+      try {
+        const res = await fetch("/api/themes/suggest");
+        if (!res.ok) throw new Error("Failed to synthesize evidence clusters.");
+        const data = await res.json();
+        applyPayload(data);
+      } catch (err) {
+        setSuggestError(
+          err instanceof Error
+            ? err.message
+            : "Failed to synthesize evidence clusters."
+        );
+      } finally {
+        setSuggestLoading(false);
+      }
+    },
+    [initialSuggestedPayload, applyPayload]
+  );
+
+  useEffect(() => {
+    if (!initialSuggestedPayload) {
+      void loadCandidateThemes(false);
+    }
+  }, [initialSuggestedPayload, loadCandidateThemes]);
 
   async function saveCandidateAsExploratory(cand: any) {
     if (!cand.sampleEvidenceLinks?.length) return;
@@ -93,17 +135,50 @@ export function ThemesInsightsSection({
     if (ok) onRefreshThemes();
   }
 
-  if (loading) {
+  if (error && candidates === null) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-24 bg-slate-200 rounded-xl" />
-        <div className="h-40 bg-slate-200 rounded-xl" />
+      <div className="space-y-4">
+        <ModuleErrorBanner
+          title="Unable to load Themes & Insights"
+          message={error}
+          onRetry={onRetry}
+        />
+      </div>
+    );
+  }
+
+  if (loading || (suggestLoading && candidates === null)) {
+    return (
+      <div className="space-y-4">
+        <ModuleProgressBanner
+          title="Loading Themes & Insights"
+          stageMessage={stageMessage ?? "Generating themes and insights"}
+          progressPct={typeof progressPct === "number" ? progressPct : null}
+          detailText="Synthesizing candidate friction clusters, opportunity evaluations, and evidence links across the corpus."
+        />
+        <div className="space-y-4 animate-pulse">
+          <div className="h-24 bg-slate-200 rounded-xl" />
+          <div className="h-40 bg-slate-200 rounded-xl" />
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {suggestError && (
+        <ModuleErrorBanner
+          title="Unable to refresh evidence clusters"
+          message={suggestError}
+          onRetry={() => void loadCandidateThemes(true)}
+        />
+      )}
+      {suggestLoading && candidates !== null && (
+        <ModuleProgressBanner
+          title="Refreshing Evidence Clusters"
+          stageMessage="Analyzing customer feedback and updating cluster counts"
+        />
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">

@@ -2,6 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Search, ExternalLink, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { ModuleProgressBanner, ModuleErrorBanner } from "./ModuleProgressBanner";
+
+const evidenceQueryCache = new Map<string, any>();
 
 interface EvidenceLibrarySectionProps {
   readOnlyMode: boolean;
@@ -103,11 +106,24 @@ export function EvidenceLibrarySection({
         if (eligibility) params.set("eligibility", eligibility);
         if (year) params.set("year", year);
 
-        const res = await fetch(`/api/records?${params.toString()}`, {
+        const queryKey = params.toString();
+        const cached = evidenceQueryCache.get(queryKey);
+        if (cached) {
+          setRecords(cached.records ?? []);
+          setTotalCount(cached.totalCount ?? 0);
+          setTotalPages(cached.totalPages ?? 1);
+          setPage(cached.page ?? targetPage);
+          setLoading(false);
+          clearTimeout(timeout);
+          return;
+        }
+
+        const res = await fetch(`/api/records?${queryKey}`, {
           signal: controller.signal,
         });
         if (!res.ok) throw new Error("Failed to load evidence records");
         const data = await res.json();
+        evidenceQueryCache.set(queryKey, data);
         setRecords(data.records ?? []);
         setTotalCount(data.totalCount ?? 0);
         setTotalPages(data.totalPages ?? 1);
@@ -248,9 +264,11 @@ export function EvidenceLibrarySection({
       </div>
 
       {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">
-          {error}
-        </div>
+        <ModuleErrorBanner
+          title="Unable to load Evidence Explorer records"
+          message={error}
+          onRetry={() => void fetchRecords(page)}
+        />
       )}
 
       {/* Table */}
@@ -265,10 +283,17 @@ export function EvidenceLibrarySection({
         </div>
 
         {loading ? (
-          <div className="p-6 space-y-3 animate-pulse">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-10 bg-slate-100 rounded" />
-            ))}
+          <div className="p-4 space-y-4">
+            <ModuleProgressBanner
+              title="Loading Evidence Explorer"
+              stageMessage="Retrieving evidence from the database"
+              detailText="Fetching paginated SourceRecords, EvidenceSpans, and classification tags."
+            />
+            <div className="space-y-3 animate-pulse">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-10 bg-slate-100 rounded" />
+              ))}
+            </div>
           </div>
         ) : records.length === 0 ? (
           <div className="p-8 text-center space-y-2">
