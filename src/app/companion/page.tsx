@@ -340,6 +340,9 @@ export default function HomeCareCompanionPage() {
 
   async function handleToggleChecklist(id: string, isCompleted: boolean) {
     setErrorMessage(null);
+    setChecklistItems((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, isCompleted } : c))
+    );
     try {
       const res = await fetchWithTimeout("/api/companion/checklists", {
         method: "PATCH",
@@ -347,10 +350,10 @@ export default function HomeCareCompanionPage() {
         body: JSON.stringify({ id, isCompleted }),
       });
       if (!res.ok) throw new Error("Failed to update checklist item.");
-      setChecklistItems((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, isCompleted } : c))
-      );
     } catch (err) {
+      setChecklistItems((prev) =>
+        prev.map((c) => (c.id === id ? { ...c, isCompleted: !isCompleted } : c))
+      );
       setErrorMessage(
         err instanceof Error ? err.message : "Could not update checklist."
       );
@@ -512,6 +515,8 @@ export default function HomeCareCompanionPage() {
   );
 
   function handleNavigate(dest: CompanionDestination, section?: MyHomeSection) {
+    setStatusMessage(null);
+    setErrorMessage(null);
     setActiveDestination(dest);
     if (dest === "my_home" && section) {
       setMyHomeSection(section);

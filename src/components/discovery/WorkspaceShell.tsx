@@ -157,6 +157,15 @@ export function WorkspaceShell({
     setMobileOpen(false);
   };
 
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
   const currentMeta = SECTION_META[activeSection];
 
   const sidebarContent = (
@@ -285,7 +294,11 @@ export function WorkspaceShell({
         </div>
       )}
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div
+        className="flex-1 min-w-0 flex flex-col"
+        aria-hidden={mobileOpen ? "true" : undefined}
+        inert={mobileOpen ? true : undefined}
+      >
         <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <button

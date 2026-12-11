@@ -1,0 +1,2518 @@
+[
+  {
+    "sourceRecordId": "cmx6borsp0003r2lcwt36qwig",
+    "externalRecordId": "EV-001",
+    "platform": "REDDIT",
+    "classificationId": "cmx6bu8jd0001r2ocoem4v6ya",
+    "classificationCreatedAt": "2026-12-02T16:15:10.776Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "AC_APPLIANCE",
+        "frictionCategory": "SERVICE_QUALITY"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "AC_APPLIANCE",
+          "frictionCategory": "SERVICE_QUALITY"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly reports using the Urban Company app for an AC service where professionals falsely claimed the compressor was damaged without testing it. Past tense and 'once' indicate non-return.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "I had once called AC service men through their App. Top class frauds."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Without even switching on the AC, they confidently told me that the Compressor was damaged and needed to be replaced."
+        },
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "I had once"
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "I had once",
+        "spanType": "NON_RETURN_REPORTED"
+      },
+      {
+        "exactText": "I had once called AC service men through their App. Top class frauds.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Without even switching on the AC, they confidently told me that the Compressor was damaged and needed to be replaced.",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6boy7t0009r2lcmepn2edf",
+    "externalRecordId": "EV-002",
+    "platform": "REDDIT",
+    "classificationId": "cmx6bueic000br2ocqkbvk8es",
+    "classificationCreatedAt": "2026-12-02T16:15:18.516Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "AC_APPLIANCE",
+        "frictionCategory": "WARRANTY_SUPPORT"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "AC_APPLIANCE",
+          "frictionCategory": "WARRANTY_SUPPORT"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly reports long-term repeat usage of Urban Company for AC servicing over 6-7 years and praises their warranty/customer support in resolving a post-service PCB issue completely free of cost.",
+      "evidenceSpans": [
+        {
+          "spanType": "REPEAT_REPORTED",
+          "exactText": "I've been getting my ACs serviced from UC for the past 6-7 years"
+        },
+        {
+          "spanType": "PRAISE",
+          "exactText": "honestly never had any major issues"
+        },
+        {
+          "spanType": "COUNTEREVIDENCE_CONTEXT",
+          "exactText": "they replaced the Rs 1600 PCB completely free of cost"
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "I've been getting my ACs serviced from UC for the past 6-7 years",
+        "spanType": "REPEAT_REPORTED"
+      },
+      {
+        "exactText": "honestly never had any major issues",
+        "spanType": "PRAISE"
+      },
+      {
+        "exactText": "they replaced the Rs 1600 PCB completely free of cost",
+        "spanType": "COUNTEREVIDENCE_CONTEXT"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bp2qo000fr2lcy9q575nm",
+    "externalRecordId": "EV-003",
+    "platform": "REDDIT",
+    "classificationId": "cmx6bui22000lr2ocwzd1hfuy",
+    "classificationCreatedAt": "2026-12-02T16:15:23.115Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "MULTI_CATEGORY",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "MULTI_CATEGORY",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The user explicitly identifies Urban Company as their go-to service provider for multiple home tasks, reports repeat usage without issues, and praises the professionalism and skill of the workers.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "urban company is one the most useful start ups in service industry"
+        },
+        {
+          "spanType": "REPEAT_REPORTED",
+          "exactText": "Its my go to for any home related work from the smallest service like fixing a leaking tap to repainting complete home."
+        },
+        {
+          "spanType": "PRAISE",
+          "exactText": "I have never faced any issues till date, the people who come are extremely professional and most of the time very skilled at their job."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "urban company is one the most useful start ups in service industry",
+        "spanType": "PRAISE"
+      },
+      {
+        "exactText": "Its my go to for any home related work from the smallest service like fixing a leaking tap to repainting complete home.",
+        "spanType": "REPEAT_REPORTED"
+      },
+      {
+        "exactText": "I have never faced any issues till date, the people who come are extremely professional and most of the time very skilled at their job.",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bp6xp000lr2lcdtohmvqf",
+    "externalRecordId": "EV-004",
+    "platform": "REDDIT",
+    "classificationId": "cmx6buld5000vr2ocedz7sz27",
+    "classificationCreatedAt": "2026-12-02T16:15:27.402Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "MULTI_CATEGORY",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "MULTI_CATEGORY",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly states long-term usage over 3-4 years across multiple services with highly positive sentiment regarding reliability, safety, and quality.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Have been using Urban Company since 3-4 years. Extremely reliable and safe."
+        },
+        {
+          "spanType": "PRAISE",
+          "exactText": "95% times the service has been excellent and other times it has been good if not excellent."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Have been using Urban Company since 3-4 years. Extremely reliable and safe.",
+        "spanType": "PRAISE"
+      },
+      {
+        "exactText": "95% times the service has been excellent and other times it has been good if not excellent.",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bpaml000rr2lci8mvhomp",
+    "externalRecordId": "EV-005",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6bup1a0013r2oc7j1mpn45",
+    "classificationCreatedAt": "2026-12-02T16:15:32.158Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "APP_UX"
+      },
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "PRICING_SURCHARGES"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "APP_UX"
+        },
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "PRICING_SURCHARGES"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly mentions Urban Company and its chatbot Ria, complaining about poor customer support and potential overcharging by professionals.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Urban Company seems to be relying heavily on Ria, its chatbot, which does not genuinely understand or address customers' problems."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Another serious concern is the lack of transparency and potential overcharging by service professionals."
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Urban Company seems to be relying heavily on Ria, its chatbot, which does not genuinely understand or address customers' problems.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Another serious concern is the lack of transparency and potential overcharging by service professionals.",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bpfk0000xr2lckux5wzgf",
+    "externalRecordId": "EV-006",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6buu5k001br2ocaeerp7xe",
+    "classificationCreatedAt": "2026-12-02T16:15:38.295Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "APP_UX"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "APP_UX"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly expresses severe dissatisfaction with the bot, customer support agents, and the overall app/service experience, concluding with a recommendation not to use the app or services.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "The bot does not understand and always cancels services."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Not easy to get connected to an agent."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Agents do not help and always provide false promises and say they will call but never call"
+        },
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "Worst service and worst experience. Do not use this app or services."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "The bot does not understand and always cancels services.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Not easy to get connected to an agent.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Agents do not help and always provide false promises and say they will call but never call",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Worst service and worst experience. Do not use this app or services.",
+        "spanType": "NON_RETURN_REPORTED"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bpk9s0013r2lc3jyy9lef",
+    "externalRecordId": "EV-007",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6buy9c001nr2ocymtj0yc8",
+    "classificationCreatedAt": "2026-12-02T16:15:44.112Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The feedback explicitly praises the overall experience, professional staff, and execution, indicating a highly positive service delivery without mentioning specific service categories or repeat behaviors.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Superb experience!"
+        },
+        {
+          "spanType": "PRAISE",
+          "exactText": "Trained Professional staff!"
+        },
+        {
+          "spanType": "PRAISE",
+          "exactText": "Excellent execution"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Superb experience!",
+        "spanType": "PRAISE"
+      },
+      {
+        "exactText": "Trained Professional staff!",
+        "spanType": "PRAISE"
+      },
+      {
+        "exactText": "Excellent execution",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bppub0019r2lcum9r25vf",
+    "externalRecordId": "EV-008",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6bv1ry001xr2ocei3uq76t",
+    "classificationCreatedAt": "2026-12-02T16:15:48.670Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "PRE_BOOKING",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "OTHER_UNCATEGORIZED"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "PRE_BOOKING",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "OTHER_UNCATEGORIZED"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The user explicitly complains about undisclosed booking cancellation policies and advises against using the app, directly targeting Urban Company.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "They have their own unclear policies which they do not disclose at time of booking but will give reasons to cancel booking stating those policies."
+        },
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "Dont use this app."
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "They have their own unclear policies which they do not disclose at time of booking but will give reasons to cancel booking stating those policies.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Dont use this app.",
+        "spanType": "NON_RETURN_REPORTED"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bpu8k001fr2lc9klr1rmv",
+    "externalRecordId": "EV-009",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6bv5pw0025r2oc72dinao5",
+    "classificationCreatedAt": "2026-12-02T16:15:53.779Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "WARRANTY_SUPPORT"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "WARRANTY_SUPPORT"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly complains about the after-sales support being abysmal, unprofessional, rude, and manipulative, indicating a negative post-service support experience with the brand.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Their after sales support is abysmal and their support is unprofessional and rude and manipulative"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Their after sales support is abysmal and their support is unprofessional and rude and manipulative",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bpynv001lr2lc5ggh6qks",
+    "externalRecordId": "EV-010",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6bv9i1002br2ocm4tak1jj",
+    "classificationCreatedAt": "2026-12-02T16:15:58.681Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.85,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "SALON_SPA",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "SALON_SPA",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The feedback expresses direct positive sentiment ('Too good... very relaxing'), which is indicative of a salon or spa service experience typically booked on Urban Company.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Too good... very relaxing"
+        }
+      ],
+      "confidenceScore": 0.85,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Too good... very relaxing",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bq2mz001rr2lc6azhbjbn",
+    "externalRecordId": "EV-011",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6bvjl8002hr2ocuu7usiz0",
+    "classificationCreatedAt": "2026-12-02T16:16:11.270Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "REPAIR_MAINTENANCE",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "REPAIR_MAINTENANCE",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly mentions Urban Company as the provider for an electrical job and praises the service as swift and smooth.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Job provided by Uraban Company of swift and smooth .."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Job provided by Uraban Company of swift and smooth ..",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bq6xz001xr2lcrqxffsxq",
+    "externalRecordId": "EV-012",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6bvoyu002nr2oc1k5vr0ub",
+    "classificationCreatedAt": "2026-12-02T16:16:18.726Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "HOME_CLEANING",
+        "frictionCategory": "SERVICE_QUALITY"
+      },
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "HOME_CLEANING",
+        "frictionCategory": "PRICING_SURCHARGES"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "HOME_CLEANING",
+          "frictionCategory": "SERVICE_QUALITY"
+        },
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "HOME_CLEANING",
+          "frictionCategory": "PRICING_SURCHARGES"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer directly expresses dissatisfaction with a post-renovation cleaning service provided by Urban Company ('amount I paid to you guys'), highlighting poor service quality relative to the price paid and explicitly stating they do not recommend it.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "The service was not satisfactory."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Sheer waste of money."
+        },
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "I don't recommend getting this done if you want a post renovation cleaning."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "The service was not satisfactory.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Sheer waste of money.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "I don't recommend getting this done if you want a post renovation cleaning.",
+        "spanType": "NON_RETURN_REPORTED"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6bqasa0023r2lc2he5uqae",
+    "externalRecordId": "EV-013",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6bvtsh002xr2ocbivw86wi",
+    "classificationCreatedAt": "2026-12-02T16:16:24.977Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "PRICING_SURCHARGES"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "PRICING_SURCHARGES"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer is complaining about wallet balance expiration without prior intimation, reflecting a negative experience regarding platform policies and communication.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "I had over 700 balance in my wallet and there was no intimation that my balance was about to expire."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "These are just methods to make money out of customers."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Otherwise you keep sending marketing messages - but a gentle reminder that the balance is expiring cannot be done?"
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Absolutely disappointing!"
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "I had over 700 balance in my wallet and there was no intimation that my balance was about to expire.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "These are just methods to make money out of customers.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Otherwise you keep sending marketing messages - but a gentle reminder that the balance is expiring cannot be done?",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Absolutely disappointing!",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8fdd0006r22g30hodijm",
+    "externalRecordId": "appstore-in-14853696790",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cuy610001r2emz1q6hxjq",
+    "classificationCreatedAt": "2026-12-02T16:43:43.608Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "REPAIR_MAINTENANCE",
+        "frictionCategory": "PRICING_SURCHARGES"
+      },
+      {
+        "journeyStage": "DISCOVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "APP_UX"
+      },
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "REPAIR_MAINTENANCE",
+        "frictionCategory": "PROFESSIONAL_CONDUCT"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "REPAIR_MAINTENANCE",
+          "frictionCategory": "PRICING_SURCHARGES"
+        },
+        {
+          "journeyStage": "DISCOVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "APP_UX"
+        },
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "REPAIR_MAINTENANCE",
+          "frictionCategory": "PROFESSIONAL_CONDUCT"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly details negative experiences with Urban Company's chatbot support and a plumbing professional who overcharged significantly for unbranded spare parts without bills, verified via independent shop visits.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Urban Company seems to be relying heavily on Ria, its chatbot, which does not genuinely understand or address customers' problems."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Instead, it simply offers cashback without understanding the seriousness of the issue or resolving the actual concern."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Another serious concern is the lack of transparency and potential overcharging by service professionals."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "He returned with spare parts and charged me ₹3,000. However, none of the parts were branded, and none had any printed MRP or rate tags."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Instead, he cancelled the booking and assigned another service professional."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "the total cost of all the spare parts was only ₹600, despite being charged ₹3,000!"
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Urban Company seems to be relying heavily on Ria, its chatbot, which does not genuinely understand or address customers' problems.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Instead, it simply offers cashback without understanding the seriousness of the issue or resolving the actual concern.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Another serious concern is the lack of transparency and potential overcharging by service professionals.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "He returned with spare parts and charged me ₹3,000. However, none of the parts were branded, and none had any printed MRP or rate tags.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Instead, he cancelled the booking and assigned another service professional.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "the total cost of all the spare parts was only ₹600, despite being charged ₹3,000!",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8h820009r22glph17gg0",
+    "externalRecordId": "appstore-in-14853610658",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cv3xt000hr2emrod8tzjh",
+    "classificationCreatedAt": "2026-12-02T16:43:51.089Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "PROFESSIONAL_CONDUCT"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "PROFESSIONAL_CONDUCT"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The feedback directly reports a negative experience regarding the professional conduct of the service expert during a bed service.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Unprofessional expert"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Unprofessional expert",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8imu000cr22gr2vlf8tr",
+    "externalRecordId": "appstore-in-14853400293",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cv7vk000nr2emg4i84cxc",
+    "classificationCreatedAt": "2026-12-02T16:43:56.192Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "DISCOVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "APP_UX"
+      },
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "WARRANTY_SUPPORT"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "DISCOVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "APP_UX"
+        },
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "WARRANTY_SUPPORT"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The user explicitly complains about the Urban Company app bot canceling services, unhelpful agents making false promises, and explicitly advises not to use the app or services again.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Worst service and bot: The bot does not understand and always cancels services."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Agents do not help and always provide false promises and say they will call but never call"
+        },
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "Do not use this app or services."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Worst service and bot: The bot does not understand and always cancels services.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Agents do not help and always provide false promises and say they will call but never call",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Do not use this app or services.",
+        "spanType": "NON_RETURN_REPORTED"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8k1o000fr22grhk7vljt",
+    "externalRecordId": "appstore-in-14852869073",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cvb45000xr2emvw7wi9x7",
+    "classificationCreatedAt": "2026-12-02T16:44:00.390Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.9,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "BROADER_HOME_SERVICES_CONTEXT",
+      "explanation": "The feedback expresses highly positive sentiment regarding professional staff and execution during the service experience, but lacks specific brand mentions to confirm it as Urban Company.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Excellent: Superb experience! Trained Professional staff! Excellent execution"
+        }
+      ],
+      "confidenceScore": 0.9,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Excellent: Superb experience! Trained Professional staff! Excellent execution",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8lpp000ir22gk80sgqq6",
+    "externalRecordId": "appstore-in-14852842075",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cvefm0013r2eme0qn3724",
+    "classificationCreatedAt": "2026-12-02T16:44:04.690Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "UC_APP_OR_BRAND_MENTION_ONLY",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "PRE_BOOKING",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "OTHER_UNCATEGORIZED"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "PRE_BOOKING",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "OTHER_UNCATEGORIZED"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The user explicitly complains about unclear policies leading to booking cancellations and advises against using the app, indicating a negative pre-booking and policy experience.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Absolute waste of a service: They have their own unclear policies which they do not disclose at time of booking but will give reasons to cancel booking stating those policies."
+        },
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "Dont use this app."
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "UC_APP_OR_BRAND_MENTION_ONLY"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Absolute waste of a service: They have their own unclear policies which they do not disclose at time of booking but will give reasons to cancel booking stating those policies.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Dont use this app.",
+        "spanType": "NON_RETURN_REPORTED"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8nro000lr22gqsmqe97q",
+    "externalRecordId": "appstore-in-14852686310",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cvhfq001br2emydt31x76",
+    "classificationCreatedAt": "2026-12-02T16:44:08.582Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "SERVICE_QUALITY"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "SERVICE_QUALITY"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly expresses dissatisfaction with Urban Company's instant services, unfulfilled commitments, and lack of responsibility to fix issues, pointing directly to a negative fulfillment experience.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Pathetic: Their instant services are pathetic, they don’t fulfill the commitment and then they don’t even take the responsibility to fix the issue"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Pathetic: Their instant services are pathetic, they don’t fulfill the commitment and then they don’t even take the responsibility to fix the issue",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8p09000or22g5js6ff7k",
+    "externalRecordId": "appstore-in-14852664637",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cvkuo001hr2eml540e8k9",
+    "classificationCreatedAt": "2026-12-02T16:44:13.008Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "WARRANTY_SUPPORT"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "WARRANTY_SUPPORT"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly advises against purchasing products due to terrible after-sales support and unprofessional behavior, indicating a negative post-service and support experience.",
+      "evidenceSpans": [
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "DO NOT PURCHASE THEIR PRODUCTS: Don’t purchase their products."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Their after sales support is abysmal and their support is unprofessional and rude and manipulative"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "DO NOT PURCHASE THEIR PRODUCTS: Don’t purchase their products.",
+        "spanType": "NON_RETURN_REPORTED"
+      },
+      {
+        "exactText": "Their after sales support is abysmal and their support is unprofessional and rude and manipulative",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8rnv000ur22ghxp219tn",
+    "externalRecordId": "appstore-in-14852307757",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cvob6001pr2emre8aasyh",
+    "classificationCreatedAt": "2026-12-02T16:44:17.490Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "SALON_SPA",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "SALON_SPA",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly praises the Swiss massage service as being too good and very relaxing, indicating a positive fulfillment experience.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Swiss massage: Too good... very relaxing"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Swiss massage: Too good... very relaxing",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8szf000xr22gcdgesrss",
+    "externalRecordId": "appstore-in-14852058778",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cvqqx001vr2em3q9kw81t",
+    "classificationCreatedAt": "2026-12-02T16:44:20.649Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "REPAIR_MAINTENANCE",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "REPAIR_MAINTENANCE",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly mentions Urban Company and praises the swift and smooth electrical service.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Job provided by Uraban Company of swift and smooth .."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Job provided by Uraban Company of swift and smooth ..",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8uhf0010r22g8w6ajybe",
+    "externalRecordId": "appstore-in-14851749980",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cvuab0021r2emduo6umud",
+    "classificationCreatedAt": "2026-12-02T16:44:24.844Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "HOME_CLEANING",
+        "frictionCategory": "SERVICE_QUALITY"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "HOME_CLEANING",
+          "frictionCategory": "SERVICE_QUALITY"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly reports dissatisfaction with the full house deep cleaning service, comparing it unfavorably to hiring maids, and explicitly states they do not recommend it, indicating a negative service experience and non-return intent.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "The service was not satisfactory."
+        },
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "Sheer waste of money. I don’t recommend getting this done if you want a post renovation cleaning."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "The service was not satisfactory.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Sheer waste of money. I don’t recommend getting this done if you want a post renovation cleaning.",
+        "spanType": "NON_RETURN_REPORTED"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8vsd0013r22glsd8hw1b",
+    "externalRecordId": "appstore-in-14849611122",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cvxov0029r2em7ehnnowc",
+    "classificationCreatedAt": "2026-12-02T16:44:29.648Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "UNSPECIFIED_OR_AMBIGUOUS",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "OTHER_UNCATEGORIZED"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "UNSPECIFIED_OR_AMBIGUOUS",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "OTHER_UNCATEGORIZED"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly names the company and expresses strong negative sentiment regarding their business practices, classified under general friction.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Scam: Complete scam company to loot the customers"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Scam: Complete scam company to loot the customers",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c8yq30019r22gr59gz95k",
+    "externalRecordId": "appstore-in-14848824849",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cw15w002fr2em3rravlbj",
+    "classificationCreatedAt": "2026-12-02T16:44:34.148Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "OTHER_UNCATEGORIZED"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "OTHER_UNCATEGORIZED"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer is explicitly complaining about wallet balance expiration without prior notification from Urban Company, reflecting negative sentiment regarding platform policies.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "I had over 700 balance in my wallet and there was no intimation that my balance was about to expire."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "These are just methods to make money out of customers."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Otherwise you keep sending marketing messages - but a gentle reminder that the balance is expiring cannot be done?"
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Absolutely disappointing!"
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "I had over 700 balance in my wallet and there was no intimation that my balance was about to expire.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "These are just methods to make money out of customers.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Otherwise you keep sending marketing messages - but a gentle reminder that the balance is expiring cannot be done?",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Absolutely disappointing!",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c90dp001cr22glkdluqk5",
+    "externalRecordId": "appstore-in-14848626237",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cw54p002rr2emp429j5u1",
+    "classificationCreatedAt": "2026-12-02T16:44:39.289Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED",
+    "reportedRepeatBehavior": "ALTERNATIVE_PROVIDER_EXPLICITLY_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "AC_APPLIANCE",
+        "frictionCategory": "TIMING_DELAYS"
+      },
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "AC_APPLIANCE",
+        "frictionCategory": "WARRANTY_SUPPORT"
+      },
+      {
+        "journeyStage": "DISCOVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "AC_APPLIANCE",
+        "frictionCategory": "OTHER_UNCATEGORIZED"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "AC_APPLIANCE",
+          "frictionCategory": "TIMING_DELAYS"
+        },
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "AC_APPLIANCE",
+          "frictionCategory": "WARRANTY_SUPPORT"
+        },
+        {
+          "journeyStage": "DISCOVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "AC_APPLIANCE",
+          "frictionCategory": "OTHER_UNCATEGORIZED"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer describes poor service fulfillment, delays in parts ordering, false closure of jobs, and explicitly recommends switching to alternative established brands.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Late service:"
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "They check everything but don’t place order for parts."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "Trainers never connect to engineers and mark job done without doing anything."
+        },
+        {
+          "spanType": "ALTERNATIVE_PROVIDER",
+          "exactText": "Better to stick with reputable and established brands like eureka and Kent."
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "ALTERNATIVE_PROVIDER_EXPLICITLY_REPORTED",
+      "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Late service:",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "They check everything but don’t place order for parts.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Trainers never connect to engineers and mark job done without doing anything.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Better to stick with reputable and established brands like eureka and Kent.",
+        "spanType": "ALTERNATIVE_PROVIDER"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c91x6001fr22ge9oi9304",
+    "externalRecordId": "appstore-in-14848433658",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cwa780033r2em6t1keg7t",
+    "classificationCreatedAt": "2026-12-02T16:44:45.860Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The feedback explicitly praises the work quality with high rating terminology, indicating a positive fulfillment experience.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Work quality: Maximum"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Work quality: Maximum",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c93tx001ir22gokn4y06h",
+    "externalRecordId": "appstore-in-14848424648",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cwcwj0039r2emx9rf79eg",
+    "classificationCreatedAt": "2026-12-02T16:44:49.364Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "SALON_SPA",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "SALON_SPA",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer provides direct, positive feedback regarding the massage service.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Massages: Goid job"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Massages: Goid job",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9526001lr22g7z7hvkaw",
+    "externalRecordId": "appstore-in-14848406201",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cwfvx003fr2emlgllv33p",
+    "classificationCreatedAt": "2026-12-02T16:44:53.229Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "PROFESSIONAL_CONDUCT"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "PROFESSIONAL_CONDUCT"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly reports a negative experience with unprofessional staff and poor customer care using direct language, identifying Urban Company as the booking platform.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Worst service and unprofessional staff: Never book through them; unprofessional attitude and worst customer care"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Worst service and unprofessional staff: Never book through them; unprofessional attitude and worst customer care",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c98d0001rr22gpfst3qnf",
+    "externalRecordId": "appstore-in-14848112499",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cwisd003lr2emfept656u",
+    "classificationCreatedAt": "2026-12-02T16:44:56.606Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The user explicitly states long-term usage of Urban Company over 8-9 years and expresses high satisfaction with the app and services.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "I have been using urban company for 8-9 years and they are great with the type of services and are ever evolving to suit our needs. Love it !"
+        },
+        {
+          "spanType": "REPEAT_REPORTED",
+          "exactText": "I have been using urban company for 8-9 years"
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "I have been using urban company for 8-9 years",
+        "spanType": "REPEAT_REPORTED"
+      },
+      {
+        "exactText": "I have been using urban company for 8-9 years and they are great with the type of services and are ever evolving to suit our needs. Love it !",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9ag5001ur22g8s68b54z",
+    "externalRecordId": "appstore-in-14848000904",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cwlqf003tr2emc2m9jiio",
+    "classificationCreatedAt": "2026-12-02T16:45:00.807Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "HOME_CLEANING",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "HOME_CLEANING",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly praises the quality of the home cleaning service (washroom cleaning) and the professionalism of the team.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Excellent service! The washroom was cleaned thoroughly and maintained very neatly. The team was professional, efficient, and provided outstanding service."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Excellent service! The washroom was cleaned thoroughly and maintained very neatly. The team was professional, efficient, and provided outstanding service.",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9bo3001xr22giiprysax",
+    "externalRecordId": "appstore-in-14845615998",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cwoe1003zr2emczjuybwu",
+    "classificationCreatedAt": "2026-12-02T16:45:04.249Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "HOME_CLEANING",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "HOME_CLEANING",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly praises the bathroom cleaning service and the professional Manikanta.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Bathroom cleaning: Excellent job done by Manikanta"
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Bathroom cleaning: Excellent job done by Manikanta",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9dre0020r22gr8mqtr5l",
+    "externalRecordId": "appstore-in-14845046384",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cws1o0045r2emmvivo907",
+    "classificationCreatedAt": "2026-12-02T16:45:08.989Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "AC_APPLIANCE",
+        "frictionCategory": "SERVICE_QUALITY"
+      },
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "AC_APPLIANCE",
+        "frictionCategory": "PRICING_SURCHARGES"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "AC_APPLIANCE",
+          "frictionCategory": "SERVICE_QUALITY"
+        },
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "AC_APPLIANCE",
+          "frictionCategory": "PRICING_SURCHARGES"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly reports a water purifier service issue occurring the very next day, dissatisfaction with the company asking for extra payment for a follow-up visit, and an unwillingness to recommend or use the service again.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "The very next day after servicing, the water purifier started making unusual noises."
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "the company is asking for additional payment again for another service visit instead of taking responsibility for the problem"
+        },
+        {
+          "spanType": "NON_RETURN_REPORTED",
+          "exactText": "I would not recommend their service"
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "EXPLICIT_NON_RETURN_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "The very next day after servicing, the water purifier started making unusual noises.",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "the company is asking for additional payment again for another service visit instead of taking responsibility for the problem",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "I would not recommend their service",
+        "spanType": "NON_RETURN_REPORTED"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9f3c0023r22ggay447qc",
+    "externalRecordId": "appstore-in-14844971033",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cwwty004fr2em5hydek29",
+    "classificationCreatedAt": "2026-12-02T16:45:15.190Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The feedback explicitly praises the workforce as 'Very good' and 'Well trained', indicating positive service quality during fulfillment.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Well trained work force.: Very good"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Well trained work force.: Very good",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9h3m0026r22gtpuo1478",
+    "externalRecordId": "appstore-in-14844819332",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cwzf8004lr2em10da8a2u",
+    "classificationCreatedAt": "2026-12-02T16:45:18.548Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly expresses satisfaction with the services provided using positive phrasing.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Happy: Good services"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Happy: Good services",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9ip20029r22gfb09x5qd",
+    "externalRecordId": "appstore-in-14844255569",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cx2mo004rr2emis3jro7k",
+    "classificationCreatedAt": "2026-12-02T16:45:22.705Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "PRE_BOOKING",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "PRICING_SURCHARGES"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "PRE_BOOKING",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "PRICING_SURCHARGES"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly states they book with Urban Company ('UC') frequently, making complaints about high pricing and consultation fees.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Expensive for service"
+        },
+        {
+          "spanType": "REPEAT_REPORTED",
+          "exactText": "Several times we are booking all the time"
+        },
+        {
+          "spanType": "FRICTION",
+          "exactText": "UC is charging consultation fees"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "REPEAT_BOOKING_EXPLICITLY_REPORTED",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Expensive for service",
+        "spanType": "FRICTION"
+      },
+      {
+        "exactText": "Several times we are booking all the time",
+        "spanType": "REPEAT_REPORTED"
+      },
+      {
+        "exactText": "UC is charging consultation fees",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9k28002cr22gd3voujpu",
+    "externalRecordId": "appstore-in-14844145090",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cx6yw0051r2emb0bu60ti",
+    "classificationCreatedAt": "2026-12-02T16:45:27.864Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The feedback explicitly states 'Good service', indicating a positive customer experience with Urban Company, though the specific service category is not mentioned.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Good service"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Good service",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9mc4002fr22g40lfost8",
+    "externalRecordId": "appstore-in-14844116338",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cx9kq0057r2emw6gjx0m1",
+    "classificationCreatedAt": "2026-12-02T16:45:31.706Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "HOME_CLEANING",
+        "frictionCategory": "NONE_OR_PRAISE"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "HOME_CLEANING",
+          "frictionCategory": "NONE_OR_PRAISE"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The feedback directly praises the hardworking nature and good cleaning quality of the service professional.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Excellent: Very hardworking and cleaned house well"
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "UC_SERVICE_EXPERIENCE_REPORTED"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Excellent: Very hardworking and cleaned house well",
+        "spanType": "PRAISE"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9nmi002ir22g8i8h46v7",
+    "externalRecordId": "appstore-in-14844094103",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cxcx4005dr2emk1w9bnsh",
+    "classificationCreatedAt": "2026-12-02T16:45:36.040Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 0.95,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "PRE_BOOKING",
+        "aspectSentiment": "NEGATIVE",
+        "serviceCategory": "OTHER_OR_UNSPECIFIED",
+        "frictionCategory": "PRICING_SURCHARGES"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "PRE_BOOKING",
+          "aspectSentiment": "NEGATIVE",
+          "serviceCategory": "OTHER_OR_UNSPECIFIED",
+          "frictionCategory": "PRICING_SURCHARGES"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The customer explicitly complains about high fees increasing significantly over the past year.",
+      "evidenceSpans": [
+        {
+          "spanType": "FRICTION",
+          "exactText": "Fees are too much...: We need to think about this as fees are too much...one year back it was below 100 now above 250..."
+        }
+      ],
+      "confidenceScore": 0.95,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Fees are too much...: We need to think about this as fees are too much...one year back it was below 100 now above 250...",
+        "spanType": "FRICTION"
+      }
+    ]
+  },
+  {
+    "sourceRecordId": "cmx6c9q2n002lr22gg5trmanm",
+    "externalRecordId": "appstore-in-14844093455",
+    "platform": "APP_STORE",
+    "classificationId": "cmx6cxgr4005jr2em3a42nrww",
+    "classificationCreatedAt": "2026-12-02T16:45:41.008Z",
+    "isFirstPassPrediction": true,
+    "classificationSource": "AI_CANDIDATE",
+    "modelIdentifier": "gemini-3.5-flash-lite",
+    "customerRelationshipType": "CONFIRMED_UC_CUSTOMER",
+    "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+    "epistemicClaimBasis": "DIRECT_OBSERVATION",
+    "uncertaintyFlag": "NONE",
+    "confidenceScore": 1,
+    "aspectTagsJson": [
+      {
+        "journeyStage": "FULFILLMENT_DELIVERY",
+        "aspectSentiment": "POSITIVE",
+        "serviceCategory": "HOME_CLEANING",
+        "frictionCategory": "NONE_OR_PRAISE"
+      },
+      {
+        "journeyStage": "POST_SERVICE",
+        "aspectSentiment": "NEUTRAL",
+        "serviceCategory": "HOME_CLEANING",
+        "frictionCategory": "OTHER_UNCATEGORIZED"
+      }
+    ],
+    "rawOutputJson": {
+      "aspectTags": [
+        {
+          "journeyStage": "FULFILLMENT_DELIVERY",
+          "aspectSentiment": "POSITIVE",
+          "serviceCategory": "HOME_CLEANING",
+          "frictionCategory": "NONE_OR_PRAISE"
+        },
+        {
+          "journeyStage": "POST_SERVICE",
+          "aspectSentiment": "NEUTRAL",
+          "serviceCategory": "HOME_CLEANING",
+          "frictionCategory": "OTHER_UNCATEGORIZED"
+        }
+      ],
+      "domainScope": "URBAN_COMPANY_SPECIFIC",
+      "explanation": "The user explicitly mentions trying Urban Company's instant service, praises the punctuality and quality of help received, and suggests introducing late evening services for future utility.",
+      "evidenceSpans": [
+        {
+          "spanType": "PRAISE",
+          "exactText": "Instant service: I tried urban instant service. Booked it for an hour and lady came on time and helped us in kitchen, cleaning bathroom & folding laundry. Excellent service."
+        },
+        {
+          "spanType": "UNMET_NEED",
+          "exactText": "Please start late evening service as well so can be useful for utensils and stuff."
+        }
+      ],
+      "confidenceScore": 1,
+      "uncertaintyFlag": "NONE",
+      "epistemicClaimBasis": "DIRECT_OBSERVATION",
+      "reportedRepeatBehavior": "NO_REPEAT_INFORMATION",
+      "customerRelationshipType": "CONFIRMED_UC_CUSTOMER"
+    },
+    "evidenceSpans": [
+      {
+        "exactText": "Instant service: I tried urban instant service. Booked it for an hour and lady came on time and helped us in kitchen, cleaning bathroom & folding laundry. Excellent service.",
+        "spanType": "PRAISE"
+      },
+      {
+        "exactText": "Please start late evening service as well so can be useful for utensils and stuff.",
+        "spanType": "UNMET_NEED"
+      }
+    ]
+  }
+]

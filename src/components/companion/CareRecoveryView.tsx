@@ -58,6 +58,18 @@ const SHORT_STAGE_LABELS: Record<RecoveryStageKey, string> = {
   RESOLVED: "Resolved",
 };
 
+const STAGE_DESCRIPTIONS: Record<RecoveryStageKey, string> = {
+  ISSUE_REPORTED:
+    "Issue logged locally. Next: add specific symptoms or affected room/appliance details.",
+  DETAILS_RECORDED:
+    "Details saved. Next: record what action or follow-up you expect to take.",
+  AWAITING_ACTION:
+    "Waiting on next step. Update this status once a technician visit, callback, or check happens.",
+  FOLLOW_UP_REQUIRED:
+    "Follow-up needed. Log whether the fix held or what still needs attention.",
+  RESOLVED: "Marked resolved in your household tracker.",
+};
+
 export function CareRecoveryView({
   mode = "all",
   serviceRecords,
@@ -110,6 +122,15 @@ export function CareRecoveryView({
   const [planDate, setPlanDate] = useState("");
   const [planNote, setPlanNote] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
+  const [planFormError, setPlanFormError] = useState<string | null>(null);
+
+  // Expanded issue detail & checklist pending lock
+  const [expandedIssueIds, setExpandedIssueIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [pendingChecklistIds, setPendingChecklistIds] = useState<
+    Record<string, boolean>
+  >({});
 
   React.useEffect(() => {
     if (preselectedServiceId) {
@@ -117,6 +138,21 @@ export function CareRecoveryView({
       setShowIssueSheet(true);
     }
   }, [preselectedServiceId]);
+
+  React.useEffect(() => {
+    const anyModalOpen =
+      showIssueSheet || Boolean(editingRecoveryItem) || showPlanSheet;
+    if (!anyModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowIssueSheet(false);
+        setEditingRecoveryItem(null);
+        setShowPlanSheet(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showIssueSheet, editingRecoveryItem, showPlanSheet]);
 
   async function handleIssueSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -172,7 +208,12 @@ export function CareRecoveryView({
 
   async function handlePlanSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!planTitle.trim() || !planDate || savingPlan) return;
+    if (savingPlan) return;
+    if (!planTitle.trim() || !planDate) {
+      setPlanFormError("Please enter both a reminder title and a target date.");
+      return;
+    }
+    setPlanFormError(null);
     setSavingPlan(true);
     try {
       const ok = await onCreatePlan({
@@ -242,32 +283,74 @@ export function CareRecoveryView({
                 const activeIdx = RECOVERY_STAGES.findIndex(
                   (s) => s.key === item.stage
                 );
+                const isExpanded = Boolean(expandedIssueIds[item.id]);
+                const linkedService = serviceRecords.find(
+                  (r) => r.id === item.serviceRecordId
+                );
                 return (
                   <div
                     key={item.id}
-                    onClick={() => onTourAction?.("inspect_issue_card")}
-                    className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3 cursor-pointer"
+                    className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
-                        {item.issueType}
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                          item.isCompleted
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-purple-100 text-purple-800"
-                        }`}
-                      >
-                        {item.isCompleted
-                          ? "Resolved"
-                          : SHORT_STAGE_LABELS[item.stage]}
-                      </span>
-                    </div>
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => {
+                        setExpandedIssueIds((prev) => ({
+                          ...prev,
+                          [item.id]: !prev[item.id],
+                        }));
+                        onTourAction?.("inspect_issue_card");
+                      }}
+                      className="w-full text-left space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                          {item.issueType}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                            item.isCompleted
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-purple-100 text-purple-800"
+                          }`}
+                        >
+                          {item.isCompleted
+                            ? "Resolved"
+                            : SHORT_STAGE_LABELS[item.stage]}
+                        </span>
+                      </div>
 
-                  <p className="text-xs font-medium text-slate-900 leading-relaxed">
-                    {item.summary}
-                  </p>
+                      <p className="text-xs font-medium text-slate-900 leading-relaxed">
+                        {item.summary}
+                      </p>
+                      <div className="text-[11px] font-semibold text-purple-700">
+                        {isExpanded
+                          ? "Hide stage details ▲"
+                          : "Tap for stage guidance & details ▼"}
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-[11px]">
+                        <div className="font-semibold text-slate-900">
+                          Current Stage ({activeIdx + 1}/5 —{" "}
+                          {SHORT_STAGE_LABELS[item.stage]})
+                        </div>
+                        <p className="text-slate-700 leading-relaxed">
+                          {STAGE_DESCRIPTIONS[item.stage]}
+                        </p>
+                        {linkedService && (
+                          <div className="text-slate-600">
+                            Linked service: <strong>{linkedService.title}</strong>{" "}
+                            ({String(linkedService.serviceDate).slice(0, 10)})
+                          </div>
+                        )}
+                        <div className="text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-[10px]">
+                          Local tracker only: stages and follow-up notes are saved for your household and do not connect to live Urban Company support or dispatch.
+                        </div>
+                      </div>
+                    )}
 
                   {/* Visually Clear 5-Step Progress Timeline */}
                   <div
@@ -393,16 +476,33 @@ export function CareRecoveryView({
               const linkedService = serviceRecords.find(
                 (r) => r.id === task.serviceRecordId
               );
+              const isPending = Boolean(pendingChecklistIds[task.id]);
               return (
                 <button
                   key={task.id}
                   type="button"
-                  onClick={(e) => {
+                  role="checkbox"
+                  aria-checked={Boolean(task.isCompleted)}
+                  aria-label={`${task.title}${task.isCompleted ? " (completed)" : ""}`}
+                  disabled={isPending}
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    void onToggleChecklist(task.id, !task.isCompleted);
+                    if (isPending) return;
+                    setPendingChecklistIds((prev) => ({
+                      ...prev,
+                      [task.id]: true,
+                    }));
                     onTourAction?.("toggle_care_task");
+                    try {
+                      await onToggleChecklist(task.id, !task.isCompleted);
+                    } finally {
+                      setPendingChecklistIds((prev) => ({
+                        ...prev,
+                        [task.id]: false,
+                      }));
+                    }
                   }}
-                  className="w-full text-left flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors min-h-[52px] shadow-2xs"
+                  className="w-full text-left flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 transition-colors min-h-[52px] shadow-2xs"
                 >
                   {task.isCompleted ? (
                     <CheckSquare className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -576,10 +676,14 @@ export function CareRecoveryView({
 
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="issue-form-service"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Related Service Record
                 </label>
                 <select
+                  id="issue-form-service"
                   value={selectedServiceId}
                   onChange={(e) => setSelectedServiceId(e.target.value)}
                   className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-2xl bg-white"
@@ -597,10 +701,14 @@ export function CareRecoveryView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="issue-form-type"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Issue Type
                 </label>
                 <select
+                  id="issue-form-type"
                   value={issueType}
                   onChange={(e) => setIssueType(e.target.value)}
                   className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-2xl bg-white"
@@ -617,10 +725,14 @@ export function CareRecoveryView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="issue-form-summary"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   What happened? *
                 </label>
                 <textarea
+                  id="issue-form-summary"
                   required
                   rows={3}
                   value={issueSummary}
@@ -631,10 +743,14 @@ export function CareRecoveryView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="issue-form-note"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Supporting Note (optional)
                 </label>
                 <input
+                  id="issue-form-note"
                   type="text"
                   value={supportingNote}
                   onChange={(e) => setSupportingNote(e.target.value)}
@@ -702,10 +818,14 @@ export function CareRecoveryView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="followup-form-stage"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Recovery Stage
                 </label>
                 <select
+                  id="followup-form-stage"
                   value={followUpStage}
                   onChange={(e) =>
                     setFollowUpStage(e.target.value as RecoveryStageKey)
@@ -721,10 +841,14 @@ export function CareRecoveryView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="followup-form-note"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Follow-up Note (optional)
                 </label>
                 <textarea
+                  id="followup-form-note"
                   rows={2}
                   value={followUpNote}
                   onChange={(e) => setFollowUpNote(e.target.value)}
@@ -787,12 +911,24 @@ export function CareRecoveryView({
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
+              {planFormError && (
+                <div
+                  role="alert"
+                  className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800"
+                >
+                  {planFormError}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="care-plan-category"
+                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                  >
                     Category
                   </label>
                   <select
+                    id="care-plan-category"
                     value={planCategory}
                     onChange={(e) => setPlanCategory(e.target.value)}
                     className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-2xl bg-white"
@@ -805,38 +941,56 @@ export function CareRecoveryView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="care-plan-date"
+                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                  >
                     Target Date *
                   </label>
                   <input
+                    id="care-plan-date"
                     type="date"
                     required
                     value={planDate}
-                    onChange={(e) => setPlanDate(e.target.value)}
+                    onChange={(e) => {
+                      setPlanDate(e.target.value);
+                      setPlanFormError(null);
+                    }}
                     className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-2xl bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="care-plan-title"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Reminder Title *
                 </label>
                 <input
+                  id="care-plan-title"
                   type="text"
                   required
                   value={planTitle}
-                  onChange={(e) => setPlanTitle(e.target.value)}
+                  onChange={(e) => {
+                    setPlanTitle(e.target.value);
+                    setPlanFormError(null);
+                  }}
                   placeholder="e.g., Pre-summer AC filter wash"
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-2xl"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="care-plan-note"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Note (optional)
                 </label>
                 <input
+                  id="care-plan-note"
                   type="text"
                   value={planNote}
                   onChange={(e) => setPlanNote(e.target.value)}

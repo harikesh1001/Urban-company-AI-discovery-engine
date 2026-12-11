@@ -113,3 +113,20 @@ export function formatCategoryLabel(category: string): string {
   const found = SERVICE_CATEGORIES.find((c) => c.value === category);
   return found ? found.label : category.replace(/_/g, " ");
 }
+
+export function formatWarrantyStatusLabel(
+  warrantyExpiresAt?: string | Date | null,
+  referenceDate: string = new Date().toISOString().slice(0, 10)
+): { label: string; isExpired: boolean } | null {
+  if (!warrantyExpiresAt) return null;
+  const dateStr =
+    warrantyExpiresAt instanceof Date
+      ? warrantyExpiresAt.toISOString().slice(0, 10)
+      : String(warrantyExpiresAt).slice(0, 10);
+  if (!dateStr) return null;
+  const isExpired = dateStr < referenceDate;
+  return {
+    label: isExpired ? `Warranty expired ${dateStr}` : `Warranty until ${dateStr}`,
+    isExpired,
+  };
+}

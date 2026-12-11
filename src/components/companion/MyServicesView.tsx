@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   formatCategoryLabel,
+  formatWarrantyStatusLabel,
   SERVICE_CATEGORIES,
 } from "./types";
 import type { WalkthroughActionEvent } from "./GuidedWalkthrough";
@@ -64,6 +65,20 @@ export function MyServicesView({
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [detailRecord, setDetailRecord] = useState<any | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!modalOpen && !detailRecord) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDetailRecord(null);
+        setModalOpen(false);
+        setEditingRecord(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen, detailRecord, setModalOpen, setEditingRecord]);
 
   // Bottom sheet form state
   const [category, setCategory] = useState(editingRecord?.category ?? "AC_APPLIANCE");
@@ -145,6 +160,15 @@ export function MyServicesView({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (saving) return;
+    if (title.trim().length < 2) {
+      setFormError("Service title must be at least 2 characters.");
+      return;
+    }
+    if (description.trim().length < 5) {
+      setFormError("Work completed description must be at least 5 characters.");
+      return;
+    }
+    setFormError(null);
     setSaving(true);
     try {
       const combinedNotes = [
@@ -168,6 +192,10 @@ export function MyServicesView({
       if (ok) {
         setModalOpen(false);
         setEditingRecord(null);
+      } else {
+        setFormError(
+          "Could not save service record. Check that all required fields are valid."
+        );
       }
     } finally {
       setSaving(false);
@@ -293,12 +321,24 @@ export function MyServicesView({
                   {rec.description}
                 </p>
 
-                {rec.warrantyExpiresAt && (
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-900 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200">
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                    Warranty until {String(rec.warrantyExpiresAt).slice(0, 10)}
-                  </div>
-                )}
+                {(() => {
+                  const warranty = formatWarrantyStatusLabel(
+                    rec.warrantyExpiresAt
+                  );
+                  if (!warranty) return null;
+                  return (
+                    <div
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-xl border ${
+                        warranty.isExpired
+                          ? "text-slate-600 bg-slate-100 border-slate-200"
+                          : "text-amber-900 bg-amber-50 border-amber-200"
+                      }`}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      {warranty.label}
+                    </div>
+                  );
+                })()}
               </button>
 
               <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-xs">
@@ -510,12 +550,24 @@ export function MyServicesView({
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
+              {formError && (
+                <div
+                  role="alert"
+                  className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800"
+                >
+                  {formError}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="service-form-category"
+                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                  >
                     Category *
                   </label>
                   <select
+                    id="service-form-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-2xl bg-white"
@@ -528,10 +580,14 @@ export function MyServicesView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="service-form-date"
+                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                  >
                     Service Date *
                   </label>
                   <input
+                    id="service-form-date"
                     type="date"
                     required
                     value={serviceDate}
@@ -542,10 +598,14 @@ export function MyServicesView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="service-form-title"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Service Title *
                 </label>
                 <input
+                  id="service-form-title"
                   type="text"
                   required
                   value={title}
@@ -556,10 +616,14 @@ export function MyServicesView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="service-form-provider"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Appliance, Brand, or Provider (optional)
                 </label>
                 <input
+                  id="service-form-provider"
                   type="text"
                   value={providerOrBrand}
                   onChange={(e) => setProviderOrBrand(e.target.value)}
@@ -569,10 +633,14 @@ export function MyServicesView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="service-form-description"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   What Was Completed *
                 </label>
                 <textarea
+                  id="service-form-description"
                   required
                   rows={2}
                   value={description}
@@ -584,10 +652,14 @@ export function MyServicesView({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="service-form-warranty-terms"
+                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                  >
                     Warranty Note
                   </label>
                   <input
+                    id="service-form-warranty-terms"
                     type="text"
                     value={warrantyTerms}
                     onChange={(e) => setWarrantyTerms(e.target.value)}
@@ -596,10 +668,14 @@ export function MyServicesView({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="service-form-warranty-expiry"
+                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                  >
                     Warranty Expiry
                   </label>
                   <input
+                    id="service-form-warranty-expiry"
                     type="date"
                     value={warrantyExpiresAt}
                     onChange={(e) => setWarrantyExpiresAt(e.target.value)}
@@ -609,10 +685,14 @@ export function MyServicesView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="service-form-notes"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Personal Notes (optional)
                 </label>
                 <input
+                  id="service-form-notes"
                   type="text"
                   value={customerNotes}
                   onChange={(e) => setCustomerNotes(e.target.value)}
@@ -622,10 +702,14 @@ export function MyServicesView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="service-form-receipt-url"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
                   Reference / Receipt URL (optional)
                 </label>
                 <input
+                  id="service-form-receipt-url"
                   type="url"
                   value={receiptUrl}
                   onChange={(e) => setReceiptUrl(e.target.value)}

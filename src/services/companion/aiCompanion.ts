@@ -5,6 +5,11 @@ import {
   detectSafetyCriticalIssue,
   STANDARD_WARRANTY_DISCLAIMER,
 } from "./careChecklists";
+import {
+  isRecoveryChecklistItem,
+  parseRecoveryChecklistItem,
+  RECOVERY_STAGES,
+} from "@/components/companion/types";
 
 export interface SavedFactCitation {
   recordId: string;
@@ -155,6 +160,18 @@ function isHistoryQuestion(question: string): boolean {
   );
 }
 
+function isIssuesQuestion(question: string): boolean {
+  return /\b(issue|issues|unresolved|open|recovery|problem|problems|complaint|drip|broken|ticket)\b/i.test(
+    question
+  );
+}
+
+function isRemindersQuestion(question: string): boolean {
+  return /\b(reminder|reminders|upcoming|maintenance|next|planned|schedule|due)\b/i.test(
+    question
+  );
+}
+
 function asksToAssumeOrInvent(question: string): boolean {
   return /\b(assume|pretend|make\s*up|invent|guess|imagine\s+it\s+was)\b/i.test(
     question
@@ -174,19 +191,68 @@ export async function askHomeCareCompanion(params: {
   const resolvedOrigin =
     params.eventOrigin ?? (params.isDemo ? "DEMO" : "REAL_USER");
 
-  // Retrieve only this household's saved records (strict isolation)
-  const records = await db.serviceMemoryRecord.findMany({
-    where: { householdId: params.householdId },
-    orderBy: { serviceDate: "desc" },
-    take: 30,
-  });
+  // Retrieve only this household's saved records, issues, and reminders (strict isolation)
+  const [records, checklistItems, nextNeeds] = await Promise.all([
+    db.serviceMemoryRecord.findMany({
+      where: { householdId: params.householdId },
+      orderBy: { serviceDate: "desc" },
+      take: 30,
+    }),
+    typeof db.careChecklistItem?.findMany === "function"
+      ? db.careChecklistItem.findMany({
+          where: { householdId: params.householdId },
+          orderBy: { createdAt: "desc" },
+          take: 50,
+        })
+      : Promise.resolve([]),
+    typeof db.nextNeedPlan?.findMany === "function"
+      ? db.nextNeedPlan.findMany({
+          where: { householdId: params.householdId },
+          orderBy: { plannedDate: "asc" },
+          take: 30,
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const recoveryItems = checklistItems
+    .filter(isRecoveryChecklistItem)
+    .map(parseRecoveryChecklistItem);
+  const openIssues = recoveryItems.filter((r) => !r.isCompleted);
+  const upcomingReminders = nextNeeds.filter((n) => n.status !== "COMPLETED");
+
+  const isIssuesQuery = isIssuesQuestion(question);
+  const isRemindersQuery = isRemindersQuestion(question);
 
   const keywords = extractSearchKeywords(question);
-  const scored = records
+  let scored = records
     .map((r) => ({ record: r, score: scoreRecordRelevance(r, keywords) }))
     .filter((item) => item.score > 0 || keywords.length === 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
+
+  // If the user asks about open issues or upcoming reminders, also link the related ServiceMemoryRecords for citations
+  if (scored.length === 0 && isIssuesQuery && openIssues.length > 0) {
+    const issueServiceIds = new Set(
+      openIssues.map((i) => i.serviceRecordId).filter(Boolean)
+    );
+    scored = records
+      .filter((r) => issueServiceIds.has(r.id))
+      .slice(0, 5)
+      .map((r) => ({ record: r, score: 1 }));
+    if (scored.length === 0 && records.length > 0) {
+      scored = records.slice(0, 3).map((r) => ({ record: r, score: 1 }));
+    }
+  }
+  if (scored.length === 0 && isRemindersQuery && upcomingReminders.length > 0) {
+    const reminderCategories = new Set(upcomingReminders.map((n) => n.category));
+    scored = records
+      .filter((r) => reminderCategories.has(r.category))
+      .slice(0, 5)
+      .map((r) => ({ record: r, score: 1 }));
+    if (scored.length === 0 && records.length > 0) {
+      scored = records.slice(0, 3).map((r) => ({ record: r, score: 1 }));
+    }
+  }
 
   const savedFacts: SavedFactCitation[] = scored.map(({ record }) => ({
     recordId: record.id,
@@ -266,9 +332,14 @@ export async function askHomeCareCompanion(params: {
   // 2. Insufficient information / anti-fabrication refusal
   const needsSavedHistory = isHistoryQuestion(question);
   const requestsAssumption = asksToAssumeOrInvent(question);
+  const hasRelevantIssuesOrReminders =
+    (isIssuesQuery && openIssues.length > 0) ||
+    (isRemindersQuery && upcomingReminders.length > 0);
   if (
     requestsAssumption ||
-    (savedFacts.length === 0 && (records.length === 0 || needsSavedHistory))
+    (!hasRelevantIssuesOrReminders &&
+      savedFacts.length === 0 &&
+      (records.length === 0 || needsSavedHistory))
   ) {
     const answerText = requestsAssumption
       ? "Insufficient saved history: I cannot assume, guess, or invent previous service dates, warranty terms, or maintenance history. Please add or verify your actual Service Memory records so I can answer from saved facts."
@@ -359,7 +430,10 @@ export async function askHomeCareCompanion(params: {
     | "SAVED_FACT"
     | "SOURCED_INFO"
     | "AI_SUGGESTION"
-    | "INSUFFICIENT_INFO" = savedFacts.length > 0 ? "SAVED_FACT" : "AI_SUGGESTION";
+    | "INSUFFICIENT_INFO" =
+    savedFacts.length > 0 || hasRelevantIssuesOrReminders
+      ? "SAVED_FACT"
+      : "AI_SUGGESTION";
 
   const hasCustomClient = Boolean(params.aiClientOverride);
   if (
@@ -370,21 +444,50 @@ export async function askHomeCareCompanion(params: {
       const contextBlock = savedFacts
         .map(
           (f, idx) =>
-            `[${idx + 1}] RecordID=${f.recordId} | Date=${f.serviceDate} | Category=${f.category} | Title="${f.title}" | Details="${f.excerpt}"`
+            `[${idx + 1}] Date=${f.serviceDate} | Category=${f.category} | Title="${f.title}" | Details="${f.excerpt}"`
         )
         .join("\n");
+
+      const issuesBlock =
+        openIssues.length > 0
+          ? openIssues
+              .map((iss, idx) => {
+                const stageLabel =
+                  RECOVERY_STAGES.find((s) => s.key === iss.stage)?.label ??
+                  iss.stage;
+                return `[Issue ${idx + 1}] Type=${iss.issueType} | Stage=${stageLabel} | Summary="${iss.summary}"`;
+              })
+              .join("\n")
+          : "(No unresolved issues logged)";
+
+      const remindersBlock =
+        upcomingReminders.length > 0
+          ? upcomingReminders
+              .map(
+                (rem, idx) =>
+                  `[Reminder ${idx + 1}] TargetDate=${formatDate(rem.plannedDate)} | Category=${rem.category} | Title="${rem.title}"${rem.reminderNote ? ` | Note="${rem.reminderNote}"` : ""}`
+              )
+              .join("\n")
+          : "(No upcoming maintenance reminders logged)";
 
       const prompt = [
         "You are an independent, customer-controlled Home Care & Recovery Companion prototype.",
         "STRICT GUARDRAILS:",
-        "1. Answer ONLY using the customer's saved Service Memory facts below plus general, cautious non-diagnostic guidance.",
+        "1. Answer ONLY using the customer's saved Service Memory records, saved Issues, and saved Maintenance Reminders below plus general, cautious non-diagnostic guidance.",
         "2. NEVER invent past service dates, prices, technician names, or warranty terms not present in Saved Facts.",
         "3. NEVER diagnose electrical, gas, plumbing, appliance, or structural faults. If any fault is implied, advise contacting a qualified professional.",
         "4. NEVER recommend discounts, coupons, memberships, or unsolicited bookings.",
-        "5. Clearly state if saved facts are insufficient to fully answer the question.",
+        "5. Do NOT output internal record IDs or database hashes in your answer.",
+        "6. Clearly state if saved facts are insufficient to fully answer the question.",
         "",
-        "SAVED CUSTOMER RECORDS:",
+        "SAVED CUSTOMER SERVICE RECORDS:",
         contextBlock || "(No matching saved records)",
+        "",
+        "SAVED UNRESOLVED SERVICE ISSUES (LOCAL TRACKER ONLY):",
+        issuesBlock,
+        "",
+        "SAVED UPCOMING MAINTENANCE REMINDERS:",
+        remindersBlock,
         "",
         `CUSTOMER QUESTION: ${question}`,
       ].join("\n");
@@ -435,44 +538,86 @@ export async function askHomeCareCompanion(params: {
   }
 
   if (!answerText) {
-    const primary = savedFacts[0];
-    if (primary) {
-      const hasMultipleMatching = savedFacts.length > 1;
-      const missingWarrantyInMatch =
-        isWarrantyQuestion(question) &&
-        !scored.some(({ record }) => Boolean(record.warrantyTerms?.trim()));
-
-      if (missingWarrantyInMatch) {
+    if (isIssuesQuery) {
+      if (openIssues.length > 0) {
+        const listed = openIssues
+          .map((iss, idx) => {
+            const stageLabel =
+              RECOVERY_STAGES.find((s) => s.key === iss.stage)?.label ??
+              iss.stage;
+            return `(${idx + 1}) ${iss.summary} [${iss.issueType} • Stage: ${stageLabel}]`;
+          })
+          .join("; ");
         answerText =
-          `Saved Service Memory has matching record "${primary.title}" (${primary.serviceDate}), but no warranty terms are saved on it. ` +
-          `${STANDARD_WARRANTY_DISCLAIMER}`;
-        answerClassification = "INSUFFICIENT_INFO";
-      } else if (hasMultipleMatching) {
-        const secondary = savedFacts[1];
-        answerText =
-          `Your saved Service Memory contains ${savedFacts.length} matching records that may reflect separate visits or conflicting entries: ` +
-          `(1) "${primary.title}" on ${primary.serviceDate} — ${primary.excerpt}; ` +
-          `(2) "${secondary.title}" on ${secondary.serviceDate} — ${secondary.excerpt}. ` +
-          "Please verify which record reflects your latest provider terms.";
+          `You have ${openIssues.length} unresolved issue(s) saved in your local Recovery Tracker: ${listed}. ` +
+          "Note: this tracker records household status locally and does not submit a live Urban Company support ticket.";
         answerClassification = "SAVED_FACT";
       } else {
         answerText =
-          `Based on your saved Service Memory, your matching record is "${primary.title}" (${primary.category.replace(/_/g, " ")}) logged on ${primary.serviceDate}. ` +
-          `Saved details: ${primary.excerpt}.`;
+          "There are no unresolved service issues currently saved in your household Recovery Tracker.";
         answerClassification = "SAVED_FACT";
       }
-
       aiSuggestions = [
-        "Review your saved customer notes or attach a receipt link if any details are missing.",
-        "If you want a personal reminder later, add your own target date in the Next-Need Planner.",
+        "Open My Home → Issues to inspect recovery stages or add a follow-up note.",
+      ];
+    } else if (isRemindersQuery) {
+      if (upcomingReminders.length > 0) {
+        const listed = upcomingReminders
+          .map(
+            (rem, idx) =>
+              `(${idx + 1}) "${rem.title}" (${rem.category.replace(/_/g, " ")}) planned for ${formatDate(rem.plannedDate)}${rem.reminderNote ? ` — ${rem.reminderNote}` : ""}`
+          )
+          .join("; ");
+        answerText = `You have ${upcomingReminders.length} upcoming maintenance reminder(s): ${listed}.`;
+        answerClassification = "SAVED_FACT";
+      } else {
+        answerText =
+          "There are no upcoming maintenance reminders saved in your Care planner yet.";
+        answerClassification = "SAVED_FACT";
+      }
+      aiSuggestions = [
+        "Open My Home → Care to review checklists or update your target reminder dates.",
       ];
     } else {
-      answerText =
-        "Here is general organization guidance based on your question, as no specific saved service record matched.";
-      aiSuggestions = [
-        "Save a Service Memory record with date and notes so future questions reference your exact household history.",
-      ];
-      answerClassification = "AI_SUGGESTION";
+      const primary = savedFacts[0];
+      if (primary) {
+        const hasMultipleMatching = savedFacts.length > 1;
+        const missingWarrantyInMatch =
+          isWarrantyQuestion(question) &&
+          !scored.some(({ record }) => Boolean(record.warrantyTerms?.trim()));
+
+        if (missingWarrantyInMatch) {
+          answerText =
+            `Saved Service Memory has matching record "${primary.title}" (${primary.serviceDate}), but no warranty terms are saved on it. ` +
+            `${STANDARD_WARRANTY_DISCLAIMER}`;
+          answerClassification = "INSUFFICIENT_INFO";
+        } else if (hasMultipleMatching) {
+          const secondary = savedFacts[1];
+          answerText =
+            `Your saved Service Memory contains ${savedFacts.length} matching records that may reflect separate visits or conflicting entries: ` +
+            `(1) "${primary.title}" on ${primary.serviceDate} — ${primary.excerpt}; ` +
+            `(2) "${secondary.title}" on ${secondary.serviceDate} — ${secondary.excerpt}. ` +
+            "Please verify which record reflects your latest provider terms.";
+          answerClassification = "SAVED_FACT";
+        } else {
+          answerText =
+            `Based on your saved Service Memory, your matching record is "${primary.title}" (${primary.category.replace(/_/g, " ")}) logged on ${primary.serviceDate}. ` +
+            `Saved details: ${primary.excerpt}.`;
+          answerClassification = "SAVED_FACT";
+        }
+
+        aiSuggestions = [
+          "Review your saved customer notes or attach a receipt link if any details are missing.",
+          "If you want a personal reminder later, add your own target date in the Next-Need Planner.",
+        ];
+      } else {
+        answerText =
+          "Here is general organization guidance based on your question, as no specific saved service record matched.";
+        aiSuggestions = [
+          "Save a Service Memory record with date and notes so future questions reference your exact household history.",
+        ];
+        answerClassification = "AI_SUGGESTION";
+      }
     }
   }
 

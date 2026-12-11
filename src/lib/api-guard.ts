@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 export function isReadOnlyPublicMode(): boolean {
-  return process.env.READ_ONLY_PUBLIC_MODE === "true";
+  if (process.env.READ_ONLY_PUBLIC_MODE === "true") return true;
+  if (process.env.READ_ONLY_PUBLIC_MODE === "false") return false;
+  // Fail-safe: default to read-only in production or Vercel deployments unless explicitly set to "false"
+  return process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
 }
 
 export function blockIfReadOnlyPublicMode(): NextResponse | null {

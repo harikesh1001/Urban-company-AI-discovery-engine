@@ -19,6 +19,7 @@ import {
 } from "./GuidedWalkthrough";
 import {
   formatCategoryLabel,
+  formatWarrantyStatusLabel,
   isRecoveryChecklistItem,
   parseRecoveryChecklistItem,
   type CompanionDestination,
@@ -65,14 +66,15 @@ export function HomeDashboard({
 
   const activeReminders = nextNeeds.filter((n) => n.status !== "COMPLETED");
 
-  const aiSuggestions = serviceRecords.slice(0, 3).map((r) => ({
-    id: `ai-sug-${r.id}`,
-    appliance: r.providerOrBrand || r.title,
-    action: "Review post-service checklist & inspect for recurring issues",
-    interval: r.warrantyExpiresAt
-      ? `Warranty until ${String(r.warrantyExpiresAt).slice(0, 10)}`
-      : "Based on saved visit",
-  }));
+  const aiSuggestions = serviceRecords.slice(0, 3).map((r) => {
+    const warranty = formatWarrantyStatusLabel(r.warrantyExpiresAt);
+    return {
+      id: `ai-sug-${r.id}`,
+      appliance: r.providerOrBrand || r.title,
+      action: "Review post-service checklist & inspect for recurring issues",
+      interval: warranty ? warranty.label : "Based on saved visit",
+    };
+  });
 
   if (serviceRecords.length === 0) {
     return (
@@ -313,7 +315,7 @@ export function HomeDashboard({
           <button
             type="button"
             onClick={() => onNavigate("my_home", "care")}
-            className="inline-flex items-center gap-0.5 text-xs font-semibold text-purple-700"
+            className="inline-flex items-center gap-0.5 text-xs font-semibold text-purple-700 min-h-[40px] px-2 -mr-2 rounded-xl hover:bg-purple-50"
           >
             Manage <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -393,7 +395,7 @@ export function HomeDashboard({
           <button
             type="button"
             onClick={() => onNavigate("my_home", "services")}
-            className="inline-flex items-center gap-0.5 text-xs font-semibold text-purple-700"
+            className="inline-flex items-center gap-0.5 text-xs font-semibold text-purple-700 min-h-[40px] px-2 -mr-2 rounded-xl hover:bg-purple-50"
           >
             View All <ChevronRight className="w-3.5 h-3.5" />
           </button>

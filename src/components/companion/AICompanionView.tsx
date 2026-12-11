@@ -56,6 +56,8 @@ export function AICompanionView({
       question: string;
       answer: string;
       source: string;
+      insufficientInfo?: boolean;
+      answerClassification?: string;
       citations?: CitationItem[];
     }>
   >([]);
@@ -73,6 +75,8 @@ export function AICompanionView({
             question: i.question ?? i.questionText ?? "",
             answer: i.answerText,
             source: i.generationSource ?? "SAVED_RETRIEVAL",
+            insufficientInfo: Boolean(i.insufficientInfo),
+            answerClassification: i.answerClassification ?? undefined,
             citations: Array.isArray(i.sourcedCitationsJson)
               ? i.sourcedCitationsJson.map((c: any) =>
                   typeof c === "string"
@@ -140,6 +144,15 @@ export function AICompanionView({
               res?.generationSource ??
               res?.interaction?.generationSource ??
               "DETERMINISTIC_RETRIEVAL",
+            insufficientInfo: Boolean(
+              res?.insufficientInfo ??
+                res?.interaction?.insufficientInfo ??
+                res?.answerClassification === "INSUFFICIENT_INFO"
+            ),
+            answerClassification:
+              res?.answerClassification ??
+              res?.interaction?.answerClassification ??
+              undefined,
             citations,
           },
         ]);
@@ -234,11 +247,25 @@ export function AICompanionView({
               <div className="flex justify-start">
                 <div
                   onClick={() => onTourAction?.("review_ai_answer")}
-                  className="bg-white border border-slate-200 text-slate-800 text-xs px-3.5 py-3 rounded-2xl rounded-bl-xs max-w-[92%] space-y-2.5 shadow-2xs cursor-pointer"
+                  className="bg-white border border-slate-200 text-slate-800 text-xs px-3.5 py-3 rounded-2xl rounded-bl-xs max-w-[92%] space-y-2.5 shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-100">
-                      From your service history
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                        item.insufficientInfo ||
+                        item.answerClassification === "INSUFFICIENT_INFO"
+                          ? "bg-amber-50 text-amber-900 border-amber-200"
+                          : item.answerClassification === "SAFETY_ESCALATION"
+                            ? "bg-red-50 text-red-900 border-red-200"
+                            : "bg-purple-50 text-purple-800 border-purple-100"
+                      }`}
+                    >
+                      {item.insufficientInfo ||
+                      item.answerClassification === "INSUFFICIENT_INFO"
+                        ? "Information not saved"
+                        : item.answerClassification === "SAFETY_ESCALATION"
+                          ? "Safety guidance"
+                          : "From your service history"}
                     </span>
                   </div>
 
